@@ -29,7 +29,7 @@ impl OmarchyHookEvent {
     }
 }
 
-/// Custom Omarchy Menu Extension entry (added in ~/.config/omarchy/extensions/omarchy-menu.jsonc)
+/// Custom Omarchy Menu Extension entry (added in ~/.config/omarchy/extensions/sigmaos-menu.jsonc)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OmarchyMenuExtension {
     pub id: String,
@@ -143,7 +143,7 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_menu_extensions_and_autostart() {
+    fn test_sigmaos_menu_extensions_and_autostart() {
         let mut engine = OmarchyDotfileManagerEngine::new();
         let ext1 = OmarchyMenuExtension {
             id: "system_info".to_string(),

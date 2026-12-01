@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS Omarchy Command Parity Suite
 // Native Rust implementation of Omarchy (Arch + Hyprland) user-facing tools:
-// omarchy-theme-set, omarchy-update, and the fuzzy omarchy-menu launcher.
+// omarchy-theme-set, omarchy-update, and the fuzzy sigmaos-menu launcher.
 
 use std::collections::BTreeMap;
 use std::string::{String, ToString};
@@ -356,7 +356,7 @@ impl Default for OmarchyUpdateOrchestrator {
 }
 
 // ============================================================================
-// 4. OmarchyMenu (omarchy-menu / walker / elephant launcher parity)
+// 4. OmarchyMenu (sigmaos-menu / walker / elephant launcher parity)
 // ============================================================================
 
 /// A launchable command shown in the Omarchy menu
@@ -376,7 +376,7 @@ pub struct MenuMatch {
     pub score: i32,
 }
 
-/// The Omarchy application/command launcher (`omarchy-menu`, powered in
+/// The Omarchy application/command launcher (`sigmaos-menu`, powered in
 /// real Omarchy by walker/elephant over fuzzel). Ranks entries by fuzzy
 /// subsequence match quality, then label length, then insertion order.
 #[derive(Debug, Default)]
@@ -869,7 +869,7 @@ impl Default for OmarchyRefreshRegistry {
 }
 
 // ============================================================================
-// 9. OmarchyPowerMenu (omarchy-menu power / omarchy-power-* parity)
+// 9. OmarchyPowerMenu (sigmaos-menu power / omarchy-power-* parity)
 // ============================================================================
 
 /// System power actions offered by the Omarchy menu
