@@ -150,7 +150,7 @@ def test_plugins_and_omacom_parity():
         assert p.stat().st_size > 20, f"File {p} is empty or stub"
 
 def test_archiso_and_pkgs_parity():
-    """Arrange-Act-Assert: Verify archiso live ISO pipeline and PKGBUILD package definitions (omacom/sigmaos-iso & omacom/sigmaos-pkgs)."""
+    """Arrange-Act-Assert: Verify archiso live ISO pipeline and PKGBUILD package definitions (omacom/omarchy-iso & omacom/omarchy-pkgs)."""
     assert (ISO_DIR / "profiledef.sh").is_file()
     assert (ISO_DIR / "packages.x86_64").is_file()
     assert (ISO_DIR / "airootfs" / "etc" / "os-release").is_file()
