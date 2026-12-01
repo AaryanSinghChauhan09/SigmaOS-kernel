@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
-# SigmaOS Omarchy Theme Bridge (`src/desktop/sigma_omarchy_theme_bridge.nim`)
+# SigmaOS Theme Bridge (`src/desktop/sigma_sigmaos_theme_bridge.nim`)
 #
-# Real-time Theme Omakase dispatcher inspired by Omarchy Linux.
+# Real-time Theme Omakase dispatcher inspired by SigmaOS Linux.
 # Uses Nim standard libraries (json, strutils, tables, os) to broadcast
 # atomic theme color updates to Hyprland, Waybar, Walker, and Alacritty.
 
 import json, strutils, tables, os
 
 type
-  OmarchyTheme* = object
+  SigmaOSTheme* = object
     name*: string
     background*: string
     foreground*: string
@@ -17,14 +17,14 @@ type
     isDark*: bool
 
   ThemeBridgeManager* = object
-    themes*: Table[string, OmarchyTheme]
+    themes*: Table[string, SigmaOSTheme]
     activeThemeName*: string
 
 proc initThemeBridge*(): ThemeBridgeManager =
-  result.themes = initTable[string, OmarchyTheme]()
+  result.themes = initTable[string, SigmaOSTheme]()
   
-  # Standard Omarchy and SigmaOS Themes
-  result.themes["Tokyo Night"] = OmarchyTheme(
+  # Standard SigmaOS and SigmaOS Themes
+  result.themes["Tokyo Night"] = SigmaOSTheme(
     name: "Tokyo Night",
     background: "#1a1b26",
     foreground: "#c0caf5",
@@ -33,7 +33,7 @@ proc initThemeBridge*(): ThemeBridgeManager =
     isDark: true
   )
   
-  result.themes["Catppuccin Mocha"] = OmarchyTheme(
+  result.themes["Catppuccin Mocha"] = SigmaOSTheme(
     name: "Catppuccin Mocha",
     background: "#1e1e2e",
     foreground: "#cdd6f4",
@@ -42,7 +42,7 @@ proc initThemeBridge*(): ThemeBridgeManager =
     isDark: true
   )
   
-  result.themes["SigmaOS Zenith Cyber"] = OmarchyTheme(
+  result.themes["SigmaOS Zenith Cyber"] = SigmaOSTheme(
     name: "SigmaOS Zenith Cyber",
     background: "#0a0e14",
     foreground: "#e6e1cf",

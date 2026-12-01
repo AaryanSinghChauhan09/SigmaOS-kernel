@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """
-test_omarchy_parity.py: AAA Automated Test Suite for Omarchy & Omacom Parity in SigmaOS.
-Ensures full parity between SigmaOS and Omarchy Linux desktop configurations, ISO pipelines,
+test_sigmaos_parity.py: AAA Automated Test Suite for SigmaOS & Omacom Parity in SigmaOS.
+Ensures full parity between SigmaOS and SigmaOS Linux desktop configurations, ISO pipelines,
 PKGBUILD packaging, Gliff symbol picker, Self-Healing engine, and dynamic graphical UI suites.
 """
 
@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CONFIG_DIR = ROOT_DIR / "config" / "omarchy"
+CONFIG_DIR = ROOT_DIR / "config" / "sigmaos"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 UI_INDEX = ROOT_DIR / "ui" / "desktop" / "index.html"
 # ISO profile moved to the SigmaOS-ISO component repo (fleet sibling).
@@ -82,13 +82,13 @@ def test_notification_and_shell_configs():
         assert p.is_file(), f"Missing config: {p}"
         assert p.stat().st_size > 50, f"Config {p} is too small"
 
-def test_omarchy_shell_cli_execution():
-    """Arrange-Act-Assert: Verify omarchy-shell binary executes and outputs binds."""
-    binary = ROOT_DIR / "bin" / "omarchy-shell"
+def test_sigmaos_shell_cli_execution():
+    """Arrange-Act-Assert: Verify sigmaos-shell binary executes and outputs binds."""
+    binary = ROOT_DIR / "bin" / "sigmaos-shell"
     assert binary.is_file(), f"Missing binary: {binary}"
     res = subprocess.run([str(binary), "binds"], capture_output=True, text=True)
     assert res.returncode == 0
-    assert "bind = SUPER+SHIFT, Return, exec, omarchy terminal" in res.stdout
+    assert "bind = SUPER+SHIFT, Return, exec, sigmaos terminal" in res.stdout
 
 def test_apply_theme_orchestrator():
     """Arrange-Act-Assert: Verify apply_theme.py executes without error."""
@@ -99,7 +99,7 @@ def test_apply_theme_orchestrator():
     assert "catppuccin-mocha" in res.stdout
 
 def test_desktop_gui_parity():
-    """Arrange-Act-Assert: Verify all 20 Craft modules, GW-BASIC, Tools suite, Folio, Omarchy shell, Plain editor, Marketplace, and Notification Drawer."""
+    """Arrange-Act-Assert: Verify all 20 Craft modules, GW-BASIC, Tools suite, Folio, SigmaOS shell, Plain editor, Marketplace, and Notification Drawer."""
     assert UI_INDEX.is_file(), "Missing ui/desktop/index.html"
     with open(UI_INDEX, "r", encoding="utf-8") as f:
         html = f.read()
@@ -123,7 +123,7 @@ def test_desktop_gui_parity():
         'id="win-basic"',
         'id="win-tools"',
         'id="win-folio"',
-        'id="win-omarchy-term"',
+        'id="win-sigmaos-term"',
         'id="win-plain"',
         'id="win-marketplace"',
         'id="win-datascience"',
@@ -150,14 +150,14 @@ def test_plugins_and_omacom_parity():
         assert p.stat().st_size > 20, f"File {p} is empty or stub"
 
 def test_archiso_and_pkgs_parity():
-    """Arrange-Act-Assert: Verify archiso live ISO pipeline and PKGBUILD package definitions (omacom/omarchy-iso & omacom/omarchy-pkgs)."""
+    """Arrange-Act-Assert: Verify archiso live ISO pipeline and PKGBUILD package definitions (omacom/sigmaos-iso & omacom/sigmaos-pkgs)."""
     assert (ISO_DIR / "profiledef.sh").is_file()
     assert (ISO_DIR / "packages.x86_64").is_file()
     assert (ISO_DIR / "airootfs" / "etc" / "os-release").is_file()
     assert (ISO_DIR / "airootfs" / "etc" / "motd").is_file()
 
     expected_pkgs = [
-        PKGS_DIR / "sigmaos-omarchy-shell" / "PKGBUILD",
+        PKGS_DIR / "sigmaos-sigmaos-shell" / "PKGBUILD",
         PKGS_DIR / "sigmaos-desktop-meta" / "PKGBUILD",
         PKGS_DIR / "sigmaos-wallust-themes" / "PKGBUILD",
         PKGS_DIR / "sigmaos-tools-ttfx" / "PKGBUILD",
@@ -220,9 +220,9 @@ def test_lazyvim_and_voice_dictation_parity():
     assert "btn-dictate" in html
     assert "toggleDictation" in html
 
-def test_omarchy_tools_fleet_parity():
+def test_sigmaos_tools_fleet_parity():
     """
-    AAA Pattern: Verify that all 19 official Omarchy and Omacom tools are packaged with standard
+    AAA Pattern: Verify that all 19 official SigmaOS and Omacom tools are packaged with standard
     PKGBUILD recipes and contain valid packaging definitions.
     """
     # Arrange
@@ -247,7 +247,7 @@ def test_omarchy_tools_fleet_parity():
 
 def test_omacom_wave2_tools_parity_aaa():
     """
-    AAA Pattern: Verify that the 8 Wave 2 Omarchy parity tools exist locally,
+    AAA Pattern: Verify that the 8 Wave 2 SigmaOS parity tools exist locally,
     have valid Cargo packages, pass AAA tests (_aaa), and contain real domain logic.
     """
     # Arrange
@@ -261,7 +261,7 @@ def test_omacom_wave2_tools_parity_aaa():
     # Act & Assert
     for tool in omacom_tools:
         repo_path = home_dir / tool
-        assert repo_path.is_dir(), f"Missing Omarchy tool repo directory: {tool}"
+        assert repo_path.is_dir(), f"Missing SigmaOS tool repo directory: {tool}"
         cargo_toml = repo_path / "Cargo.toml"
         assert cargo_toml.is_file(), f"Missing Cargo.toml in {tool}"
         lib_rs = repo_path / "src" / "lib.rs"
@@ -286,7 +286,7 @@ def test_desktop_omacom_wave2_apps_parity_aaa():
         "Super+Ctrl+G"
     ]
     for entry in expected_entries:
-        assert entry in html, f"Missing Omarchy app integration in desktop UI: {entry}"
+        assert entry in html, f"Missing SigmaOS app integration in desktop UI: {entry}"
 
 def test_data_science_suite_parity():
     """
@@ -382,7 +382,7 @@ def test_linux_distro_suite_parity_aaa():
         "SigmaOS-linux-arch", "SigmaOS-linux-cachy", "SigmaOS-linux-debian",
         "SigmaOS-linux-elementary", "SigmaOS-linux-endeavouros", "SigmaOS-linux-fedora",
         "SigmaOS-linux-gentoo", "SigmaOS-linux-kali", "SigmaOS-linux-lfs",
-        "SigmaOS-linux-mint", "SigmaOS-linux-omarchy", "SigmaOS-linux-parrot",
+        "SigmaOS-linux-mint", "SigmaOS-linux-sigmaos", "SigmaOS-linux-parrot",
         "SigmaOS-linux-qubes", "SigmaOS-linux-reactos", "SigmaOS-linux-redox",
         "SigmaOS-linux-slackware", "SigmaOS-linux-suse", "SigmaOS-linux-ubuntu"
     ]
@@ -850,8 +850,8 @@ if __name__ == "__main__":
     print("✓ test_terminal_configs_exist passed")
     test_notification_and_shell_configs()
     print("✓ test_notification_and_shell_configs passed")
-    test_omarchy_shell_cli_execution()
-    print("✓ test_omarchy_shell_cli_execution passed")
+    test_sigmaos_shell_cli_execution()
+    print("✓ test_sigmaos_shell_cli_execution passed")
     test_apply_theme_orchestrator()
     print("✓ test_apply_theme_orchestrator passed")
     test_desktop_gui_parity()
@@ -864,8 +864,8 @@ if __name__ == "__main__":
     print("✓ test_gliff_and_self_healing_parity passed")
     test_lazyvim_and_voice_dictation_parity()
     print("✓ test_lazyvim_and_voice_dictation_parity passed")
-    test_omarchy_tools_fleet_parity()
-    print("✓ test_omarchy_tools_fleet_parity passed")
+    test_sigmaos_tools_fleet_parity()
+    print("✓ test_sigmaos_tools_fleet_parity passed")
     test_omacom_wave2_tools_parity_aaa()
     print("✓ test_omacom_wave2_tools_parity_aaa passed")
     test_desktop_omacom_wave2_apps_parity_aaa()

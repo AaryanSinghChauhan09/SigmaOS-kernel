@@ -1,6 +1,6 @@
 # src/network/sigma_p2p_mesh.nim
 # SigmaOS Zero-Config P2P Mesh Gossip Discovery Engine
-# Replaces Linux Mint Warpinator Python mDNS & Omarchy peer syncing with zero-overhead native Nim code.
+# Replaces Linux Mint Warpinator Python mDNS & SigmaOS peer syncing with zero-overhead native Nim code.
 
 import os, strutils, sequtils, tables, times
 

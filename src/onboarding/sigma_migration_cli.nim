@@ -8,7 +8,7 @@ import strutils, tables, terminal
 
 type
   LegacyDistroType* = enum
-    dtMint, dtOmarchy, dtUbuntu, dtArch, dtGeneric
+    dtMint, dtSigmaOS, dtUbuntu, dtArch, dtGeneric
 
   MigrationStep* = enum
     stepDetect, stepSelectCategories, stepDryRun, stepExecute, stepDone
