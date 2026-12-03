@@ -1,5 +1,5 @@
 // Nightlight/Gamma Control Component
-// Inspired by Omarchy's nightlight toggle
+// Inspired by SigmaOS's nightlight toggle
 // Provides screen temperature control for blue light filtering
 
 /// Color temperature in Kelvin

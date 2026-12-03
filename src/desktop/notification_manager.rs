@@ -1,6 +1,6 @@
 //! Notification Manager
 //!
-//! Notification system inspired by Linux Mint's notifications and Omarchy's
+//! Notification system inspired by Linux Mint's notifications and SigmaOS's
 //! notification utilities, supporting system and application notifications.
 
 use std::collections::HashMap;

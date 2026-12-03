@@ -1,5 +1,5 @@
 // SigmaOS Quick Settings Manager
-// Inspired by Linux Mint's quick settings and Omarchy's control center utilities
+// Inspired by Linux Mint's quick settings and SigmaOS's control center utilities
 
 use std::collections::HashMap;
 

@@ -71,7 +71,7 @@ fn test_individual_v81_engines_integration() {
     let illumos_engine = IllumosCrossbowVnicDtraceSwitchMeshEngineV81::new();
     assert_eq!(illumos_engine.probe_vnic_latency(5), 2);
 
-    let mut omarchy_engine = OmarchyWallustThemeChordNavigatorEngineV81::new();
-    assert!(omarchy_engine.reload_theme("Dracula-V81"));
-    assert_eq!(omarchy_engine.active_theme, "Dracula-V81");
+    let mut sigmaos_engine = SigmaOSWallustThemeChordNavigatorEngineV81::new();
+    assert!(sigmaos_engine.reload_theme("Dracula-V81"));
+    assert_eq!(sigmaos_engine.active_theme, "Dracula-V81");
 }

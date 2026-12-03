@@ -2,7 +2,7 @@
 //! SigmaOS ALPM Transaction Hooks & Snapper Btrfs Snapshot Engine
 //!
 //! Inspired by Arch Linux's libalpm post-transaction hooks (snap-pac / pacman-hook)
-//! and openSUSE / Omarchy automated Btrfs pre/post snapshot mechanisms.
+//! and openSUSE / SigmaOS automated Btrfs pre/post snapshot mechanisms.
 //! Provides ALPM hook target declaration, Snapper snapshot description generation,
 //! and automatic rollback metadata management.
 

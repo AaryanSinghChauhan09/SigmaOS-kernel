@@ -13,15 +13,15 @@ pub use linux_hierarchy::*;
 pub mod market_readiness;
 pub use market_readiness::*;
 
-pub mod omarchy;
-pub mod omarchy_advanced_parity;
-pub mod omarchy_gaming_enhanced;
-pub use omarchy_advanced_parity::*;
-pub use omarchy_gaming_enhanced::{
+pub mod sigmaos;
+pub mod sigmaos_advanced_parity;
+pub mod sigmaos_gaming_enhanced;
+pub use sigmaos_advanced_parity::*;
+pub use sigmaos_gaming_enhanced::{
     get_gaming_performance_suite, init_gaming_performance_suite, CpuGovernor, DeveloperStack,
-    GameTrigger, GamingState, GpuProfile, HudElement, SovereignOmarchyGamingGovernor,
-    SovereignOmarchyGamingPerformanceSuite, SovereignOmarchyHudEngine,
-    SovereignOmarchyVrrPacingController, SovereignSteamShaderPrecacheManager, VrrMode,
+    GameTrigger, GamingState, GpuProfile, HudElement, SovereignSigmaOSGamingGovernor,
+    SovereignSigmaOSGamingPerformanceSuite, SovereignSigmaOSHudEngine,
+    SovereignSigmaOSVrrPacingController, SovereignSteamShaderPrecacheManager, VrrMode,
 };
 pub mod software_manager;
 pub use software_manager::{SoftwareCategory, SoftwareManager, SoftwarePackage};
@@ -44,9 +44,9 @@ pub mod system_tools;
 pub use system_tools::{
     get_system_tools_manager, init_system_tools_manager, SystemTool, SystemToolsManager,
 };
-pub mod omarchy_future_roadmap;
-pub mod omarchy_linux_gap_closure_pr_suite;
-pub use omarchy_linux_gap_closure_pr_suite::*;
+pub mod sigmaos_future_roadmap;
+pub mod sigmaos_linux_gap_closure_pr_suite;
+pub use sigmaos_linux_gap_closure_pr_suite::*;
 pub mod sovereign_gap_closure_master_suite;
 pub mod sovereign_open_source_distro_synthesis;
 pub mod sovereign_stack_replacements;
@@ -54,36 +54,36 @@ pub mod sovereign_universal_subsystem_interop;
 pub use sovereign_universal_subsystem_interop::*;
 pub mod sovereign_universal_subsystem_distro_harmony_pr;
 pub use sovereign_universal_subsystem_distro_harmony_pr::*;
-pub mod sovereign_omarchy_pr_components_engine;
-pub use sovereign_omarchy_pr_components_engine::*;
+pub mod sovereign_sigmaos_pr_components_engine;
+pub use sovereign_sigmaos_pr_components_engine::*;
 pub mod sovereign_wiki_ideas_pr_deployment_engine;
 pub use sovereign_wiki_ideas_pr_deployment_engine::*;
-pub mod sovereign_wiki_mint_omarchy_innovations;
-pub use omarchy::{
+pub mod sovereign_wiki_mint_sigmaos_innovations;
+pub use sigmaos::{
     FactoryResetGuardian, GpuDriverConfig, HardwareQuirkAdapter, KeybindingDefinition,
-    OmarchyAudioPipewireConfig, OmarchyModernDesktopEngine, OmarchyNeovimPresetEngine,
-    OmarchyNerdFont, OmarchyTerminalFontConfig, OmarchyTheme, PasswordlessSudoExpiryGuard,
+    SigmaOSAudioPipewireConfig, SigmaOSModernDesktopEngine, SigmaOSNeovimPresetEngine,
+    SigmaOSNerdFont, SigmaOSTerminalFontConfig, SigmaOSTheme, PasswordlessSudoExpiryGuard,
     SovereignAgentKind, WebAppSpec,
 };
 pub mod antix_zorin_innovations;
 pub mod kali_security;
 pub mod mint_innovations;
-pub mod mint_omarchy_hybrid_synthesis;
+pub mod mint_sigmaos_hybrid_synthesis;
 pub mod parrot_security;
-pub use mint_omarchy_hybrid_synthesis::*;
+pub use mint_sigmaos_hybrid_synthesis::*;
 pub mod mint_expanded_tools;
 pub use mint_expanded_tools::*;
 
-pub use omarchy::*;
+pub use sigmaos::*;
 
-pub mod omarchy_app_ecosystem;
-pub use omarchy_app_ecosystem::*;
-pub mod omarchy_complete_gap_closure;
-pub use omarchy_complete_gap_closure::*;
-pub mod omarchy_final_gap_closure;
-pub use omarchy_final_gap_closure::*;
-pub mod omarchy_ultimate_gap_closure;
-pub use omarchy_ultimate_gap_closure::*;
+pub mod sigmaos_app_ecosystem;
+pub use sigmaos_app_ecosystem::*;
+pub mod sigmaos_complete_gap_closure;
+pub use sigmaos_complete_gap_closure::*;
+pub mod sigmaos_final_gap_closure;
+pub use sigmaos_final_gap_closure::*;
+pub mod sigmaos_ultimate_gap_closure;
+pub use sigmaos_ultimate_gap_closure::*;
 pub mod arch_boxes;
 pub use arch_boxes::*;
 pub mod arch_gap_closure;
@@ -354,10 +354,10 @@ pub use sovereign_ahead_distro_supremacy::{
     XdpCarpMeshConnection,
 };
 
-pub mod omarchy_expanded_parity;
-pub use omarchy_expanded_parity::{
-    OmarchyHyprlockScreenLocker, OmarchyOmakubBootstrapEngine, OmarchyRofiAppLauncher,
-    OmarchyThunarFileActions, OmarchyZellijSessionManager, SovereignOmarchyExpandedParitySuite,
+pub mod sigmaos_expanded_parity;
+pub use sigmaos_expanded_parity::{
+    SigmaOSHyprlockScreenLocker, SigmaOSOmakubBootstrapEngine, SigmaOSRofiAppLauncher,
+    SigmaOSThunarFileActions, SigmaOSZellijSessionManager, SovereignSigmaOSExpandedParitySuite,
 };
 
 pub mod linux_bsd_pinnacle_synthesis;
@@ -390,10 +390,10 @@ pub use sovereign_2028_distro_supremacy_engine::{
     VnetDualStackInterface,
 };
 
-// ─── Omarchy Master Synthesis Suite ──────────────────────────────────────────
-pub mod omarchy_master_synthesis;
-pub use omarchy_master_synthesis::{
-    OmarchyAppSandbox, OmarchyHerdrAiScheduler, OmarchyQuickShellBridge, OmarchyThemeLiveEngine,
+// ─── SigmaOS Master Synthesis Suite ──────────────────────────────────────────
+pub mod sigmaos_master_synthesis;
+pub use sigmaos_master_synthesis::{
+    SigmaOSAppSandbox, SigmaOSHerdrAiScheduler, SigmaOSQuickShellBridge, SigmaOSThemeLiveEngine,
     ShellElementType, ThemePalette,
 };
 
@@ -454,26 +454,26 @@ pub use sovereign_linux_bsd_pinnacle_innovations_v14::*;
 pub mod sovereign_2075_distro_supremacy_engine;
 pub use sovereign_2075_distro_supremacy_engine::*;
 
-pub mod sovereign_mint_omarchy_supremacy_suite;
-pub use sovereign_mint_omarchy_supremacy_suite::*;
+pub mod sovereign_mint_sigmaos_supremacy_suite;
+pub use sovereign_mint_sigmaos_supremacy_suite::*;
 
-pub mod omarchy_gaming_performance_suite;
-pub use omarchy_gaming_performance_suite::*;
+pub mod sigmaos_gaming_performance_suite;
+pub use sigmaos_gaming_performance_suite::*;
 
-pub mod mint_omarchy_launch_supremacy;
-pub use mint_omarchy_launch_supremacy::*;
+pub mod mint_sigmaos_launch_supremacy;
+pub use mint_sigmaos_launch_supremacy::*;
 
-pub mod mint_omarchy_hardware_and_audio_supremacy;
-pub use mint_omarchy_hardware_and_audio_supremacy::*;
+pub mod mint_sigmaos_hardware_and_audio_supremacy;
+pub use mint_sigmaos_hardware_and_audio_supremacy::*;
 
-pub mod sovereign_mint_omarchy_pinnacle_ecosystem;
-pub use sovereign_mint_omarchy_pinnacle_ecosystem::*;
+pub mod sovereign_mint_sigmaos_pinnacle_ecosystem;
+pub use sovereign_mint_sigmaos_pinnacle_ecosystem::*;
 
-pub mod sovereign_mint_omarchy_apex_mastery;
-pub use sovereign_mint_omarchy_apex_mastery::*;
+pub mod sovereign_mint_sigmaos_apex_mastery;
+pub use sovereign_mint_sigmaos_apex_mastery::*;
 
-pub mod sovereign_mint_omarchy_zenith_mastery;
-pub use sovereign_mint_omarchy_zenith_mastery::*;
+pub mod sovereign_mint_sigmaos_zenith_mastery;
+pub use sovereign_mint_sigmaos_zenith_mastery::*;
 
 pub mod tech_media_publication_innovations;
 pub use tech_media_publication_innovations::*;
@@ -642,17 +642,17 @@ pub mod linux_bsd_ecosystem_synthesis;
 pub mod linux_bsd_ultimate_synthesis;
 pub mod linux_distro_innovations;
 pub mod master_distro_kernel_synthesis;
-pub mod mint_omarchy_inspirations;
-pub mod omarchy_dotfiles;
-pub mod omarchy_gap_closure_advancements_v25;
-pub mod omarchy_inspiration;
-pub mod omarchy_linux_gap_closure_v44_pr;
-pub mod omarchy_linux_pinnacle_gap_closure;
-pub mod omarchy_missing_components;
-pub mod omarchy_missing_components_parity_pr;
-pub mod omarchy_omakase_ultimate_parity;
-pub mod omarchy_server;
-pub mod omarchy_update_pipeline_synthesis;
+pub mod mint_sigmaos_inspirations;
+pub mod sigmaos_dotfiles;
+pub mod sigmaos_gap_closure_advancements_v25;
+pub mod sigmaos_inspiration;
+pub mod sigmaos_linux_gap_closure_v44_pr;
+pub mod sigmaos_linux_pinnacle_gap_closure;
+pub mod sigmaos_missing_components;
+pub mod sigmaos_missing_components_parity_pr;
+pub mod sigmaos_omakase_ultimate_parity;
+pub mod sigmaos_server;
+pub mod sigmaos_update_pipeline_synthesis;
 pub mod open_source_os_arch_unimplemented_parity_engine;
 pub mod open_source_os_missing_components_v46_pr;
 pub use open_source_os_missing_components_v46_pr::*;
@@ -715,15 +715,15 @@ pub use sovereign_linux_bsd_ecosystem_gap_closure_v66_pr::*;
 pub mod sovereign_linux_bsd_ecosystem_pinnacle_suite;
 pub mod sovereign_linux_bsd_gap_closure_v39_pr;
 pub mod sovereign_linux_bsd_master_innovations;
-pub mod sovereign_mint_omarchy_apex_dominance_v30;
-pub mod sovereign_mint_omarchy_innovations_v31;
-pub mod sovereign_mint_omarchy_v32_apex_arsenal;
-pub mod sovereign_mint_omarchy_v33_apex_vanguard;
-pub mod sovereign_mint_omarchy_v34_apex_pantheon;
+pub mod sovereign_mint_sigmaos_apex_dominance_v30;
+pub mod sovereign_mint_sigmaos_innovations_v31;
+pub mod sovereign_mint_sigmaos_v32_apex_arsenal;
+pub mod sovereign_mint_sigmaos_v33_apex_vanguard;
+pub mod sovereign_mint_sigmaos_v34_apex_pantheon;
 pub mod sovereign_netbsd_parity_engine;
-pub mod sovereign_omarchy_github_repo_parity;
-pub mod sovereign_omarchy_repository_innovations;
-pub mod sovereign_omarchy_theme_unlock_synthesis;
+pub mod sovereign_sigmaos_github_repo_parity;
+pub mod sovereign_sigmaos_repository_innovations;
+pub mod sovereign_sigmaos_theme_unlock_synthesis;
 pub mod sovereign_open_source_inspirations_engine;
 pub mod sovereign_open_source_os_fedora_github_pr_suite;
 pub mod sovereign_open_source_os_gap_closure_v27;
@@ -802,26 +802,26 @@ pub use sovereign_open_source_os_apex_inspirations_v55::*;
 pub mod sovereign_open_source_os_apex_inspirations_v70;
 pub use sovereign_open_source_os_apex_inspirations_v70::*;
 
-pub mod omarchy_linux_missing_components_v52_pr;
-pub use omarchy_linux_missing_components_v52_pr::*;
+pub mod sigmaos_linux_missing_components_v52_pr;
+pub use sigmaos_linux_missing_components_v52_pr::*;
 
-pub mod omarchy_linux_missing_components_v57_pr;
-pub use omarchy_linux_missing_components_v57_pr::*;
+pub mod sigmaos_linux_missing_components_v57_pr;
+pub use sigmaos_linux_missing_components_v57_pr::*;
 
-pub mod omarchy_linux_missing_components_v58_pr;
-pub use omarchy_linux_missing_components_v58_pr::*;
+pub mod sigmaos_linux_missing_components_v58_pr;
+pub use sigmaos_linux_missing_components_v58_pr::*;
 
-pub mod omarchy_linux_missing_components_v59_pr;
-pub use omarchy_linux_missing_components_v59_pr::*;
+pub mod sigmaos_linux_missing_components_v59_pr;
+pub use sigmaos_linux_missing_components_v59_pr::*;
 
-pub mod omarchy_linux_missing_components_v60_pr;
-pub use omarchy_linux_missing_components_v60_pr::*;
+pub mod sigmaos_linux_missing_components_v60_pr;
+pub use sigmaos_linux_missing_components_v60_pr::*;
 
-pub mod omarchy_linux_missing_components_v61_pr;
-pub use omarchy_linux_missing_components_v61_pr::*;
+pub mod sigmaos_linux_missing_components_v61_pr;
+pub use sigmaos_linux_missing_components_v61_pr::*;
 
-pub mod omarchy_linux_missing_components_v62_pr;
-pub use omarchy_linux_missing_components_v62_pr::*;
+pub mod sigmaos_linux_missing_components_v62_pr;
+pub use sigmaos_linux_missing_components_v62_pr::*;
 
 pub mod arch_linux_missing_components_v53_pr;
 pub use arch_linux_missing_components_v53_pr::*;
@@ -868,8 +868,8 @@ pub use open_source_os_missing_components_v60_pr::*;
 pub mod open_source_os_missing_components_v61_pr;
 pub use open_source_os_missing_components_v61_pr::*;
 
-pub mod omarchy_linux_apex_engine;
-pub use omarchy_linux_apex_engine::*;
+pub mod sigmaos_linux_apex_engine;
+pub use sigmaos_linux_apex_engine::*;
 
 pub mod openbsd_ultimate_gap_closure_v60_pr;
 pub use openbsd_ultimate_gap_closure_v60_pr::*;
@@ -1009,22 +1009,22 @@ pub mod open_source_os_debian_unimplemented_ideas_v85_pr;
 pub use open_source_os_debian_unimplemented_ideas_v85_pr::*;
 pub mod open_source_os_debian_unimplemented_ideas_v86_pr;
 pub use open_source_os_debian_unimplemented_ideas_v86_pr::*;
-pub mod omarchy_linux_missing_components_v69_pr;
-pub use omarchy_linux_missing_components_v69_pr::*;
-pub mod omarchy_linux_missing_components_v70_pr;
-pub use omarchy_linux_missing_components_v70_pr::*;
-pub mod omarchy_linux_missing_components_v72_pr;
-pub use omarchy_linux_missing_components_v72_pr::*;
-pub mod omarchy_linux_missing_components_v73_pr;
-pub use omarchy_linux_missing_components_v73_pr::*;
-pub mod omarchy_linux_missing_components_v74_pr;
-pub use omarchy_linux_missing_components_v74_pr::*;
-pub mod omarchy_linux_missing_components_v78_pr;
-pub use omarchy_linux_missing_components_v78_pr::*;
-pub mod omarchy_linux_missing_components_v82_pr;
-pub use omarchy_linux_missing_components_v82_pr::*;
-pub mod omarchy_linux_missing_components_v83_pr;
-pub use omarchy_linux_missing_components_v83_pr::*;
+pub mod sigmaos_linux_missing_components_v69_pr;
+pub use sigmaos_linux_missing_components_v69_pr::*;
+pub mod sigmaos_linux_missing_components_v70_pr;
+pub use sigmaos_linux_missing_components_v70_pr::*;
+pub mod sigmaos_linux_missing_components_v72_pr;
+pub use sigmaos_linux_missing_components_v72_pr::*;
+pub mod sigmaos_linux_missing_components_v73_pr;
+pub use sigmaos_linux_missing_components_v73_pr::*;
+pub mod sigmaos_linux_missing_components_v74_pr;
+pub use sigmaos_linux_missing_components_v74_pr::*;
+pub mod sigmaos_linux_missing_components_v78_pr;
+pub use sigmaos_linux_missing_components_v78_pr::*;
+pub mod sigmaos_linux_missing_components_v82_pr;
+pub use sigmaos_linux_missing_components_v82_pr::*;
+pub mod sigmaos_linux_missing_components_v83_pr;
+pub use sigmaos_linux_missing_components_v83_pr::*;
 pub mod cachy_linux_missing_components_v69_pr;
 pub use cachy_linux_missing_components_v69_pr::*;
 pub mod cachy_linux_missing_components_v70_pr;
@@ -1174,8 +1174,8 @@ pub use continuous_open_source_os_improvement_pr::*;
 pub mod arch_pacman_v7_bridge;
 pub use arch_pacman_v7_bridge::*;
 
-pub mod omarchy_v35_hyprland_v2;
-pub use omarchy_v35_hyprland_v2::*;
+pub mod sigmaos_v35_hyprland_v2;
+pub use sigmaos_v35_hyprland_v2::*;
 
 pub mod sigma_init_v1;
 pub use sigma_init_v1::{
@@ -1183,53 +1183,53 @@ pub use sigma_init_v1::{
     ServiceUnit as SigmaInitServiceUnit, sigma_default_units,
 };
 
-pub mod arch_omarchy_live_installer;
-pub use arch_omarchy_live_installer::*;
+pub mod arch_sigmaos_live_installer;
+pub use arch_sigmaos_live_installer::*;
 
 pub mod arch_mkinitcpio_v35;
 pub use arch_mkinitcpio_v35::*;
 
-pub mod omarchy_wallust_audio_v35;
-pub use omarchy_wallust_audio_v35::*;
+pub mod sigmaos_wallust_audio_v35;
+pub use sigmaos_wallust_audio_v35::*;
 
 pub mod arch_pacman_hooks_snapper_v35;
 pub use arch_pacman_hooks_snapper_v35::*;
 
-pub mod arch_omarchy_xdg_desktop_v35;
-pub use arch_omarchy_xdg_desktop_v35::*;
+pub mod arch_sigmaos_xdg_desktop_v35;
+pub use arch_sigmaos_xdg_desktop_v35::*;
 
-pub mod arch_omarchy_live_tui_v35;
-pub use arch_omarchy_live_tui_v35::*;
+pub mod arch_sigmaos_live_tui_v35;
+pub use arch_sigmaos_live_tui_v35::*;
 
-pub mod arch_omarchy_battery_power_v35;
-pub use arch_omarchy_battery_power_v35::*;
+pub mod arch_sigmaos_battery_power_v35;
+pub use arch_sigmaos_battery_power_v35::*;
 
-pub mod arch_omarchy_hotplug_display_v35;
-pub use arch_omarchy_hotplug_display_v35::*;
+pub mod arch_sigmaos_hotplug_display_v35;
+pub use arch_sigmaos_hotplug_display_v35::*;
 
-pub mod arch_omarchy_keyboard_input_v35;
-pub use arch_omarchy_keyboard_input_v35::*;
+pub mod arch_sigmaos_keyboard_input_v35;
+pub use arch_sigmaos_keyboard_input_v35::*;
 
-pub mod arch_omarchy_notification_daemon_v35;
-pub use arch_omarchy_notification_daemon_v35::*;
+pub mod arch_sigmaos_notification_daemon_v35;
+pub use arch_sigmaos_notification_daemon_v35::*;
 
-pub mod arch_omarchy_session_lock_v35;
-pub use arch_omarchy_session_lock_v35::*;
+pub mod arch_sigmaos_session_lock_v35;
+pub use arch_sigmaos_session_lock_v35::*;
 
-pub mod arch_omarchy_xdg_mime_v35;
-pub use arch_omarchy_xdg_mime_v35::*;
+pub mod arch_sigmaos_xdg_mime_v35;
+pub use arch_sigmaos_xdg_mime_v35::*;
 
-pub mod arch_omarchy_session_env_v35;
-pub use arch_omarchy_session_env_v35::*;
+pub mod arch_sigmaos_session_env_v35;
+pub use arch_sigmaos_session_env_v35::*;
 
-pub mod arch_omarchy_network_manager_v35;
-pub use arch_omarchy_network_manager_v35::*;
+pub mod arch_sigmaos_network_manager_v35;
+pub use arch_sigmaos_network_manager_v35::*;
 
-pub mod arch_omarchy_useradd_pam_v35;
-pub use arch_omarchy_useradd_pam_v35::*;
+pub mod arch_sigmaos_useradd_pam_v35;
+pub use arch_sigmaos_useradd_pam_v35::*;
 
-pub mod arch_omarchy_theme_font_v35;
-pub use arch_omarchy_theme_font_v35::*;
+pub mod arch_sigmaos_theme_font_v35;
+pub use arch_sigmaos_theme_font_v35::*;
 
-pub mod arch_omarchy_update_scheduler_v35;
-pub use arch_omarchy_update_scheduler_v35::*;
+pub mod arch_sigmaos_update_scheduler_v35;
+pub use arch_sigmaos_update_scheduler_v35::*;

@@ -1,6 +1,6 @@
 //! Search Manager
 //!
-//! Search management inspired by Linux Mint's search and Omarchy's
+//! Search management inspired by Linux Mint's search and SigmaOS's
 //! search utilities, supporting file, application, and system-wide search.
 
 use std::collections::HashMap;

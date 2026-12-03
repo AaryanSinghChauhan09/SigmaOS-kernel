@@ -1,6 +1,6 @@
 //! SigmaWalker - Compositor Management
 //!
-//! Inspired by Walker (Omarchy Linux), this module provides Wayland compositor
+//! Inspired by Walker (SigmaOS Linux), this module provides Wayland compositor
 //! management including window rules, workspace management, and keybindings.
 
 #![no_std]

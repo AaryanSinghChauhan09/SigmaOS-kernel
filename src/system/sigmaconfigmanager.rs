@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Config Manager
-// Configuration management inspired by Omarchy config structure and Linux config systems
+// Configuration management inspired by SigmaOS config structure and Linux config systems
 
 #![no_std]
 extern crate alloc;

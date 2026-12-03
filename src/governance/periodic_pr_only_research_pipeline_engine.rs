@@ -343,7 +343,7 @@ impl PeriodicPrOnlyResearchPipelineEngine {
             (
                 ComponentPriority::P3,
                 "Desktop",
-                "Redox, Mint, Omarchy",
+                "Redox, Mint, SigmaOS",
                 "Framebuffer, input, window launch",
                 "Graphical smoke test",
             ),

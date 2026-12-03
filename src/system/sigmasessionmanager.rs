@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Session Manager
-// Session management inspired by Omarchy uwsm session and Linux session systems
+// Session management inspired by SigmaOS uwsm session and Linux session systems
 
 #![no_std]
 extern crate alloc;

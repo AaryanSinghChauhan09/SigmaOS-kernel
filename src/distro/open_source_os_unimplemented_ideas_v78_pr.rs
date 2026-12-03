@@ -5,7 +5,7 @@
 // Synthesizes missing, visionary, and unimplemented ideas across Linux 6.32+ BPF SchedExt,
 // FreeBSD 16.2+ OpenZFS ARC & Capsicum, OpenBSD 9.1+ Pinsyscall FineIBT, DragonFly BSD 8.0+ HAMMER3,
 // NetBSD 12.8 Rump VirtIO-9P, Illumos OpenZFS DTrace-to-eBPF, Haiku / Plan 9 / Redox Microkernel Schemes,
-// Global Tech Media 34 Portals Harvester, and Omarchy Wallust Chord Navigator in PR proposal format with
+// Global Tech Media 34 Portals Harvester, and SigmaOS Wallust Chord Navigator in PR proposal format with
 // Dilithium-5 PQC signatures, complete telemetry, and automated execution pipelines.
 
 #![allow(non_camel_case_types)]

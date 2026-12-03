@@ -1,4 +1,4 @@
-// Wallpaper Palette Extractor inspired by Omarchy
+// Wallpaper Palette Extractor inspired by SigmaOS
 // Extract dominant colors from images for theme generation
 
 use std::fmt;

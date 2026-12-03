@@ -1,5 +1,5 @@
 // Desktop Power Manager
-// Linux Mint & Omarchy inspiration for comprehensive power management
+// Linux Mint & SigmaOS inspiration for comprehensive power management
 
 use std::collections::HashMap;
 

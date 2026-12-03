@@ -1,5 +1,5 @@
 // Desktop Display Manager
-// Linux Mint & Omarchy inspiration for comprehensive display (login) manager
+// Linux Mint & SigmaOS inspiration for comprehensive display (login) manager
 
 use std::collections::HashMap;
 

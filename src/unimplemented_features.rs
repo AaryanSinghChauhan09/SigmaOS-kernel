@@ -4185,7 +4185,7 @@ impl TechMediaIntelligenceAggregatorEngine {
             "State of the Art Local LLMs & Coding Agents",
             "AI",
             4,
-            "OmarchyHerdrAiAgent",
+            "SigmaOSHerdrAiAgent",
         );
     }
 
@@ -4479,7 +4479,7 @@ mod new_unimplemented_tests {
         assert_eq!(critical[0].severity_score, 9);
 
         let recs = aggregator.recommend_apps_for_category("AI");
-        assert!(recs.contains(&"OmarchyHerdrAiAgent".to_string()));
+        assert!(recs.contains(&"SigmaOSHerdrAiAgent".to_string()));
     }
 
     #[test]

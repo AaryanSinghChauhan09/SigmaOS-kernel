@@ -1,5 +1,5 @@
 // Desktop Color Scheme Manager
-// Linux Mint & Omarchy inspiration for comprehensive color scheme management
+// Linux Mint & SigmaOS inspiration for comprehensive color scheme management
 
 use std::collections::HashMap;
 

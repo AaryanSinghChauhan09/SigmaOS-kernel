@@ -4,7 +4,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 /// Cache manager for system cache management
-/// Inspired by Linux cache systems and Omarchy cache handling
+/// Inspired by Linux cache systems and SigmaOS cache handling
 #[derive(Debug, Clone)]
 pub struct SigmaCacheManager2 {
     caches: Vec<Cache>,

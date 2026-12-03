@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Migration Manager
-// Migration management inspired by Omarchy migrations and Linux database migrations
+// Migration management inspired by SigmaOS migrations and Linux database migrations
 
 #![no_std]
 extern crate alloc;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Command Manager
-// Command management inspired by Omarchy command structure and Linux shell systems
+// Command management inspired by SigmaOS command structure and Linux shell systems
 
 #![no_std]
 extern crate alloc;

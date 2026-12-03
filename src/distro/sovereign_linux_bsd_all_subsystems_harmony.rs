@@ -45,7 +45,7 @@ pub enum LinuxBsdDistroInspiration {
     HaikuOS,
     QubesOS,
     WhonixOS,
-    OmarchyLinux,
+    SigmaOSLinux,
     BlackArchLinux,
 }
 
@@ -88,7 +88,7 @@ impl LinuxBsdDistroInspiration {
             Self::HaikuOS => "HaikuOS",
             Self::QubesOS => "QubesOS",
             Self::WhonixOS => "WhonixOS",
-            Self::OmarchyLinux => "OmarchyLinux",
+            Self::SigmaOSLinux => "SigmaOSLinux",
             Self::BlackArchLinux => "BlackArchLinux",
         }
     }
@@ -291,7 +291,7 @@ impl SovereignSubsystemDistroHarmonyEngine {
             LinuxBsdDistroInspiration::HaikuOS,
             LinuxBsdDistroInspiration::QubesOS,
             LinuxBsdDistroInspiration::WhonixOS,
-            LinuxBsdDistroInspiration::OmarchyLinux,
+            LinuxBsdDistroInspiration::SigmaOSLinux,
             LinuxBsdDistroInspiration::BlackArchLinux,
         ];
 
@@ -398,7 +398,7 @@ impl SovereignSubsystemDistroHarmonyEngine {
             (
                 SigmaOsSubsystem::ShellTerminal,
                 vec![
-                    "OmarchyPrompt",
+                    "SigmaOSPrompt",
                     "Zsh",
                     "Fish",
                     "Bash",
@@ -482,7 +482,7 @@ impl SovereignSubsystemDistroHarmonyEngine {
             (
                 SigmaOsSubsystem::AiWorkflowAgent,
                 vec![
-                    "Omarchy_AI",
+                    "SigmaOS_AI",
                     "Herdr_Orchestrator",
                     "SuperA_Keybinding",
                     "Copilot_Lsp",

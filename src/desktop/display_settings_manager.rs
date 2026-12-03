@@ -1,5 +1,5 @@
 // Desktop Display Settings Manager
-// Linux Mint & Omarchy inspiration for comprehensive display management
+// Linux Mint & SigmaOS inspiration for comprehensive display management
 
 use std::collections::HashMap;
 

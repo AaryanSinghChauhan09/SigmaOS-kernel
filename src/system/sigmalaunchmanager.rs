@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Launch Manager
-// Application launching inspired by Omarchy launch-* commands and Linux launch systems
+// Application launching inspired by SigmaOS launch-* commands and Linux launch systems
 
 #![no_std]
 extern crate alloc;

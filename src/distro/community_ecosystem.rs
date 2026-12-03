@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS Community & Ecosystem Architecture (Phase 6: 2026+)
-// Implements Omarchy-inspired community features and multi-distro bridges.
+// Implements SigmaOS-inspired community features and multi-distro bridges.
 
 use std::collections::BTreeMap;
 use std::format;
 use std::vec::Vec;
 
 // ============================================================================
-// 6.1 OMARCHY-INSPIRED COMMUNITY FEATURES
+// 6.1 SIGMAOS-INSPIRED COMMUNITY FEATURES
 // ============================================================================
 
 /// Custom Zenith DE theme record for the community marketplace
@@ -224,10 +224,10 @@ impl DocumentationWiki {
     fn seed_default_tutorials(&mut self) {
         self.add_article(
             "tut-01",
-            "Getting Started with Zenith DE and Omarchy Shell",
+            "Getting Started with Zenith DE and SigmaOS Shell",
             "Tutorial",
             "# Zenith DE Overview\nWelcome to SigmaOS Zenith Desktop Environment...",
-            &["zenith", "desktop", "omarchy"],
+            &["zenith", "desktop", "sigmaos"],
         );
         self.add_article(
             "trouble-01",

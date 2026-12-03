@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Hardware Manager
-// Hardware detection and management inspired by Omarchy hw-* commands and Linux hardware systems
+// Hardware detection and management inspired by SigmaOS hw-* commands and Linux hardware systems
 
 #![no_std]
 extern crate alloc;

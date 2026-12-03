@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Profile Manager
-// Profile management inspired by Omarchy profiles and Linux profile systems
+// Profile management inspired by SigmaOS profiles and Linux profile systems
 
 #![no_std]
 extern crate alloc;

@@ -111,9 +111,9 @@ impl AppSuggestions {
     }
 }
 
-pub struct OmarchyDevSetup;
+pub struct SigmaOSDevSetup;
 
-impl OmarchyDevSetup {
+impl SigmaOSDevSetup {
     pub fn install_tools() -> Result<(), &'static str> {
         Err("Developer tool package backend is unavailable")
     }
@@ -258,7 +258,7 @@ mod tests {
         assert!(CodecInstaller::install_nonfree_codecs().is_err());
         assert!(ThemeSelector::apply_theme(ThemeVariant::Dark, "blue").is_err());
         assert!(LayoutSelector::apply_layout(DesktopLayoutVariant::Tiling).is_err());
-        assert!(OmarchyDevSetup::install_tools().is_err());
+        assert!(SigmaOSDevSetup::install_tools().is_err());
     }
 
     #[test]

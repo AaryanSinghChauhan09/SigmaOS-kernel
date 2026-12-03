@@ -54,7 +54,7 @@ fn test_open_source_os_missing_components_v71_pr_suite_full_cycle() {
     assert_eq!(pr_010.pr_id, "PR-V71-010");
     assert!(pr_010
         .title
-        .contains("Omarchy Linux Dynamic Wallust Theme Reloading"));
+        .contains("SigmaOS Linux Dynamic Wallust Theme Reloading"));
 
     let wiki_doc = suite
         .tech_media

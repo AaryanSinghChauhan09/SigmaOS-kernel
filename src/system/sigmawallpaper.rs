@@ -1,6 +1,6 @@
 //! SigmaWallpaper - Wallpaper Management System
 //!
-//! Inspired by swww (Omarchy Linux), this module provides comprehensive wallpaper
+//! Inspired by swww (SigmaOS Linux), this module provides comprehensive wallpaper
 //! management including Wayland support, transition effects, and per-monitor wallpapers.
 
 #![no_std]

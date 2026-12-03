@@ -84,7 +84,7 @@ fn test_universal_linux_distro_parity_engine() {
     let gentoo_res = linux_engine.query_distro_feature("Gentoo");
     let kali_res = linux_engine.query_distro_feature("Kali");
     let mint_res = linux_engine.query_distro_feature("Mint");
-    let omarchy_res = linux_engine.query_distro_feature("Omarchy");
+    let sigmaos_res = linux_engine.query_distro_feature("SigmaOS");
     let qubes_res = linux_engine.query_distro_feature("Qubes");
     let redox_res = linux_engine.query_distro_feature("RedoxOS");
     let suse_res = linux_engine.query_distro_feature("SUSE");
@@ -96,7 +96,7 @@ fn test_universal_linux_distro_parity_engine() {
     assert!(gentoo_res.contains("Portage"));
     assert!(kali_res.contains("eBPF"));
     assert!(mint_res.contains("XApps"));
-    assert!(omarchy_res.contains("Hyprland"));
+    assert!(sigmaos_res.contains("Hyprland"));
     assert!(qubes_res.contains("Xen isolation"));
     assert!(redox_res.contains("schemes"));
     assert!(suse_res.contains("Snapper"));

@@ -1,7 +1,7 @@
 //! Display Manager
 //!
 //! Display and login session management inspired by Linux Mint's MDM and
-//! Omarchy's login system, supporting user authentication, session selection,
+//! SigmaOS's login system, supporting user authentication, session selection,
 //! and display server management.
 
 use std::collections::HashMap;

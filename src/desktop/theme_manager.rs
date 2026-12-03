@@ -1,5 +1,5 @@
 // Desktop Theme Manager
-// Linux Mint & Omarchy inspiration for comprehensive theme management
+// Linux Mint & SigmaOS inspiration for comprehensive theme management
 
 use std::collections::HashMap;
 

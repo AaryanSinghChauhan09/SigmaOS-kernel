@@ -1,5 +1,5 @@
 // Screen Recording
-// Omarchy-inspired screen recording with GPU acceleration, audio mixing, and webcam overlay
+// SigmaOS-inspired screen recording with GPU acceleration, audio mixing, and webcam overlay
 
 use std::path::PathBuf;
 

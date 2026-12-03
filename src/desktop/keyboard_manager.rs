@@ -1,5 +1,5 @@
 // Desktop Keyboard Manager
-// Linux Mint & Omarchy inspiration for comprehensive keyboard management
+// Linux Mint & SigmaOS inspiration for comprehensive keyboard management
 
 use std::collections::HashMap;
 

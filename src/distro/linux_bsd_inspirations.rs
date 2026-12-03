@@ -81,7 +81,7 @@ pub enum DistroSubsystemMode {
     LinuxKaOS,
     MidnightBsd,
     HardenedBsd,
-    LinuxOmarchy,
+    LinuxSigmaOS,
     LinuxPCLinuxOS,
     LinuxSteamOS,
     GhostBsd,
@@ -425,7 +425,7 @@ impl SovereignUniversalDistroBridge {
             | DistroSubsystemMode::LinuxAsahi
             | DistroSubsystemMode::LinuxNobara
             | DistroSubsystemMode::LinuxKaOS
-            | DistroSubsystemMode::LinuxOmarchy
+            | DistroSubsystemMode::LinuxSigmaOS
             | DistroSubsystemMode::LinuxPCLinuxOS
             | DistroSubsystemMode::LinuxSteamOS
             | DistroSubsystemMode::LinuxVanillaOS
@@ -571,7 +571,7 @@ impl SovereignUniversalDistroBridge {
                 | DistroSubsystemMode::LinuxEndeavour
                 | DistroSubsystemMode::LinuxManjaro
                 | DistroSubsystemMode::LinuxCachyOS
-                | DistroSubsystemMode::LinuxOmarchy
+                | DistroSubsystemMode::LinuxSigmaOS
                 | DistroSubsystemMode::LinuxArtix
                 | DistroSubsystemMode::LinuxParch
                 | DistroSubsystemMode::LinuxArchHurd
@@ -704,7 +704,7 @@ impl SovereignUniversalDistroBridge {
             | DistroSubsystemMode::LinuxAsahi
             | DistroSubsystemMode::LinuxNobara
             | DistroSubsystemMode::LinuxKaOS
-            | DistroSubsystemMode::LinuxOmarchy
+            | DistroSubsystemMode::LinuxSigmaOS
             | DistroSubsystemMode::LinuxPCLinuxOS
             | DistroSubsystemMode::LinuxVanillaOS
             | DistroSubsystemMode::LinuxVanillaOSV3
@@ -822,7 +822,7 @@ impl SovereignUniversalDistroBridge {
             | DistroSubsystemMode::LinuxCachyOS
             | DistroSubsystemMode::LinuxAsahi
             | DistroSubsystemMode::LinuxKaOS
-            | DistroSubsystemMode::LinuxOmarchy
+            | DistroSubsystemMode::LinuxSigmaOS
             | DistroSubsystemMode::LinuxArtix
             | DistroSubsystemMode::LinuxParch
             | DistroSubsystemMode::LinuxArchHurd
@@ -958,7 +958,7 @@ impl SovereignUniversalDistroBridge {
             | DistroSubsystemMode::LinuxCachyOS
             | DistroSubsystemMode::LinuxAsahi
             | DistroSubsystemMode::LinuxKaOS
-            | DistroSubsystemMode::LinuxOmarchy
+            | DistroSubsystemMode::LinuxSigmaOS
             | DistroSubsystemMode::LinuxArtix
             | DistroSubsystemMode::LinuxParch
             | DistroSubsystemMode::LinuxArchHurd
@@ -1394,7 +1394,7 @@ impl SovereignUniversalDistroBridge {
             }
             "display" => {
                 Ok(format!(
-                    "Dispatched Wayland/Hyprland/Omarchy display server compositor mode for '{}' under distro mode '{:?}'",
+                    "Dispatched Wayland/Hyprland/SigmaOS display server compositor mode for '{}' under distro mode '{:?}'",
                     action, self.mode
                 ))
             }
@@ -1448,7 +1448,7 @@ impl SovereignUniversalDistroBridge {
             }
             "theming" => {
                 Ok(format!(
-                    "Dispatched GTK/Qt/Omarchy dynamic theme application for '{}' under distro mode '{:?}'",
+                    "Dispatched GTK/Qt/SigmaOS dynamic theme application for '{}' under distro mode '{:?}'",
                     action, self.mode
                 ))
             }
@@ -1497,7 +1497,7 @@ impl SovereignUniversalDistroBridge {
             "config" => Ok(format!("Dispatched UCI/etc-update system configuration manager for '{}' under distro mode '{:?}'", action, self.mode)),
             "core" => Ok(format!("Dispatched Sovereign core OS runtime kernel for '{}' under distro mode '{:?}'", action, self.mode)),
             "crash" => Ok(format!("Dispatched Kdump/Pstore system crash dump dump collector for '{}' under distro mode '{:?}'", action, self.mode)),
-            "customization" => Ok(format!("Dispatched Zenith/Omarchy theme customization studio for '{}' under distro mode '{:?}'", action, self.mode)),
+            "customization" => Ok(format!("Dispatched Zenith/SigmaOS theme customization studio for '{}' under distro mode '{:?}'", action, self.mode)),
             "dashboard" => Ok(format!("Dispatched Sovereign visual dashboard HUD for '{}' under distro mode '{:?}'", action, self.mode)),
             "debugger" => Ok(format!("Dispatched GDB/LLDB live kernel debugger session for '{}' under distro mode '{:?}'", action, self.mode)),
             "dev" => Ok(format!("Dispatched devfs dynamic device node manager for '{}' under distro mode '{:?}'", action, self.mode)),
@@ -3760,7 +3760,7 @@ impl SovereignMasterSubsystemDistroHarmonizer {
             DistroSubsystemMode::LinuxOpenMandriva,
             DistroSubsystemMode::LinuxUbuntuServer,
             DistroSubsystemMode::LinuxPopOsCosmic,
-            DistroSubsystemMode::LinuxOmarchy,
+            DistroSubsystemMode::LinuxSigmaOS,
             DistroSubsystemMode::LinuxArtix,
             DistroSubsystemMode::LinuxParch,
             DistroSubsystemMode::LinuxFuntoo,
@@ -4210,7 +4210,7 @@ mod cross_subsystem_tests {
             DistroSubsystemMode::LinuxKaOS,
             DistroSubsystemMode::MidnightBsd,
             DistroSubsystemMode::HardenedBsd,
-            DistroSubsystemMode::LinuxOmarchy,
+            DistroSubsystemMode::LinuxSigmaOS,
             DistroSubsystemMode::LinuxPCLinuxOS,
             DistroSubsystemMode::LinuxSteamOS,
             DistroSubsystemMode::GhostBsd,
@@ -4319,13 +4319,13 @@ mod cross_subsystem_tests {
             ServiceSupervisorType::OpenRC
         );
 
-        let omarchy_bridge = SovereignUniversalDistroBridge::new(DistroSubsystemMode::LinuxOmarchy);
+        let sigmaos_bridge = SovereignUniversalDistroBridge::new(DistroSubsystemMode::LinuxSigmaOS);
         assert_eq!(
-            omarchy_bridge.translate_package_specifier("app"),
+            sigmaos_bridge.translate_package_specifier("app"),
             "app.pkg.tar.zst"
         );
         assert_eq!(
-            omarchy_bridge.get_supervisor_type(),
+            sigmaos_bridge.get_supervisor_type(),
             ServiceSupervisorType::Systemd
         );
 

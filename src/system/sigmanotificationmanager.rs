@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Notification Manager
-// Notification management inspired by Omarchy notification system and Linux notification daemons
+// Notification management inspired by SigmaOS notification system and Linux notification daemons
 
 #![no_std]
 extern crate alloc;

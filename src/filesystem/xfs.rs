@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS: XFS Filesystem Implementation
 // XFS: Aggressive allocation, online repair, project quotas
-// Roadmap item: XFS support for Omarchy Linux parity (P1: 6-12 months)
+// Roadmap item: XFS support for SigmaOS Linux parity (P1: 6-12 months)
 #![no_std]
 extern crate alloc;
 
@@ -344,7 +344,7 @@ impl XfsFilesystem {
 
 /// XFS Online Repair
 /// XFS features online repair capabilities
-/// Roadmap item: Online repair support for Omarchy Linux parity
+/// Roadmap item: Online repair support for SigmaOS Linux parity
 pub struct XfsOnlineRepair {
     /// Filesystem reference
     filesystem: alloc::sync::Arc<XfsFilesystem>,
@@ -396,7 +396,7 @@ impl XfsOnlineRepair {
 
 /// XFS Project Quotas
 /// XFS supports project quotas to limit disk usage per project
-/// Roadmap item: Project quota support for Omarchy Linux parity
+/// Roadmap item: Project quota support for SigmaOS Linux parity
 pub struct XfsProjectQuota {
     /// Project ID
     project_id: u32,

@@ -86,7 +86,7 @@ impl SovereignLinuxBsdAllSubsystemsHarmonyPrEngine {
             LinuxBsdDistroInspiration::HaikuOS,
             LinuxBsdDistroInspiration::QubesOS,
             LinuxBsdDistroInspiration::WhonixOS,
-            LinuxBsdDistroInspiration::OmarchyLinux,
+            LinuxBsdDistroInspiration::SigmaOSLinux,
             LinuxBsdDistroInspiration::BlackArchLinux,
         ];
 
@@ -149,7 +149,7 @@ impl SovereignLinuxBsdAllSubsystemsHarmonyPrEngine {
             (
                 SigmaOsSubsystem::ShellTerminal,
                 "Shell & Terminal Subsystem Harmony",
-                "Provides Omarchy prompt overlays, Zsh, Fish, Bash, VT100 grid rendering, Starship prompt integration, and chorded hotkeys.",
+                "Provides SigmaOS prompt overlays, Zsh, Fish, Bash, VT100 grid rendering, Starship prompt integration, and chorded hotkeys.",
             ),
             (
                 SigmaOsSubsystem::IpcMemory,
@@ -199,7 +199,7 @@ impl SovereignLinuxBsdAllSubsystemsHarmonyPrEngine {
             (
                 SigmaOsSubsystem::AiWorkflowAgent,
                 "AI Workflow Agent Subsystem Harmony",
-                "Integrates Omarchy AI agent assistant, Herdr multi-agent swarm orchestration, SuperA keybinding overlay, and LSP copilot.",
+                "Integrates SigmaOS AI agent assistant, Herdr multi-agent swarm orchestration, SuperA keybinding overlay, and LSP copilot.",
             ),
             (
                 SigmaOsSubsystem::VirtualizationHypervisor,

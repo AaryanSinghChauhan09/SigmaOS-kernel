@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Alias Manager
-// Alias management inspired by Omarchy menu aliases and Linux alias systems
+// Alias management inspired by SigmaOS menu aliases and Linux alias systems
 
 #![no_std]
 extern crate alloc;

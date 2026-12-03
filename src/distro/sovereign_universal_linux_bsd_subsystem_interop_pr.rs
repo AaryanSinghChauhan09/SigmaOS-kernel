@@ -153,7 +153,7 @@ impl LinuxBsdPackageFormatResolverEngine {
             LinuxBsdDistroInspiration::ArchLinux
             | LinuxBsdDistroInspiration::GarudaLinux
             | LinuxBsdDistroInspiration::EndeavourOS
-            | LinuxBsdDistroInspiration::OmarchyLinux
+            | LinuxBsdDistroInspiration::SigmaOSLinux
             | LinuxBsdDistroInspiration::BlackArchLinux => format!("{}.pkg.tar.zst", package_name),
             LinuxBsdDistroInspiration::DebianGNU
             | LinuxBsdDistroInspiration::UbuntuLinux

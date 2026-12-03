@@ -1,5 +1,5 @@
 // SigmaOS Desktop Environment Manager
-// Inspired by Linux Mint's desktop environment settings and Omarchy's DE utilities
+// Inspired by Linux Mint's desktop environment settings and SigmaOS's DE utilities
 
 use std::collections::HashMap;
 

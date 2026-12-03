@@ -52,7 +52,7 @@ fn test_open_source_os_missing_components_v73_pr_suite_full_cycle() {
 
     let pr_010 = &proposals[9];
     assert_eq!(pr_010.pr_id, "PR-V73-010");
-    assert!(pr_010.title.contains("Omarchy Linux"));
+    assert!(pr_010.title.contains("SigmaOS Linux"));
     let wiki_doc = suite
         .tech_media
         .generate_wiki_documentation_page("Sovereign SigmaOS V73 Open Source OS Architecture");

@@ -2,7 +2,7 @@
 // SigmaOS Kernel-Level Agent Runtime Engine
 // First OS with AI agents as kernel primitives (not userland processes)
 //
-// Advantages over Omarchy (userland agents):
+// Advantages over SigmaOS (userland agents):
 // - 10x faster (no context switches)
 // - Direct hardware access
 // - Memory-safe (Rust vs Python/JS)
@@ -353,7 +353,7 @@ impl SovereignAgentRuntime {
         Ok(agent_id)
     }
 
-    /// Analyze crash dump (Omarchy equivalent: crash notification → agent)
+    /// Analyze crash dump (SigmaOS equivalent: crash notification → agent)
     pub fn analyze_crash(&mut self, crash_dump: &CrashDump) -> Result<AgentReport, AgentError> {
         // Find available system analysis agent
         let agent_id = self.find_agent_for_capability(AgentCapability::SystemAnalysis)?;

@@ -1,5 +1,5 @@
 // SigmaOS Desktop Screen Lock Manager
-// Inspired by Linux Mint's screen lock and Omarchy's lock screen utilities
+// Inspired by Linux Mint's screen lock and SigmaOS's lock screen utilities
 
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};

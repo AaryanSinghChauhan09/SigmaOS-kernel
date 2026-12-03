@@ -26,7 +26,7 @@ pub struct SoftwarePackage {
     pub homepage: Option<String>,      // New: project homepage
 }
 
-/// Software category - enhanced with more options inspired by Linux Mint and Omarchy OS
+/// Software category - enhanced with more options inspired by Linux Mint and SigmaOS OS
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SoftwareCategory {
     // Original categories
@@ -38,7 +38,7 @@ pub enum SoftwareCategory {
     Network,
     Office,
     System,
-    // New categories inspired by Linux Mint and Omarchy OS
+    // New categories inspired by Linux Mint and SigmaOS OS
     Accessibility,  // New: accessibility tools
     GraphicsDesign, // New: graphics design software
     Internet,       // New: internet utilities
@@ -94,7 +94,7 @@ impl SoftwareManager {
         Some(package)
     }
 
-    /// Add release notes inspired by Omarchy OS update system
+    /// Add release notes inspired by SigmaOS OS update system
     pub fn set_release_notes(
         &mut self,
         name: &str,

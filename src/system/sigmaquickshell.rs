@@ -1,6 +1,6 @@
 //! SigmaQuickshell - Shell Configuration Management
 //!
-//! Inspired by Quickshell (Omarchy Linux), this module provides shell configuration
+//! Inspired by Quickshell (SigmaOS Linux), this module provides shell configuration
 //! management with templating, module loading, and hot-reload capabilities.
 
 #![no_std]

@@ -105,7 +105,7 @@ impl Default for SigmaOsImmutableContainerDeploymentEngine {
 
 // ============================================================================
 // 2. Wayland Hyprland Dynamic Tiling Compositor & HUD Engine
-// Inspired by Hyprland, Omarchy quickshell, and Zenith compositing
+// Inspired by Hyprland, SigmaOS quickshell, and Zenith compositing
 // ============================================================================
 
 #[derive(Debug, Clone)]

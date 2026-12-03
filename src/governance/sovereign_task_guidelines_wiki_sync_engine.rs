@@ -324,10 +324,10 @@ impl WikiDataTransferEngine {
         );
 
         self.feature_specs.insert(
-            "OmarchyLinuxGapClosurePrSuite".to_string(),
+            "SigmaOSLinuxGapClosurePrSuite".to_string(),
             FeatureMdStatus {
-                spec_name: "09-Omarchy-Linux-Gap-Closure-PR-Suite.md".to_string(),
-                source_path: "wiki_repo/09-Omarchy-Linux-Gap-Closure-PR-Suite.md".to_string(),
+                spec_name: "09-SigmaOS-Linux-Gap-Closure-PR-Suite.md".to_string(),
+                source_path: "wiki_repo/09-SigmaOS-Linux-Gap-Closure-PR-Suite.md".to_string(),
                 is_fully_implemented: true,
                 completion_percentage: 100,
                 wiki_mirrored: true,
@@ -639,7 +639,7 @@ impl PeriodicImprovementGovernor {
             ),
             (
                 "DesktopZenith",
-                "LinuxMint/Omarchy/Redox",
+                "LinuxMint/SigmaOS/Redox",
                 ComponentMaturityLevel::Integrated,
             ),
             (

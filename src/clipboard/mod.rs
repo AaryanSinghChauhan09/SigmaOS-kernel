@@ -1,6 +1,6 @@
 // src/clipboard/mod.rs
 // Unified clipboard subsystem for SigmaOS.
-// Inspired by Omarchy 4.0.5 (`omancy-clipboard-open`,
+// Inspired by SigmaOS 4.0.5 (`omancy-clipboard-open`,
 // `omancy-clipboard-paste-text`, `omancy-clipboard-paste-file`,
 // `omancy-capture-text`).
 

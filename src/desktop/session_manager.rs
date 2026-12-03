@@ -1,5 +1,5 @@
 // SigmaOS Session Manager
-// Inspired by Linux Mint's session management and Omarchy's session utilities
+// Inspired by Linux Mint's session management and SigmaOS's session utilities
 
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};

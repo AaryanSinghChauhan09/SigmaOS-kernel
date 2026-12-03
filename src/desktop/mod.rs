@@ -266,9 +266,9 @@ pub use display_settings_manager::{
 pub mod mate_betsy;
 pub mod mint_tools;
 pub mod moksha;
-pub mod omarchy_omakase;
-pub mod omarchy_palette;
-pub mod omarchy_theme;
+pub mod sigmaos_omakase;
+pub mod sigmaos_palette;
+pub mod sigmaos_theme;
 pub mod unified_shell;
 pub use unified_shell::{
     get_unified_shell, init_unified_shell, KeyBinding, KeyboardLayout as ShellKeyboardLayout,
@@ -371,8 +371,8 @@ pub use sigmanotify::{
     get_sigmanotify, init_sigmanotify, show_notification, Notification as SystemNotification,
     NotificationCategory, NotificationUrgency as SigmaNotifyUrgency, SigmaNotify,
 };
-pub mod omarchy_dynamic_workspace_suite;
-pub use omarchy_dynamic_workspace_suite::*;
+pub mod sigmaos_dynamic_workspace_suite;
+pub use sigmaos_dynamic_workspace_suite::*;
 pub mod dev_workspace;
 pub mod localization;
 pub mod network_sharing;
@@ -386,18 +386,18 @@ pub mod file_manager_extensions;
 pub mod sovereign_bulky_batch_renamer;
 pub mod system_tray;
 pub use sovereign_bulky_batch_renamer::*;
-pub mod omarchy_disktree_inspector;
-pub use omarchy_disktree_inspector::*;
-pub mod omarchy_chord_rebind_engine;
-pub use omarchy_chord_rebind_engine::*;
+pub mod sigmaos_disktree_inspector;
+pub use sigmaos_disktree_inspector::*;
+pub mod sigmaos_chord_rebind_engine;
+pub use sigmaos_chord_rebind_engine::*;
 pub mod sovereign_xed_code_editor;
 pub use sovereign_xed_code_editor::*;
-pub mod omarchy_autosave_capture_engine;
-pub use omarchy_autosave_capture_engine::*;
-pub mod omarchy_browser_theme_sync;
-pub use omarchy_browser_theme_sync::*;
-pub mod omarchy_hidpi_scale_engine;
-pub use omarchy_hidpi_scale_engine::*;
+pub mod sigmaos_autosave_capture_engine;
+pub use sigmaos_autosave_capture_engine::*;
+pub mod sigmaos_browser_theme_sync;
+pub use sigmaos_browser_theme_sync::*;
+pub mod sigmaos_hidpi_scale_engine;
+pub use sigmaos_hidpi_scale_engine::*;
 pub mod sigma_quickshell;
 pub use sigma_quickshell::{
     Anchors, AppEntry as QuickshellAppEntry, HyprlandEvent, LauncherContent,
@@ -639,14 +639,14 @@ pub mod elementary_os_missing_components_pr;
 pub mod zenith_advanced_features;
 pub use elementary_os_missing_components_pr::*;
 
-pub mod omarchy_hypr_ecosystem;
-pub use omarchy_hypr_ecosystem::*;
+pub mod sigmaos_hypr_ecosystem;
+pub use sigmaos_hypr_ecosystem::*;
 
-pub mod omarchy_media_tools;
-pub use omarchy_media_tools::*;
+pub mod sigmaos_media_tools;
+pub use sigmaos_media_tools::*;
 
-pub mod omarchy_terminal_gamemode;
-pub use omarchy_terminal_gamemode::*;
+pub mod sigmaos_terminal_gamemode;
+pub use sigmaos_terminal_gamemode::*;
 
 pub mod elementary_os_ecosystem_expansion_v64;
 pub use elementary_os_ecosystem_expansion_v64::*;

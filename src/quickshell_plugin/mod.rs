@@ -1,5 +1,5 @@
 // Quickshell Plugin System
-// Inspired by Omarchy v4.0 Quickshell plugin architecture
+// Inspired by SigmaOS v4.0 Quickshell plugin architecture
 // Manages bar widgets, panels, overlays, menus, and services in a unified shell
 
 use std::collections::HashMap;

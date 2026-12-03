@@ -1,6 +1,6 @@
 //! Input Device Manager
 //!
-//! Input device management inspired by Linux Mint's input settings and Omarchy's
+//! Input device management inspired by Linux Mint's input settings and SigmaOS's
 //! input utilities, supporting keyboard, mouse, and touchpad configuration.
 
 use std::collections::HashMap;

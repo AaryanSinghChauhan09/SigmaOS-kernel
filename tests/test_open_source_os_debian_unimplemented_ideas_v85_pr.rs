@@ -112,13 +112,13 @@ fn test_v85_tech_media_harvester_engine() {
 }
 
 #[test]
-fn test_v85_omarchy_chord_navigator_engine() {
-    let engine = OmarchyWallustChordNavigatorEngineV84::new();
+fn test_v85_sigmaos_chord_navigator_engine() {
+    let engine = SigmaOSWallustChordNavigatorEngineV84::new();
     let chord_res = engine.trigger_chord_action("SUPER+RETURN");
     assert!(chord_res.contains("SUPER+RETURN"));
 
     let manifest = engine.generate_manifest();
-    assert_eq!(manifest.pr_id, "PR-SIGMA-V84-09-OMARCHY-NAVIGATOR");
+    assert_eq!(manifest.pr_id, "PR-SIGMA-V84-09-SIGMAOS-NAVIGATOR");
 }
 
 #[test]

@@ -1,6 +1,6 @@
 //! Theme Manager
 //!
-//! Theme management inspired by Omarchy's theme system and Linux Mint's
+//! Theme management inspired by SigmaOS's theme system and Linux Mint's
 //! theme preferences, supporting dark/light modes, accent colors, and
 //! custom theme creation.
 

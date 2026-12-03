@@ -75,14 +75,14 @@ pub use local_llm::{
     LocalLlmWrapper, QuantizationType as LocalQuantizationType, WhisperSpeechToText,
 };
 
-pub mod omarchy_multi_agent_provider;
-pub use omarchy_multi_agent_provider::*;
+pub mod sigmaos_multi_agent_provider;
+pub use sigmaos_multi_agent_provider::*;
 
-pub mod omarchy_cloud_agent_environment;
-pub use omarchy_cloud_agent_environment::*;
+pub mod sigmaos_cloud_agent_environment;
+pub use sigmaos_cloud_agent_environment::*;
 
-pub mod omarchy_grok_panel_agent;
-pub use omarchy_grok_panel_agent::*;
+pub mod sigmaos_grok_panel_agent;
+pub use sigmaos_grok_panel_agent::*;
 
 // ─── Extended Modules ──────────────────────────────────────
 pub mod cline_agent;

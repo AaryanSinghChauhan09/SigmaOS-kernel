@@ -1,6 +1,6 @@
 //! SigmaDriverManager - Driver Management System
 //!
-//! Provides comprehensive driver management inspired by Omarchy and Linux Mint.
+//! Provides comprehensive driver management inspired by SigmaOS and Linux Mint.
 //! Supports driver installation, updates, detection, and hardware compatibility.
 
 #![no_std]

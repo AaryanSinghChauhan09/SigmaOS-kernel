@@ -1,5 +1,5 @@
 // Desktop Print Manager
-// Linux Mint & Omarchy inspiration for comprehensive print management
+// Linux Mint & SigmaOS inspiration for comprehensive print management
 
 use std::collections::HashMap;
 

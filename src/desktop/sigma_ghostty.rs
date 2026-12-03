@@ -1,7 +1,7 @@
 // src/desktop/sigma_ghostty.rs
 //! SigmaGhostty — GPU-Accelerated Terminal Emulator Model
 //!
-//! Inspired by Ghostty (Mitchell Hashimoto's GPU-accelerated terminal used in Omarchy).
+//! Inspired by Ghostty (Mitchell Hashimoto's GPU-accelerated terminal used in SigmaOS).
 //! SigmaGhostty provides:
 //! - VT100/VT220/xterm-256color escape sequence parser
 //! - Unicode grapheme cluster segmentation
@@ -9,7 +9,7 @@
 //! - GPU-accelerated cell renderer model (Vulkan backend)
 //! - Ligature and Nerd Font glyph support
 //! - Configurable font faces, sizes, and line spacing
-//! - Sigma theme integration (auto-loads from OmarchyThemeSuite)
+//! - Sigma theme integration (auto-loads from SigmaOSThemeSuite)
 //! - Sixel graphics protocol stub
 //! - Kitty graphics protocol stub
 //! - Session persistence (save/restore scrollback)

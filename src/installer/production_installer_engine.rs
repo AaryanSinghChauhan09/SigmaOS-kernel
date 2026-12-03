@@ -3,7 +3,7 @@
 // - cfenollosa/os-tutorial: real disk MBR/GPT partition parsing and boot sector deployment
 // - torvalds/linux: block device discovery via sysfs/dev, real mkfs, mount, and chroot execution
 // - linuxmint: Ubiquity/Calamares-style user-friendliness, Timeshift pre-install snapshot, driver probe
-// - omacom/omarchy: post-install developer profile setup and fast minimal footprint
+// - AaryanSinghChauhan09/sigmaos: post-install developer profile setup and fast minimal footprint
 
 use std::collections::BTreeMap;
 use std::string::String;

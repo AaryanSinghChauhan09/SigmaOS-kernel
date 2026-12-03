@@ -6,7 +6,7 @@
 //! - Linux Mint release management (LTS-first, Ubuntu base)
 //! - Ubuntu release cadence (LTS every 2 years, interim every 6 months)
 //! - Arch Linux rolling release (no version, always current)
-//! - Omarchy (opinionated, curated rolling release)
+//! - SigmaOS (opinionated, curated rolling release)
 //! - Debian stable/testing/unstable channels
 //! - FreeBSD CURRENT/STABLE/RELEASE model
 //! - NixOS stable + unstable channels
@@ -33,7 +33,7 @@ use std::vec::Vec;
 
 /// SigmaOS release series designation
 /// Follows Ubuntu-style versioning: YY.MM for dated releases,
-/// plus rolling track (Arch/Omarchy style)
+/// plus rolling track (Arch/SigmaOS style)
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReleaseSeries {
     /// Long-Term Support: 5 years full + 5 years extended (Ubuntu LTS style)
@@ -48,7 +48,7 @@ pub enum ReleaseSeries {
         month: u8,
         codename: String,
     },
-    /// Rolling release: always latest (Arch/Omarchy style)
+    /// Rolling release: always latest (Arch/SigmaOS style)
     Rolling { codename: String },
     /// Development: pre-release (Debian testing style)
     Development { codename: String },
@@ -151,7 +151,7 @@ pub enum UpgradeMethod {
     FreshInstallPreserveHome,
     /// Full reinstall (blank slate)
     FreshInstall,
-    /// Declarative config re-apply (NixOS / Omarchy style)
+    /// Declarative config re-apply (NixOS / SigmaOS style)
     DeclarativeReapply,
     /// Delta ISO upgrade (freebsd-update style binary patches)
     DeltaIso,

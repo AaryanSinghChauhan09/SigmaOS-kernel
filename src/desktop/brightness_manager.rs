@@ -1,5 +1,5 @@
 // SigmaOS Screen Brightness Manager
-// Inspired by Linux Mint's brightness settings and Omarchy's display utilities
+// Inspired by Linux Mint's brightness settings and SigmaOS's display utilities
 
 use std::collections::HashMap;
 

@@ -1,5 +1,5 @@
 // SigmaOS Taskbar Manager
-// Inspired by Linux Mint's panel/taskbar and Omarchy's taskbar utilities
+// Inspired by Linux Mint's panel/taskbar and SigmaOS's taskbar utilities
 
 use std::collections::HashMap;
 

@@ -3081,7 +3081,7 @@ impl Default for WindowsPowercfg {
     }
 }
 
-/// Declarative dotfile & theme deployment engine [Omarchy Linux Parity]
+/// Declarative dotfile & theme deployment engine [SigmaOS Linux Parity]
 #[derive(Debug, Clone)]
 pub struct DotfileEntry {
     pub target_path: String,
@@ -3089,18 +3089,18 @@ pub struct DotfileEntry {
     pub is_deployed: bool,
 }
 
-pub struct OmarchyDotfileEngine {
+pub struct SigmaOSDotfileEngine {
     pub repo_url: String,
     pub dotfiles: Vec<DotfileEntry>,
     pub current_theme: String,
 }
 
-impl OmarchyDotfileEngine {
+impl SigmaOSDotfileEngine {
     pub fn new(repo_url: &str) -> Self {
         Self {
             repo_url: repo_url.to_string(),
             dotfiles: Vec::new(),
-            current_theme: "omarchy-catppuccin-mocha".to_string(),
+            current_theme: "sigmaos-catppuccin-mocha".to_string(),
         }
     }
 
@@ -3126,7 +3126,7 @@ impl OmarchyDotfileEngine {
     }
 }
 
-/// Hyprland/dwindle tiling workspace manager [Omarchy Linux Parity]
+/// Hyprland/dwindle tiling workspace manager [SigmaOS Linux Parity]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TilingLayoutMode {
     Dwindle,
@@ -3135,14 +3135,14 @@ pub enum TilingLayoutMode {
     Fullscreen,
 }
 
-pub struct OmarchyWorkspaceManager {
+pub struct SigmaOSWorkspaceManager {
     pub active_workspace_id: u32,
     pub layout_mode: TilingLayoutMode,
     pub is_scratchpad_visible: bool,
     pub windows_count: usize,
 }
 
-impl OmarchyWorkspaceManager {
+impl SigmaOSWorkspaceManager {
     pub fn new() -> Self {
         Self {
             active_workspace_id: 1,
@@ -3170,13 +3170,13 @@ impl OmarchyWorkspaceManager {
     }
 }
 
-impl Default for OmarchyWorkspaceManager {
+impl Default for SigmaOSWorkspaceManager {
     fn default() -> Self {
         Self::new()
     }
 }
 
-/// Rofi/wofi-inspired launcher and status applet orchestration engine [Omarchy Linux Parity]
+/// Rofi/wofi-inspired launcher and status applet orchestration engine [SigmaOS Linux Parity]
 #[derive(Debug, Clone)]
 pub struct AppletItem {
     pub title: String,
@@ -3184,11 +3184,11 @@ pub struct AppletItem {
     pub category: String,
 }
 
-pub struct OmarchyAppletEngine {
+pub struct SigmaOSAppletEngine {
     pub applets: Vec<AppletItem>,
 }
 
-impl OmarchyAppletEngine {
+impl SigmaOSAppletEngine {
     pub fn new() -> Self {
         Self {
             applets: Vec::new(),
@@ -3215,20 +3215,20 @@ impl OmarchyAppletEngine {
     }
 }
 
-impl Default for OmarchyAppletEngine {
+impl Default for SigmaOSAppletEngine {
     fn default() -> Self {
         Self::new()
     }
 }
 
-/// Golden-checkpoint configuration auto-repair validator [Omarchy Linux Parity]
-pub struct OmarchySelfHealingConfig {
+/// Golden-checkpoint configuration auto-repair validator [SigmaOS Linux Parity]
+pub struct SigmaOSSelfHealingConfig {
     pub config_version: u32,
     pub is_valid: bool,
     pub golden_checksum: u64,
 }
 
-impl OmarchySelfHealingConfig {
+impl SigmaOSSelfHealingConfig {
     pub fn new(golden_checksum: u64) -> Self {
         Self {
             config_version: 1,
@@ -4850,21 +4850,21 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_dotfile_engine() {
-        let mut engine = OmarchyDotfileEngine::new("https://github.com/omarchy/dotfiles.git");
+    fn test_sigmaos_dotfile_engine() {
+        let mut engine = SigmaOSDotfileEngine::new("https://github.com/sigmaos/dotfiles.git");
         engine.register_dotfile("/home/user/.config/hypr/hyprland.conf", "hyprland.conf");
         engine.register_dotfile("/home/user/.config/waybar/config", "waybar.conf");
 
         assert_eq!(engine.deploy_all_symlinks(), 2);
         assert!(engine.dotfiles[0].is_deployed);
 
-        engine.switch_theme("omarchy-nord");
-        assert_eq!(engine.current_theme, "omarchy-nord");
+        engine.switch_theme("sigmaos-nord");
+        assert_eq!(engine.current_theme, "sigmaos-nord");
     }
 
     #[test]
-    fn test_omarchy_workspace_manager() {
-        let mut wm = OmarchyWorkspaceManager::new();
+    fn test_sigmaos_workspace_manager() {
+        let mut wm = SigmaOSWorkspaceManager::new();
         assert_eq!(wm.active_workspace_id, 1);
         wm.switch_workspace(3);
         assert_eq!(wm.active_workspace_id, 3);
@@ -4877,8 +4877,8 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_applet_engine() {
-        let mut applets = OmarchyAppletEngine::new();
+    fn test_sigmaos_applet_engine() {
+        let mut applets = SigmaOSAppletEngine::new();
         applets.register_applet("Terminal", "alacritty", "system");
         applets.register_applet("Browser", "zen-browser", "internet");
 
@@ -4888,8 +4888,8 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_self_healing_config() {
-        let mut config = OmarchySelfHealingConfig::new(0xABCDEF1234567890);
+    fn test_sigmaos_self_healing_config() {
+        let mut config = SigmaOSSelfHealingConfig::new(0xABCDEF1234567890);
         assert!(config.validate_and_heal(0xABCDEF1234567890));
 
         let healed = config.validate_and_heal(0x0000000000000000);

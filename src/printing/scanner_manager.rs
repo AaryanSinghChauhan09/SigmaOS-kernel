@@ -1,6 +1,6 @@
 //! Scanner Manager
 //!
-//! Scanner management inspired by Linux Mint's scanner settings and Omarchy's
+//! Scanner management inspired by Linux Mint's scanner settings and SigmaOS's
 //! scanner utilities, supporting scanner discovery, scan operations, image processing,
 //! SANE backend protocol engine (sane_open/sane_start/sane_read), driverless eSCL/AirScan & WSD,
 //! ADF batch scanning, and Printing & Scanning Pull Request Gateway Engine.

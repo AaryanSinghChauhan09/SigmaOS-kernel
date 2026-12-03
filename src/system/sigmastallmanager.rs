@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Install Manager
-// Installation management inspired by Omarchy install-* commands and Linux package managers
+// Installation management inspired by SigmaOS install-* commands and Linux package managers
 
 #![no_std]
 extern crate alloc;

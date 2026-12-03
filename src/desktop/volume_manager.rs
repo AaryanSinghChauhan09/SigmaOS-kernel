@@ -1,5 +1,5 @@
 // Desktop Volume Manager
-// Linux Mint & Omarchy inspiration for comprehensive audio volume management
+// Linux Mint & SigmaOS inspiration for comprehensive audio volume management
 
 use std::collections::HashMap;
 

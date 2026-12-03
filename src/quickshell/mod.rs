@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS Quickshell-Inspired Desktop Shell
-// Omarchy Quickshell-inspired unified desktop shell system
+// SigmaOS Quickshell-inspired unified desktop shell system
 
 use std::collections::BTreeMap;
 use std::string::String;

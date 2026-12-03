@@ -1,5 +1,5 @@
 // src/reminder/reminder_store.rs
-// Bounded, deterministic reminder store for SigmaOS, inspired by Omarchy 4.0.5
+// Bounded, deterministic reminder store for SigmaOS, inspired by SigmaOS 4.0.5
 // (`omancy-reminder`: set/show/clear lightweight desktop notification reminders
 // with a delay and a message; Omancy-Manual-09 Reminders / Omancy-Manual-10 Notices).
 //

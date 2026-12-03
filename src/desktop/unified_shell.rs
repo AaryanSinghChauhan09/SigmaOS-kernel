@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Unified Shell Engine
-// Inspired by Omarchy Linux Quickshell architecture
+// Inspired by SigmaOS Linux Quickshell architecture
 // Provides unified shell, plugin system, keyboard-first workflow, and coordinated theming
 
 #![no_std]

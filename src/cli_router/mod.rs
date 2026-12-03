@@ -1,6 +1,6 @@
-// Omarchy-Inspired CLI Router
+// SigmaOS-Inspired CLI Router
 // Provides command routing and dispatch for CLI tools
-// Inspired by Omarchy's command-line interface architecture
+// Inspired by SigmaOS's command-line interface architecture
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ impl CommandRegistration {
         path.file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("")
-            .replace("omarchy-", "")
+            .replace("sigmaos-", "")
             .replace('-', " ")
             .to_string()
     }
@@ -270,7 +270,7 @@ mod tests {
         let mut router = CliRouter::new();
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string());
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         router.register(registration);
@@ -282,7 +282,7 @@ mod tests {
         let mut router = CliRouter::new();
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string());
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         router.register(registration);
@@ -299,7 +299,7 @@ mod tests {
     fn test_filename_route() {
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string());
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         assert_eq!(registration.filename_route, "theme set");
@@ -309,7 +309,7 @@ mod tests {
     fn test_canonical_route() {
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string());
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         assert_eq!(registration.canonical_route, "theme set");
@@ -320,7 +320,7 @@ mod tests {
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string())
             .with_route_override("apply theme".to_string());
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         assert_eq!(registration.canonical_route, "apply theme");
@@ -332,7 +332,7 @@ mod tests {
         let metadata = CommandMetadata::new("set".to_string(), "theme".to_string())
             .with_hidden(true);
         let registration = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata,
         );
         router.register(registration);
@@ -346,21 +346,21 @@ mod tests {
         let mut router = CliRouter::new();
         let metadata1 = CommandMetadata::new("set".to_string(), "theme".to_string());
         let reg1 = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata1,
         );
         router.register(reg1);
 
         let metadata2 = CommandMetadata::new("list".to_string(), "theme".to_string());
         let reg2 = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-list"),
+            PathBuf::from("/bin/sigmaos-theme-list"),
             metadata2,
         );
         router.register(reg2);
 
         let metadata3 = CommandMetadata::new("set".to_string(), "font".to_string());
         let reg3 = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-font-set"),
+            PathBuf::from("/bin/sigmaos-font-set"),
             metadata3,
         );
         router.register(reg3);
@@ -374,14 +374,14 @@ mod tests {
         let mut router = CliRouter::new();
         let metadata1 = CommandMetadata::new("set".to_string(), "theme".to_string());
         let reg1 = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-theme-set"),
+            PathBuf::from("/bin/sigmaos-theme-set"),
             metadata1,
         );
         router.register(reg1);
 
         let metadata2 = CommandMetadata::new("set".to_string(), "font".to_string());
         let reg2 = CommandRegistration::new(
-            PathBuf::from("/bin/omarchy-font-set"),
+            PathBuf::from("/bin/sigmaos-font-set"),
             metadata2,
         );
         router.register(reg2);

@@ -1,5 +1,5 @@
 // SigmaOS Desktop Notification Area Manager
-// Inspired by Linux Mint's notification area and Omarchy's system tray utilities
+// Inspired by Linux Mint's notification area and SigmaOS's system tray utilities
 
 use std::collections::HashMap;
 

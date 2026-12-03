@@ -1,5 +1,5 @@
 // SigmaOS Desktop Display Resolution Manager
-// Inspired by Linux Mint's display settings and Omarchy's display utilities
+// Inspired by Linux Mint's display settings and SigmaOS's display utilities
 
 use std::collections::HashMap;
 

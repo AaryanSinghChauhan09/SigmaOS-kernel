@@ -1,6 +1,6 @@
 //! Printer Manager
 //!
-//! Printer management inspired by Linux Mint's printer settings and Omarchy's
+//! Printer management inspired by Linux Mint's printer settings and SigmaOS's
 //! printer utilities, supporting printer discovery, queue management, job control,
 //! CUPS IPP Everywhere driverless discovery, BSD LPD (RFC 1179) spooling, PPD compiler,
 //! Ghostscript PostScript/PDF rasterization, and Poppler PDF rendering engine.

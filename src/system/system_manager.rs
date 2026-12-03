@@ -1,6 +1,6 @@
 //! System Manager
 //!
-//! Comprehensive system management inspired by Omarchy's system tools,
+//! Comprehensive system management inspired by SigmaOS's system tools,
 //! including system info, resource monitoring, and health checks.
 
 use std::collections::HashMap;

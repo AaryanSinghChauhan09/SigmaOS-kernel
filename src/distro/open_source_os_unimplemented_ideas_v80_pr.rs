@@ -6,7 +6,7 @@
 // FreeBSD 16.4+ Capsicum Casper VNET, OpenBSD 9.2+ Pinsyscall FineIBT PTE Guard,
 // DragonFly BSD 8.1+ HAMMER3 Direct-IO Erasure, NetBSD 12.8 Rump Userland PCI Router,
 // Illumos OpenZFS DTrace-to-eBPF, Haiku BeFS Relational Query, Plan 9 9P2000.L RFork VFS,
-// Nix/Guix Merkle CAS, Redox OS Schemes, Omarchy Wallust Chord, and Global Tech Media 34 Portals
+// Nix/Guix Merkle CAS, Redox OS Schemes, SigmaOS Wallust Chord, and Global Tech Media 34 Portals
 // in pull request proposal format with Dilithium-5 PQC signatures and automated execution pipelines.
 
 #![allow(non_camel_case_types)]

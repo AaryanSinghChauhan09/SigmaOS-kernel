@@ -5,7 +5,7 @@
 // Synthesizes missing, visionary, and unimplemented ideas across Linux 6.37+ BPF SchedExt,
 // FreeBSD 16.7+ Capsicum, OpenBSD 9.6+ FineIBT Pinsyscall, DragonFly BSD 8.5+ HAMMER3,
 // NetBSD 13.2 Rump VirtIO-9P, Illumos OpenZFS DTrace-to-eBPF, Haiku / Plan 9 / Redox Microkernel Schemes,
-// Global Tech Media Harvester, Omarchy Hyprland Navigator,
+// Global Tech Media Harvester, SigmaOS Hyprland Navigator,
 // and 12 Arch Linux GitHub Ecosystem PR Engines (pacman keyring PQC rotation, AUR web RPC v5 auditor, devtools
 // clean chroot nspawn, reflector speed ranker, archiso customizer, snapper auto-snapshots, security tracker
 // CVE scanner, modprobed-db trimmer, pacman conflict resolver, systemd service supervisor, yay AST dependency

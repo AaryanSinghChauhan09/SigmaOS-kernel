@@ -1,5 +1,5 @@
 // SigmaOS Desktop Layout Manager
-// Inspired by Linux Mint's workspace management and Omarchy's layout utilities
+// Inspired by Linux Mint's workspace management and SigmaOS's layout utilities
 
 use std::collections::HashMap;
 

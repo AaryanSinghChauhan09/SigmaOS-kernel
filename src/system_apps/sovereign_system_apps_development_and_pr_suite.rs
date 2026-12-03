@@ -250,7 +250,7 @@ impl SystemAppAuditCatalog {
                 "Desktop Team",
                 SystemAppSupportStatus::Integrated,
                 vec!["VFS", "Portal Service"],
-                "Wayland Surface / src/desktop/omarchy_disktree_inspector.rs",
+                "Wayland Surface / src/desktop/sigmaos_disktree_inspector.rs",
                 "Scoped VFS / Portals",
                 "Unit tests (disktree_test, bulky_test)",
                 "Mediated portal integration for sandboxed app file handles",

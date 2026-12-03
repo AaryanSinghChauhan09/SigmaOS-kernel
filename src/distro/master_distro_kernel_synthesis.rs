@@ -3,7 +3,7 @@
 // 1. cfenollosa/os-tutorial: Real x86_64 GDT, IDT, PIC 8259 remap, PIT 8254 timer, and VGA 0xB8000 hardware bootstrap
 // 2. torvalds/linux: Real syscall ABI (arch/x86/entry/syscall_64), task_struct CFS/EEVDF accounting, VFS dentry/inode caches
 // 3. linuxmint: Cinnamon/X-Apps user-friendliness, Mint Update Level automation, Timeshift Btrfs/ZFS atomic restore, Driver Manager
-// 4. omacom/omarchy: Omarchy Omakase desktop workflow, unified styling, fast application launch, zero-friction developer defaults
+// 4. AaryanSinghChauhan09/sigmaos: SigmaOS Omakase desktop workflow, unified styling, fast application launch, zero-friction developer defaults
 
 use std::collections::BTreeMap;
 use std::vec::Vec;
@@ -283,11 +283,11 @@ impl MintTimeshiftManager {
 }
 
 /// ---------------------------------------------------------------------------
-/// 4. Omarchy Omakase Workflow & Unified Ergonomics (Inspiration: omacom/omarchy)
+/// 4. SigmaOS Omakase Workflow & Unified Ergonomics (Inspiration: AaryanSinghChauhan09/sigmaos)
 /// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
-pub struct OmarchyOmakaseWorkflowEngine {
+pub struct SigmaOSOmakaseWorkflowEngine {
     pub dev_mode_enabled: bool,
     pub terminal_blur_radius: u32,
     pub keybinding_profile: String,
@@ -295,12 +295,12 @@ pub struct OmarchyOmakaseWorkflowEngine {
     pub quick_launcher_hotkey: String,
 }
 
-impl OmarchyOmakaseWorkflowEngine {
+impl SigmaOSOmakaseWorkflowEngine {
     pub fn new() -> Self {
         Self {
             dev_mode_enabled: true,
             terminal_blur_radius: 16,
-            keybinding_profile: "omarchy-hyprland-super".into(),
+            keybinding_profile: "sigmaos-hyprland-super".into(),
             auto_tiling_enabled: true,
             quick_launcher_hotkey: "Super+Space".into(),
         }
@@ -313,7 +313,7 @@ impl OmarchyOmakaseWorkflowEngine {
         config.insert("compositor.gaps_out".into(), "12".into());
         config.insert("terminal.font".into(), "JetBrains Mono Nerd Font".into());
         config.insert("terminal.padding".into(), "14".into());
-        config.insert("ui.theme".into(), "omarchy-tokyo-night".into());
+        config.insert("ui.theme".into(), "sigmaos-tokyo-night".into());
         config
     }
 }
@@ -328,7 +328,7 @@ pub struct SigmaOsUnifiedInspirationEngine {
     pub syscalls: LinuxSyscallDispatcher,
     pub mint_updates: MintUpdateAutomation,
     pub timeshift: MintTimeshiftManager,
-    pub omarchy_workflow: OmarchyOmakaseWorkflowEngine,
+    pub sigmaos_workflow: SigmaOSOmakaseWorkflowEngine,
 }
 
 impl SigmaOsUnifiedInspirationEngine {
@@ -339,7 +339,7 @@ impl SigmaOsUnifiedInspirationEngine {
             syscalls: LinuxSyscallDispatcher::new(),
             mint_updates: MintUpdateAutomation::new(),
             timeshift: MintTimeshiftManager::new(5),
-            omarchy_workflow: OmarchyOmakaseWorkflowEngine::new(),
+            sigmaos_workflow: SigmaOSOmakaseWorkflowEngine::new(),
         }
     }
 
@@ -374,9 +374,9 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_workflow() {
-        let omarchy = OmarchyOmakaseWorkflowEngine::new();
-        let profile = omarchy.apply_workflow_profile();
-        assert_eq!(profile.get("ui.theme").unwrap(), "omarchy-tokyo-night");
+    fn test_sigmaos_workflow() {
+        let sigmaos = SigmaOSOmakaseWorkflowEngine::new();
+        let profile = sigmaos.apply_workflow_profile();
+        assert_eq!(profile.get("ui.theme").unwrap(), "sigmaos-tokyo-night");
     }
 }

@@ -1,5 +1,5 @@
 // Desktop Bluetooth Manager
-// Linux Mint & Omarchy inspiration for comprehensive Bluetooth management
+// Linux Mint & SigmaOS inspiration for comprehensive Bluetooth management
 
 use std::collections::HashMap;
 

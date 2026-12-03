@@ -1,6 +1,6 @@
 //! Backup Manager
 //!
-//! Backup management inspired by Linux Mint's backup tools and Omarchy's
+//! Backup management inspired by Linux Mint's backup tools and SigmaOS's
 //! backup utilities, supporting scheduled backups, backup sources, and restoration.
 
 use std::collections::HashMap;

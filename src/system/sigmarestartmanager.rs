@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Restart Manager
-// Component restart management inspired by Omarchy restart-* commands and Linux service restart
+// Component restart management inspired by SigmaOS restart-* commands and Linux service restart
 
 #![no_std]
 extern crate alloc;

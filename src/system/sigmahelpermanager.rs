@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Helper Manager
-// Helper command management inspired by Omarchy helper commands and Linux helper utilities
+// Helper command management inspired by SigmaOS helper commands and Linux helper utilities
 
 #![no_std]
 extern crate alloc;

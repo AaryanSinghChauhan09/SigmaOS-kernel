@@ -46,8 +46,8 @@ fn test_open_source_os_v83_engines_and_manifests() {
     assert_eq!(manifests[7].pr_id, "PR-SIGMA-V83-08-TECH-MEDIA");
     assert!(manifests[7].title.contains("Global Tech Media"));
 
-    assert_eq!(manifests[8].pr_id, "PR-SIGMA-V83-09-OMARCHY-NAVIGATOR");
-    assert!(manifests[8].title.contains("Omarchy Hyprland"));
+    assert_eq!(manifests[8].pr_id, "PR-SIGMA-V83-09-SIGMAOS-NAVIGATOR");
+    assert!(manifests[8].title.contains("SigmaOS Hyprland"));
 }
 
 #[test]

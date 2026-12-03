@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Update Manager 2
-// Update management inspired by Omarchy update-* commands and Linux update systems
+// Update management inspired by SigmaOS update-* commands and Linux update systems
 
 #![no_std]
 extern crate alloc;

@@ -7,7 +7,7 @@
 //! - DosEdition: FreeDOS, MS-DOS, BASIC, ReactOS compatibility
 //! - GenOffice Edition: Generative Docs, Sheet, Slides, PDF, Markdown, HTML
 //! - KernelEdition: Multi-personality Kernel (Linux, GNU, Minix, ReactOS, XNU)
-//! - LinuxDistroEdition: 14 Distro personas (Elementary, Endeavour, Fedora, Gentoo, Kali, Mint, Omarchy, Parrot, Qubes, ReactOS, Redox, Slackware, SUSE, Ubuntu)
+//! - LinuxDistroEdition: 14 Distro personas (Elementary, Endeavour, Fedora, Gentoo, Kali, Mint, SigmaOS, Parrot, Qubes, ReactOS, Redox, Slackware, SUSE, Ubuntu)
 //! - LibreOpenOfficeEdition: 6 classic modules (Writer, Calc, Impress, Draw, Math, Base)
 //! - OnlyOfficeEdition: DocumentServer and Real-time Collaboration
 //! - RdbmsEdition: PostgreSQL, DuckDB, DBeaver, Apache Arrow, Superset, Metabase
@@ -208,7 +208,7 @@ impl SovereignEditionManager {
             id: "sigmaos-linux-universal",
             name: "SigmaOS Universal Linux Distro Edition",
             category: SovereignEditionCategory::LinuxDistro,
-            description: "Integrated persona support: Elementary, Endeavour, Fedora, Gentoo, Kali, Mint, Omarchy, Parrot, Qubes, ReactOS, Redox, Slackware, SUSE, Ubuntu",
+            description: "Integrated persona support: Elementary, Endeavour, Fedora, Gentoo, Kali, Mint, SigmaOS, Parrot, Qubes, ReactOS, Redox, Slackware, SUSE, Ubuntu",
             default_shell: "/bin/fish",
             runtime_policy: EditionRuntimePolicy {
                 personality: KernelPersonality::LinuxAbiCompat,
@@ -218,7 +218,7 @@ impl SovereignEditionManager {
                 max_memory_mb: 16384,
             },
             bundled_components: alloc::vec![
-                "mint-cinnamon", "omarchy-hyprland", "kali-sec-tools", "qubes-vm-domains", "fedora-dnf5", "arch-pacman"
+                "mint-cinnamon", "sigmaos-hyprland", "kali-sec-tools", "qubes-vm-domains", "fedora-dnf5", "arch-pacman"
             ],
             supported_formats: alloc::vec!["deb", "pkg.tar.zst", "rpm", "AppImage", "flatpak"],
         });

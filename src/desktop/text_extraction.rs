@@ -2,7 +2,7 @@
 #![allow(clippy::manual_memcpy)]
 #![allow(dead_code)]
 
-// SigmaOS Text Extraction - Omarchy-inspired OCR Text Extraction
+// SigmaOS Text Extraction - SigmaOS-inspired OCR Text Extraction
 // Extract text from screen regions using Tesseract OCR
 
 use std::collections::HashMap;

@@ -1,6 +1,6 @@
 //! User Manager
 //!
-//! User account management inspired by Linux Mint's user accounts and Omarchy's
+//! User account management inspired by Linux Mint's user accounts and SigmaOS's
 //! user utilities, supporting user creation, deletion, and management.
 
 use std::collections::HashMap;

@@ -1,5 +1,5 @@
 // SigmaOS Desktop Icon Manager
-// Inspired by Linux Mint's desktop icons and Omarchy's icon utilities
+// Inspired by Linux Mint's desktop icons and SigmaOS's icon utilities
 
 use std::collections::HashMap;
 use std::path::PathBuf;

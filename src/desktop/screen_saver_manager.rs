@@ -1,6 +1,6 @@
 //! Screen Saver Manager
 //!
-//! Screen saver management inspired by Linux Mint's screen saver and Omarchy's
+//! Screen saver management inspired by Linux Mint's screen saver and SigmaOS's
 //! screen utilities, supporting screen locking, idle detection, and customization.
 
 use std::time::{SystemTime, UNIX_EPOCH};

@@ -1,5 +1,5 @@
 // Bar Widgets System
-// Inspired by Omarchy v4.0 Quickshell bar widgets
+// Inspired by SigmaOS v4.0 Quickshell bar widgets
 // Manages interactive widgets in the status bar with positioning and interactions
 
 use std::collections::HashMap;

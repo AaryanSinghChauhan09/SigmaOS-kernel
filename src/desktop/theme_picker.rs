@@ -2,7 +2,7 @@
 #![allow(clippy::manual_memcpy)]
 #![allow(dead_code)]
 
-// SigmaOS Theme Picker - Omarchy-inspired Theme Management System
+// SigmaOS Theme Picker - SigmaOS-inspired Theme Management System
 // Coordinated theme system for terminal, editor, browser, wallpaper, and bar
 
 use std::collections::HashMap;

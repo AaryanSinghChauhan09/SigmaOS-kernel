@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Setup Manager
-// Setup wizard management inspired by Omarchy setup-* commands and Linux setup systems
+// Setup wizard management inspired by SigmaOS setup-* commands and Linux setup systems
 
 #![no_std]
 extern crate alloc;

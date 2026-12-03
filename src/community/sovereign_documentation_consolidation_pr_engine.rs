@@ -156,7 +156,7 @@ impl SovereignManPagesConsolidationEngine {
                 opts
             },
             see_also: vec!["fastfetch(1)".to_string(), "neofetch(1)".to_string()],
-            bsd_linux_source: "Omarchy Fastfetch & Arch Linux custom tools".to_string(),
+            bsd_linux_source: "SigmaOS Fastfetch & Arch Linux custom tools".to_string(),
         });
 
         // Section 2 - System Calls

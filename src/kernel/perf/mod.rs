@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS Perf (Performance Events & Profiling Suite) Subsystem
-// Performance monitoring and profiling inspired by Linux perf and Omarchy performance architecture
+// Performance monitoring and profiling inspired by Linux perf and SigmaOS performance architecture
 
 #![allow(dead_code)]
 

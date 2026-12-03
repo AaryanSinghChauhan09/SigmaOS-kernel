@@ -49127,7 +49127,7 @@ impl SovereignThousandsDistroComponentsEngine {
             "Elementary OS",
             "MX Linux",
             "Deepin",
-            "Omarchy",
+            "SigmaOS",
         ];
 
         let modifiers = [

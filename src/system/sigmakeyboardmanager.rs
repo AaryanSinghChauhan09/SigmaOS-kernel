@@ -1,6 +1,6 @@
 //! SigmaKeyboardManager - Keyboard and Input Management System
 //!
-//! Provides comprehensive keyboard and input management inspired by Linux Mint and Omarchy.
+//! Provides comprehensive keyboard and input management inspired by Linux Mint and SigmaOS.
 //! Supports keyboard layouts, keybindings, input methods, and keyboard shortcuts.
 
 #![no_std]

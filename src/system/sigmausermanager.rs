@@ -1,6 +1,6 @@
 //! SigmaUserManager - User Account Management System
 //!
-//! Provides comprehensive user account management inspired by Linux Mint and Omarchy.
+//! Provides comprehensive user account management inspired by Linux Mint and SigmaOS.
 //! Supports user creation, modification, deletion, groups, and permissions.
 
 #![no_std]

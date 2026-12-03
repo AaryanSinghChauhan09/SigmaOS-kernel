@@ -1,5 +1,5 @@
 // SigmaOS Desktop Screenshot Manager
-// Inspired by Linux Mint's screenshot tool and Omarchy's screenshot utilities
+// Inspired by Linux Mint's screenshot tool and SigmaOS's screenshot utilities
 
 use std::collections::HashMap;
 use std::path::PathBuf;

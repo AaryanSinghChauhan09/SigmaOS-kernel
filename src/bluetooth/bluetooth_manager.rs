@@ -1,6 +1,6 @@
 //! Bluetooth Manager
 //!
-//! Bluetooth management inspired by Linux Mint's Bluetooth settings and Omarchy's
+//! Bluetooth management inspired by Linux Mint's Bluetooth settings and SigmaOS's
 //! Bluetooth utilities, supporting device discovery, pairing, and connection management.
 
 use std::collections::HashMap;

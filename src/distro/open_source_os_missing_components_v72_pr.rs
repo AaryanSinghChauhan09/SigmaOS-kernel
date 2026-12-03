@@ -15,7 +15,7 @@
 // 8. `Plan9Synthetic9P2000VfsRforkMultiplexerEngineV72`: Plan 9 synthetic 9P2000 VFS namespace multiplexer & process rfork isolation.
 // 9. `NixGuixHermeticCasMerkleClosureEngineV72`: NixOS / GNU Guix hermetic CAS store Merkle closure tree builder & rollback governor.
 // 10. `IllumosCrossbowVnicDtraceSwitchMeshEngineV72`: Illumos Crossbow VNIC virtual switch mesh & DTrace observability probes.
-// 11. `OmarchyWallustThemeChordNavigatorEngineV72`: Omarchy Linux Wallust dynamic palette reloading & chorded hotkey navigation engine V72.
+// 11. `SigmaOSWallustThemeChordNavigatorEngineV72`: SigmaOS Linux Wallust dynamic palette reloading & chorded hotkey navigation engine V72.
 // 12. `GlobalTechMedia33PortalUnimplementedIdeasEngineV72`: Harvester, synthesizer, and GitHub Wiki page generator for all 33 global tech media portals, GitHub Wiki, and .md roadmaps.
 // 13. `SovereignOpenSourceOsMissingComponentsV72PrSuite`: Master coordinator harmonizing all V72 distro inspirations with 100% interop score across all subsystems of SigmaOS.
 
@@ -154,7 +154,7 @@ impl SigmaOsVsOpenSourceOsComparisonMatrixEngineV72 {
                 "PR-V72-009",
             ),
             (
-                "Omarchy Linux",
+                "SigmaOS Linux",
                 "Desktop Experience",
                 "Wallust Palette Reload & Chord Hotkey Navigator",
                 "PR Staged / Component Added",
@@ -513,14 +513,14 @@ impl IllumosCrossbowVnicDtraceSwitchMeshEngineV72 {
     }
 }
 
-// 11. Omarchy Linux Wallust Theme & Chord Navigator Engine V72
+// 11. SigmaOS Linux Wallust Theme & Chord Navigator Engine V72
 #[derive(Debug, Default)]
-pub struct OmarchyWallustThemeChordNavigatorEngineV72 {
+pub struct SigmaOSWallustThemeChordNavigatorEngineV72 {
     theme_palettes: BTreeMap<String, String>,
     hotkey_chords: BTreeMap<String, String>,
 }
 
-impl OmarchyWallustThemeChordNavigatorEngineV72 {
+impl SigmaOSWallustThemeChordNavigatorEngineV72 {
     pub fn new() -> Self {
         Self {
             theme_palettes: BTreeMap::new(),
@@ -541,13 +541,13 @@ impl OmarchyWallustThemeChordNavigatorEngineV72 {
     pub fn generate_pr_proposal(&self, pr_id: &str) -> OpenSourceOsPrProposalV72 {
         OpenSourceOsPrProposalV72 {
             pr_id: pr_id.to_string(),
-            title: "Omarchy Linux Dynamic Wallust Theme Reloading & Chorded Hotkey Navigation V72".to_string(),
-            component_name: "OmarchyWallustThemeChordNavigatorEngineV72".to_string(),
-            os_origin: "Omarchy Linux".to_string(),
+            title: "SigmaOS Linux Dynamic Wallust Theme Reloading & Chorded Hotkey Navigation V72".to_string(),
+            component_name: "SigmaOSWallustThemeChordNavigatorEngineV72".to_string(),
+            os_origin: "SigmaOS Linux".to_string(),
             status: OsPrStatusV72::Validated,
             impacted_subsystems: vec!["DesktopCompositor".to_string(), "ShellTerminal".to_string()],
             patch_diff: format!(
-                "--- src/desktop/omarchy_wallust_chord_navigator_v72.rs\n+++ src/desktop/omarchy_wallust_chord_navigator_v72.rs\n@@ -1,5 +1,12 @@\n+ active_theme_palettes: {}\n+ registered_hotkey_chords: {}\n",
+                "--- src/desktop/sigmaos_wallust_chord_navigator_v72.rs\n+++ src/desktop/sigmaos_wallust_chord_navigator_v72.rs\n@@ -1,5 +1,12 @@\n+ active_theme_palettes: {}\n+ registered_hotkey_chords: {}\n",
                 self.theme_palettes.len(),
                 self.hotkey_chords.len()
             ),
@@ -620,7 +620,7 @@ pub struct SovereignOpenSourceOsMissingComponentsV72PrSuite {
     pub plan9_9p: Plan9Synthetic9P2000VfsRforkMultiplexerEngineV72,
     pub nix_guix: NixGuixHermeticCasMerkleClosureEngineV72,
     pub illumos_crossbow: IllumosCrossbowVnicDtraceSwitchMeshEngineV72,
-    pub omarchy_wallust: OmarchyWallustThemeChordNavigatorEngineV72,
+    pub sigmaos_wallust: SigmaOSWallustThemeChordNavigatorEngineV72,
     pub tech_media: GlobalTechMedia33PortalUnimplementedIdeasEngineV72,
 }
 
@@ -662,9 +662,9 @@ impl SovereignOpenSourceOsMissingComponentsV72PrSuite {
         let mut illumos_crossbow = IllumosCrossbowVnicDtraceSwitchMeshEngineV72::new();
         illumos_crossbow.bind_vnic("vnic0_v72", 8080);
 
-        let mut omarchy_wallust = OmarchyWallustThemeChordNavigatorEngineV72::new();
-        omarchy_wallust.register_palette("tokyo-night", "#1a1b26,#a9b1d6");
-        omarchy_wallust.register_chord("Super+Shift+Return", "terminal_launch");
+        let mut sigmaos_wallust = SigmaOSWallustThemeChordNavigatorEngineV72::new();
+        sigmaos_wallust.register_palette("tokyo-night", "#1a1b26,#a9b1d6");
+        sigmaos_wallust.register_chord("Super+Shift+Return", "terminal_launch");
 
         let mut tech_media = GlobalTechMedia33PortalUnimplementedIdeasEngineV72::new();
         tech_media.harvest_idea(
@@ -687,7 +687,7 @@ impl SovereignOpenSourceOsMissingComponentsV72PrSuite {
             plan9_9p,
             nix_guix,
             illumos_crossbow,
-            omarchy_wallust,
+            sigmaos_wallust,
             tech_media,
         }
     }
@@ -703,7 +703,7 @@ impl SovereignOpenSourceOsMissingComponentsV72PrSuite {
             self.plan9_9p.generate_pr_proposal("PR-V72-007"),
             self.nix_guix.generate_pr_proposal("PR-V72-008"),
             self.illumos_crossbow.generate_pr_proposal("PR-V72-009"),
-            self.omarchy_wallust.generate_pr_proposal("PR-V72-010"),
+            self.sigmaos_wallust.generate_pr_proposal("PR-V72-010"),
             self.tech_media.generate_pr_proposal("PR-V72-011"),
         ]
     }

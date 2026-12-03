@@ -130,10 +130,10 @@ impl CinnamonPanel {
         panel
     }
 
-    /// Create an Omarchy-style minimal top bar: clock on the right with
+    /// Create an SigmaOS-style minimal top bar: clock on the right with
     /// network/volume indicators only - zero visual clutter, à la Hyprland bar.
-    pub fn with_omarchy_bar() -> Self {
-        let mut panel = Self::new("omarchy-bar".to_string(), CinnamonPanelPosition::Top);
+    pub fn with_sigmaos_bar() -> Self {
+        let mut panel = Self::new("sigmaos-bar".to_string(), CinnamonPanelPosition::Top);
         let items = [
             ("network", PanelAppletType::Network),
             ("volume", PanelAppletType::Volume),
@@ -497,13 +497,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_cinnamon_defaults_and_omarchy_bar() {
+    fn test_cinnamon_defaults_and_sigmaos_bar() {
         let panel = CinnamonPanel::with_cinnamon_defaults();
         assert_eq!(panel.applets.len(), 7);
         assert_eq!(panel.applets[0].id, "menu");
         assert_eq!(panel.position, CinnamonPanelPosition::Bottom);
 
-        let bar = CinnamonPanel::with_omarchy_bar();
+        let bar = CinnamonPanel::with_sigmaos_bar();
         assert_eq!(bar.applets.len(), 3);
         assert_eq!(bar.position, CinnamonPanelPosition::Top);
         assert!(bar.get_applet("clock").is_some());

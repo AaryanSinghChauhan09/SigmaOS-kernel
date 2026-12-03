@@ -3,13 +3,13 @@
 // (`src/installer/migration_installer_pipeline.rs`)
 //
 // Transforms SigmaOS installation from a technical showcase into a polished,
-// consumer-grade migration experience for users leaving Linux Mint and Omarchy.
+// consumer-grade migration experience for users leaving Linux Mint and SigmaOS.
 //
 // Capabilities:
-// 1. "I'm migrating from Mint / Omarchy" installation paths with zero manual setup.
+// 1. "I'm migrating from Mint / SigmaOS" installation paths with zero manual setup.
 // 2. Hardware driver detection (Nvidia PRIME, AMD RADV, Intel Arc, Realtek/Broadcom WiFi).
 // 3. Theme & accent color preset selection with instantaneous live preview.
-// 4. Curated package profile selection (Minimal, Ex-Mint Familiar, Ex-Omarchy Power, Workstation).
+// 4. Curated package profile selection (Minimal, Ex-Mint Familiar, Ex-SigmaOS Power, Workstation).
 // 5. First-login transition coordinator: zero-restart session initialization.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
@@ -36,8 +36,8 @@ pub enum MigrationInstallPath {
     FreshZenithClean,
     /// Direct migration from Linux Mint (Nemo, XApps, Timeshift, Mint-Y theme, apps)
     MigrateFromLinuxMint,
-    /// Direct migration from Omarchy (Hyprland, Waybar, Walker, Catppuccin, dotfiles)
-    MigrateFromOmarchy,
+    /// Direct migration from SigmaOS (Hyprland, Waybar, Walker, Catppuccin, dotfiles)
+    MigrateFromSigmaOS,
     /// Direct migration from Ubuntu / Debian (GNOME/dconf, APT package history)
     MigrateFromUbuntu,
     /// Dual boot alongside existing OS with migration overlay
@@ -67,7 +67,7 @@ pub enum DetectedGpuVendor {
 pub enum DesktopThemePreset {
     ZenithDarkSovereign,
     MintFamiliarGreen,
-    OmarchyCatppuccinMocha,
+    SigmaOSCatppuccinMocha,
     TokyoNightCyber,
     NordFrost,
     GruvboxWarm,
@@ -80,9 +80,9 @@ pub enum PackageProfilePreset {
     Minimalist,
     /// Ex-Mint Familiar (Nemo VFS, XApps, Timeshift, Warpinator, Hypnotix, Sticky Notes)
     ExMintFamiliar,
-    /// Ex-Omarchy Power User (Hyprland, Waybar, Walker, Ghostty, Neovim LSP, PipeWire Pro Audio)
-    ExOmarchyPower,
-    /// Complete Workstation (All Mint + Omarchy sovereign engines, container runtimes, dev toolchains)
+    /// Ex-SigmaOS Power User (Hyprland, Waybar, Walker, Ghostty, Neovim LSP, PipeWire Pro Audio)
+    ExSigmaOSPower,
+    /// Complete Workstation (All Mint + SigmaOS sovereign engines, container runtimes, dev toolchains)
     CompleteWorkstation,
 }
 
@@ -188,8 +188,8 @@ impl MigrationInstallerPipeline {
                         "Importing Linux Mint dotfiles, Nemo bookmarks, and Timeshift state"
                             .to_string()
                     }
-                    MigrationInstallPath::MigrateFromOmarchy => {
-                        "Importing Omarchy Hyprland layout, Waybar CSS, and Walker keybinds"
+                    MigrationInstallPath::MigrateFromSigmaOS => {
+                        "Importing SigmaOS Hyprland layout, Waybar CSS, and Walker keybinds"
                             .to_string()
                     }
                     _ => "Configuring default desktop shell and theme profile".to_string(),
@@ -267,17 +267,17 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_migration_install_pipeline() {
+    fn test_sigmaos_migration_install_pipeline() {
         let mut config = MigrationInstallerConfig::default();
-        config.install_path = MigrationInstallPath::MigrateFromOmarchy;
-        config.theme_preset = DesktopThemePreset::OmarchyCatppuccinMocha;
-        config.package_profile = PackageProfilePreset::ExOmarchyPower;
+        config.install_path = MigrationInstallPath::MigrateFromSigmaOS;
+        config.theme_preset = DesktopThemePreset::SigmaOSCatppuccinMocha;
+        config.package_profile = PackageProfilePreset::ExSigmaOSPower;
 
         let mut pipeline = MigrationInstallerPipeline::new(config);
         pipeline.advance_step();
         pipeline.advance_step();
         pipeline.advance_step();
-        pipeline.advance_step(); // Step 80%: Omarchy import
-        assert!(pipeline.current_action().contains("Omarchy"));
+        pipeline.advance_step(); // Step 80%: SigmaOS import
+        assert!(pipeline.current_action().contains("SigmaOS"));
     }
 }

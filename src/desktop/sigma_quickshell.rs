@@ -1,7 +1,7 @@
 // src/desktop/sigma_quickshell.rs
 //! SigmaOS Quickshell — Dynamic QML-inspired Desktop Shell Framework
 //!
-//! Inspired by Omarchy's use of Quickshell (DHH's opinionated Qt shell for Hyprland).
+//! Inspired by SigmaOS's use of Quickshell (DHH's opinionated Qt shell for Hyprland).
 //! SigmaOS implements a similar philosophy in pure Rust with zero Qt dependency:
 //! — Widget declarations are pure Rust structs (no XML/QML)
 //! — Hot-reload via inotify watch on config files
@@ -359,7 +359,7 @@ impl SigmaQuickshell {
         self.widgets.remove(id).is_some()
     }
 
-    /// Create a default top panel widget (Omarchy-inspired layout)
+    /// Create a default top panel widget (SigmaOS-inspired layout)
     pub fn default_top_panel() -> ShellWidget {
         ShellWidget {
             id: "top-panel".to_string(),

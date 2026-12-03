@@ -1,6 +1,6 @@
 //! Firewall Manager
 //!
-//! Firewall management inspired by Linux Mint's firewall and Omarchy's
+//! Firewall management inspired by Linux Mint's firewall and SigmaOS's
 //! firewall utilities, supporting rule management, port forwarding, and zone configuration.
 
 use std::collections::HashMap;

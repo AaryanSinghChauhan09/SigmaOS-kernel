@@ -2,7 +2,7 @@
 //!
 //! Synthesizes and absorbs the best features, paradigms, and innovations from top-tier Linux & BSD distributions:
 //! - **Linux Mint**: MintInstall unified app store, MintUpdate kernel/driver manager, Warpinator zero-config LAN transfer, MintStick bootable USB creator, Xed text editor, Nemo file actions.
-//! - **Omarchy / Arch Linux**: Omarchy gaming suite, AUR helper integration, pacman parallel delta downloads, rolling release snapshot rollback.
+//! - **SigmaOS / Arch Linux**: SigmaOS gaming suite, AUR helper integration, pacman parallel delta downloads, rolling release snapshot rollback.
 //! - **Debian**: Dpkg multi-arch resolution (`amd64`/`arm64`/`i386`), APT solver, reproducible build verification, Debian security tracker.
 //! - **CachyOS**: BORE (Burst-Oriented Response Enhancer) scheduler tuning, x86-64-v3/v4 microarchitecture detection, Gamescope handheld overlay, sysctl gaming profile.
 //! - **Void & Alpine**: XBPS fast transactional package management, APK v3 index parser, musl fast-path, runit service supervision.
@@ -18,7 +18,7 @@ use alloc::vec::Vec;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DistroPersona {
     LinuxMint,
-    OmarchyArch,
+    SigmaOSArch,
     Debian,
     CachyOS,
     VoidLinux,
@@ -108,7 +108,7 @@ impl MintAbsorptionEngine {
 }
 
 // =========================================================================
-// 2. OMARCHY & ARCH LINUX ABSORPTION ENGINE
+// 2. SIGMAOS & ARCH LINUX ABSORPTION ENGINE
 // =========================================================================
 
 #[derive(Debug, Clone)]
@@ -121,13 +121,13 @@ pub struct AurPackage {
 }
 
 #[derive(Debug, Default)]
-pub struct OmarchyArchAbsorptionEngine {
+pub struct SigmaOSArchAbsorptionEngine {
     pub aur_packages: BTreeMap<String, AurPackage>,
     pub gamescope_fps_target: u32,
     pub mangohud_enabled: bool,
 }
 
-impl OmarchyArchAbsorptionEngine {
+impl SigmaOSArchAbsorptionEngine {
     pub fn new() -> Self {
         let mut engine = Self {
             aur_packages: BTreeMap::new(),
@@ -147,7 +147,7 @@ impl OmarchyArchAbsorptionEngine {
         engine
     }
 
-    pub fn enable_omarchy_gaming_mode(&mut self, target_fps: u32) {
+    pub fn enable_sigmaos_gaming_mode(&mut self, target_fps: u32) {
         self.gamescope_fps_target = target_fps;
         self.mangohud_enabled = true;
     }
@@ -327,7 +327,7 @@ impl BsdAbsorptionEngine {
 #[derive(Debug)]
 pub struct SovereignDistroAbsorptionMasterEngine {
     pub mint: MintAbsorptionEngine,
-    pub omarchy: OmarchyArchAbsorptionEngine,
+    pub sigmaos: SigmaOSArchAbsorptionEngine,
     pub debian: DebianAbsorptionEngine,
     pub cachy: CachyOsAbsorptionEngine,
     pub void_alpine_gentoo: VoidAlpineGentooEngine,
@@ -345,12 +345,12 @@ impl SovereignDistroAbsorptionMasterEngine {
     pub fn new() -> Self {
         Self {
             mint: MintAbsorptionEngine::new(),
-            omarchy: OmarchyArchAbsorptionEngine::new(),
+            sigmaos: SigmaOSArchAbsorptionEngine::new(),
             debian: DebianAbsorptionEngine::new(),
             cachy: CachyOsAbsorptionEngine::new(),
             void_alpine_gentoo: VoidAlpineGentooEngine::new(),
             bsd: BsdAbsorptionEngine::new(),
-            active_persona: DistroPersona::OmarchyArch,
+            active_persona: DistroPersona::SigmaOSArch,
         }
     }
 
@@ -371,13 +371,13 @@ impl SovereignDistroAbsorptionMasterEngine {
             ),
         );
 
-        // Omarchy
-        self.omarchy.enable_omarchy_gaming_mode(144);
+        // SigmaOS
+        self.sigmaos.enable_sigmaos_gaming_mode(144);
         report.insert(
-            "Omarchy Arch",
+            "SigmaOS Arch",
             alloc::format!(
                 "Gaming mode active ({} FPS target), MangoHud enabled",
-                self.omarchy.gamescope_fps_target
+                self.sigmaos.gamescope_fps_target
             ),
         );
 
@@ -441,11 +441,11 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_arch_absorption() {
-        let mut omarchy = OmarchyArchAbsorptionEngine::new();
-        omarchy.enable_omarchy_gaming_mode(240);
-        assert_eq!(omarchy.gamescope_fps_target, 240);
-        let results = omarchy.search_aur("hyprland");
+    fn test_sigmaos_arch_absorption() {
+        let mut sigmaos = SigmaOSArchAbsorptionEngine::new();
+        sigmaos.enable_sigmaos_gaming_mode(240);
+        assert_eq!(sigmaos.gamescope_fps_target, 240);
+        let results = sigmaos.search_aur("hyprland");
         assert_eq!(results.len(), 1);
     }
 

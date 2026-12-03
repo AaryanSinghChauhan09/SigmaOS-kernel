@@ -1,6 +1,6 @@
 //! Shell Management System
 //!
-//! Multi-shell environment management inspired by Omarchy's shell system,
+//! Multi-shell environment management inspired by SigmaOS's shell system,
 //! supporting bash, zsh, fish, and custom shells with profile management.
 
 use std::collections::HashMap;

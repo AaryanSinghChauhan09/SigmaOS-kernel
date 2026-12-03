@@ -75,7 +75,7 @@ fn test_individual_v77_engines_integration() {
     let bw = illumos_engine.sample_flow_bandwidth("vnic0");
     assert!(bw > 0);
 
-    let mut omarchy_engine = OmarchyWallustThemeChordNavigatorEngineV77::new();
-    assert!(omarchy_engine.reload_wallust_colorscheme("SovereignLightV77"));
-    assert_eq!(omarchy_engine.current_palette_name, "SovereignLightV77");
+    let mut sigmaos_engine = SigmaOSWallustThemeChordNavigatorEngineV77::new();
+    assert!(sigmaos_engine.reload_wallust_colorscheme("SovereignLightV77"));
+    assert_eq!(sigmaos_engine.current_palette_name, "SovereignLightV77");
 }

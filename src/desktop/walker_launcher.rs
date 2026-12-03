@@ -1,5 +1,5 @@
 // Walker Application Launcher
-// Omarchy Walker-inspired universal launcher and selector
+// SigmaOS Walker-inspired universal launcher and selector
 
 use std::path::PathBuf;
 

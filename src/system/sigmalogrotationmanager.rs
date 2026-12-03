@@ -4,7 +4,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 /// Log rotation manager for automated log file rotation
-/// Inspired by Linux logrotate and Omarchy log management
+/// Inspired by Linux logrotate and SigmaOS log management
 #[derive(Debug, Clone)]
 pub struct LogRotationManager {
     policies: Vec<RotationPolicy>,

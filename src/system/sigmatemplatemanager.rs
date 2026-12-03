@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Template Manager
-// Template management inspired by Omarchy themed templates and Linux template systems
+// Template management inspired by SigmaOS themed templates and Linux template systems
 
 #![no_std]
 extern crate alloc;

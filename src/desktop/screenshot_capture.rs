@@ -1,5 +1,5 @@
 // Screenshot Capture
-// Omarchy-inspired screenshot capture with annotation, OCR, and region selection
+// SigmaOS-inspired screenshot capture with annotation, OCR, and region selection
 
 use std::path::PathBuf;
 

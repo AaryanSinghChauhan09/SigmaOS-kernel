@@ -975,7 +975,7 @@ impl SovereignDistroMissingComponentsExpansionEngine {
             "Elementary OS",
             "MX Linux",
             "Deepin",
-            "Omarchy",
+            "SigmaOS",
             "Haiku OS",
             "Redox OS",
         ];

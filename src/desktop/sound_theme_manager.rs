@@ -1,5 +1,5 @@
 // Desktop Sound Theme Manager
-// Linux Mint & Omarchy inspiration for comprehensive sound theme management
+// Linux Mint & SigmaOS inspiration for comprehensive sound theme management
 
 use std::collections::HashMap;
 

@@ -874,11 +874,11 @@ pub mod atomic_upgrade;
 
 pub mod runit_supervisor;
 
-pub mod omarchy_atreyu_system_plugin;
-pub use omarchy_atreyu_system_plugin::*;
+pub mod sigmaos_atreyu_system_plugin;
+pub use sigmaos_atreyu_system_plugin::*;
 
-pub mod omarchy_docker_rootless_engine;
-pub use omarchy_docker_rootless_engine::*;
+pub mod sigmaos_docker_rootless_engine;
+pub use sigmaos_docker_rootless_engine::*;
 pub mod boot_analyzer;
 pub mod gamemode_daemon;
 pub use boot_analyzer::{

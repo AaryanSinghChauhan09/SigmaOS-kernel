@@ -17,15 +17,15 @@ pub struct CommandMetadata {
     pub filename_route: String,
 }
 
-/// Omarchy Spaced CLI Router & Developer Tmux Layout Engine
+/// SigmaOS Spaced CLI Router & Developer Tmux Layout Engine
 #[derive(Debug, Clone, Default)]
-pub struct SovereignOmarchyCliRouterAndTmuxEngine {
+pub struct SovereignSigmaOSCliRouterAndTmuxEngine {
     pub route_table: BTreeMap<String, CommandMetadata>,
     pub group_descriptions: BTreeMap<String, String>,
     pub collision_log: Vec<String>,
 }
 
-impl SovereignOmarchyCliRouterAndTmuxEngine {
+impl SovereignSigmaOSCliRouterAndTmuxEngine {
     pub fn new() -> Self {
         let mut engine = Self {
             route_table: BTreeMap::new(),
@@ -58,20 +58,20 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
         );
 
         engine.register_binary(
-            "omarchy-theme-set",
-            "# omarchy:group=theme\n# omarchy:name=set\n# omarchy:summary=Set active system theme\n# omarchy:args=<theme_name>",
+            "sigmaos-theme-set",
+            "# sigmaos:group=theme\n# sigmaos:name=set\n# sigmaos:summary=Set active system theme\n# sigmaos:args=<theme_name>",
         );
         engine.register_binary(
-            "omarchy-network-band",
-            "# omarchy:group=network\n# omarchy:name=band\n# omarchy:summary=Pin Wi-Fi frequency band\n# omarchy:args=[2.4|5|6|auto]",
+            "sigmaos-network-band",
+            "# sigmaos:group=network\n# sigmaos:name=band\n# sigmaos:summary=Pin Wi-Fi frequency band\n# sigmaos:args=[2.4|5|6|auto]",
         );
         engine.register_binary(
-            "omarchy-tailscale-send",
-            "# omarchy:group=tailscale\n# omarchy:name=send\n# omarchy:summary=Send files over Taildrop\n# omarchy:args=<machine> [files...]",
+            "sigmaos-tailscale-send",
+            "# sigmaos:group=tailscale\n# sigmaos:name=send\n# sigmaos:summary=Send files over Taildrop\n# sigmaos:args=<machine> [files...]",
         );
         engine.register_binary(
-            "omarchy-apply-hardware",
-            "# omarchy:group=apply\n# omarchy:name=hardware\n# omarchy:summary=Apply hardware quirk repairs\n# omarchy:hidden=true",
+            "sigmaos-apply-hardware",
+            "# sigmaos:group=apply\n# sigmaos:name=hardware\n# sigmaos:summary=Apply hardware quirk repairs\n# sigmaos:hidden=true",
         );
 
         engine
@@ -79,7 +79,7 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
 
     /// Register binary and parse metadata comments
     pub fn register_binary(&mut self, binary_name: &str, header_comments: &str) -> String {
-        let stem = binary_name.strip_prefix("omarchy-").unwrap_or(binary_name);
+        let stem = binary_name.strip_prefix("sigmaos-").unwrap_or(binary_name);
         let mut parts = stem.splitn(2, '-');
         let default_group = parts.next().unwrap_or(stem).to_string();
         let default_name = parts.next().unwrap_or("").replace('-', " ");
@@ -103,7 +103,7 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
                 break;
             }
             let text = line.trim_start_matches('#').trim();
-            if let Some(kv) = text.strip_prefix("omarchy:") {
+            if let Some(kv) = text.strip_prefix("sigmaos:") {
                 let mut kv_parts = kv.splitn(2, '=');
                 let key = kv_parts.next().unwrap_or("").trim();
                 let val = kv_parts.next().unwrap_or("").trim();
@@ -122,11 +122,11 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
         }
 
         let canonical_route = if meta.name.is_empty() {
-            format!("omarchy {}", meta.group)
+            format!("sigmaos {}", meta.group)
         } else {
-            format!("omarchy {} {}", meta.group, meta.name)
+            format!("sigmaos {} {}", meta.group, meta.name)
         };
-        let filename_route = format!("omarchy {}", stem.replace('-', " "));
+        let filename_route = format!("sigmaos {}", stem.replace('-', " "));
 
         meta.canonical_route = canonical_route.clone();
         meta.filename_route = filename_route.clone();
@@ -152,10 +152,10 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
 
     /// Resolve spaced CLI route via longest-prefix matching
     pub fn resolve_route(&self, args: &[&str]) -> Result<(CommandMetadata, Vec<String>), String> {
-        let full_cmd = format!("omarchy {}", args.join(" "));
+        let full_cmd = format!("sigmaos {}", args.join(" "));
 
         for len in (1..=args.len()).rev() {
-            let prefix_route = format!("omarchy {}", args[..len].join(" "));
+            let prefix_route = format!("sigmaos {}", args[..len].join(" "));
             if let Some(meta) = self.route_table.get(&prefix_route) {
                 let leftovers: Vec<String> = args[len..].iter().map(|s| s.to_string()).collect();
                 return Ok((meta.clone(), leftovers));
@@ -165,7 +165,7 @@ impl SovereignOmarchyCliRouterAndTmuxEngine {
         Err(format!("Unknown command route: '{}'", full_cmd))
     }
 
-    /// Run CLI metadata lint check (omarchy commands --check)
+    /// Run CLI metadata lint check (sigmaos commands --check)
     pub fn check_metadata(&self) -> Result<usize, Vec<String>> {
         let mut errors = Vec::new();
 
@@ -321,7 +321,7 @@ impl SovereignAtomicMigrationsEngine {
     pub fn new() -> Self {
         Self {
             migrations_dir: "migrations".to_string(),
-            state_dir: "~/.local/state/omarchy/migrations".to_string(),
+            state_dir: "~/.local/state/sigmaos/migrations".to_string(),
             applied_markers: Vec::new(),
             migration_log: Vec::new(),
         }
@@ -358,11 +358,11 @@ impl SovereignAtomicMigrationsEngine {
 
     pub fn generate_notifier_service_unit(&self) -> String {
         "[Unit]\n\
-         Description=Omarchy User Migration Notifier\n\
+         Description=SigmaOS User Migration Notifier\n\
          After=graphical-session.target\n\n\
          [Service]\n\
          Type=oneshot\n\
-         ExecStart=/usr/bin/omarchy-migrate --pending-notify\n\n\
+         ExecStart=/usr/bin/sigmaos-migrate --pending-notify\n\n\
          [Install]\n\
          WantedBy=graphical-session.target\n"
             .to_string()
@@ -380,7 +380,7 @@ impl SovereignAtomicMigrationsEngine {
 /// Sovereign Linux & BSD Master Innovations Suite
 #[derive(Debug, Clone)]
 pub struct SovereignLinuxBsdMasterInnovationsSuite {
-    pub cli_router: SovereignOmarchyCliRouterAndTmuxEngine,
+    pub cli_router: SovereignSigmaOSCliRouterAndTmuxEngine,
     pub network_mesh: SovereignNetworkManagerMeshEngine,
     pub migrations_engine: SovereignAtomicMigrationsEngine,
 }
@@ -394,7 +394,7 @@ impl Default for SovereignLinuxBsdMasterInnovationsSuite {
 impl SovereignLinuxBsdMasterInnovationsSuite {
     pub fn new() -> Self {
         Self {
-            cli_router: SovereignOmarchyCliRouterAndTmuxEngine::new(),
+            cli_router: SovereignSigmaOSCliRouterAndTmuxEngine::new(),
             network_mesh: SovereignNetworkManagerMeshEngine::new(),
             migrations_engine: SovereignAtomicMigrationsEngine::new(),
         }
@@ -421,9 +421,9 @@ mod tests {
 
     #[test]
     fn test_cli_router_route_resolution_and_lint() {
-        let router = SovereignOmarchyCliRouterAndTmuxEngine::new();
+        let router = SovereignSigmaOSCliRouterAndTmuxEngine::new();
         let (meta, leftovers) = router.resolve_route(&["theme", "set", "gruvbox"]).unwrap();
-        assert_eq!(meta.binary, "omarchy-theme-set");
+        assert_eq!(meta.binary, "sigmaos-theme-set");
         assert_eq!(leftovers, vec!["gruvbox"]);
 
         assert!(router.check_metadata().is_ok());
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn test_tmux_layout_generation() {
-        let router = SovereignOmarchyCliRouterAndTmuxEngine::new();
+        let router = SovereignSigmaOSCliRouterAndTmuxEngine::new();
         let tdl = router.generate_tmux_layout("tdl", "opencode", 1);
         assert!(tdl.contains("tmux new-session -d -s tdl '$EDITOR'"));
         assert!(tdl.contains("opencode"));

@@ -1,6 +1,6 @@
 // src/notification/notification_system.rs
 // Priority-based notification system for SigmaOS
-// Superior to Omarchy's basic notification daemon
+// Superior to SigmaOS's basic notification daemon
 //
 // Features:
 // - Priority queuing (Critical, High, Normal, Low)

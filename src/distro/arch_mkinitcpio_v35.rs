@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! SigmaOS Modern mkinitcpio & Dracut Initramfs Synthesis Engine
 //!
-//! Inspired by Arch Linux's mkinitcpio, Omarchy's UKI (Unified Kernel Image)
+//! Inspired by Arch Linux's mkinitcpio, SigmaOS's UKI (Unified Kernel Image)
 //! tooling, and Dracut modern initramfs generation.
 //! Provides kernel hook dependency sorting, compression profile selection,
 //! and UKI (systemd-stub + kernel + initramfs + cmdline) PE binary generation.
@@ -72,7 +72,7 @@ pub struct MkinitcpioPreset {
 }
 
 impl MkinitcpioPreset {
-    pub fn new_omarchy_v35(kver: &str) -> Self {
+    pub fn new_sigmaos_v35(kver: &str) -> Self {
         Self {
             kernel_version: kver.to_string(),
             hooks: vec![
@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn test_mkinitcpio_preset_hooks_aaa() {
-        let preset = MkinitcpioPreset::new_omarchy_v35("6.12.0-sigma");
+        let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         assert!(preset.hooks.contains(&"btrfs".to_string()));
         assert!(preset.hooks.contains(&"kms".to_string()));
         assert!(preset.hooks.contains(&"udev".to_string()));
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn test_mkinitcpio_conf_render_aaa() {
-        let preset = MkinitcpioPreset::new_omarchy_v35("6.12.0-sigma");
+        let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         let conf = preset.to_conf();
         assert!(conf.contains("HOOKS=(base udev autodetect modconf kms keyboard keymap btrfs filesystems fsck)"));
         assert!(conf.contains("COMPRESSION=\"zstd\""));
@@ -149,14 +149,14 @@ mod tests {
 
     #[test]
     fn test_build_command_generation_aaa() {
-        let preset = MkinitcpioPreset::new_omarchy_v35("6.12.0-sigma");
+        let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         let cmd = preset.build_command();
         assert_eq!(cmd, "mkinitcpio -k 6.12.0-sigma -g /boot/initramfs-linux.img");
     }
 
     #[test]
     fn test_uki_generation_command_aaa() {
-        let preset = MkinitcpioPreset::new_omarchy_v35("6.12.0-sigma");
+        let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         let ukify = preset.ukify_command().unwrap();
         assert!(ukify.contains("ukify build"));
         assert!(ukify.contains("--output=/boot/EFI/Linux/sigmaos-6.12.0-sigma.efi"));

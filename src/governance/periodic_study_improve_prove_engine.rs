@@ -88,7 +88,7 @@ impl ComponentDomain {
             Self::Drivers => "Linux, FreeBSD",
             Self::Networking => "Linux, FreeBSD",
             Self::Packaging => "Arch, Debian, Fedora",
-            Self::DesktopZenith => "Linux Mint, Omarchy, Redox",
+            Self::DesktopZenith => "Linux Mint, SigmaOS, Redox",
             Self::InstallerUpdate => "Debian, Fedora, Mint",
             Self::DistroCompatibility => "Arch, Debian, Fedora, FreeBSD",
         }

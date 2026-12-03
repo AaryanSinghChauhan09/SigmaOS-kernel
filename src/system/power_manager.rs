@@ -1,6 +1,6 @@
 //! Power Manager
 //!
-//! Power management system inspired by Linux Mint's power settings and Omarchy's
+//! Power management system inspired by Linux Mint's power settings and SigmaOS's
 //! power utilities, supporting battery monitoring, power profiles, and sleep/hibernate.
 
 use std::time::{SystemTime, UNIX_EPOCH};

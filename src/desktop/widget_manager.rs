@@ -1,5 +1,5 @@
 // SigmaOS Desktop Widget Manager
-// Inspired by Linux Mint's desklets and Omarchy's widget utilities
+// Inspired by Linux Mint's desklets and SigmaOS's widget utilities
 
 use std::collections::HashMap;
 

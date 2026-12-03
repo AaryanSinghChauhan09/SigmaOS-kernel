@@ -1,6 +1,6 @@
 //! SigmaSystemTools - System Utilities Collection
 //!
-//! Provides comprehensive system utilities inspired by Linux Mint and Omarchy.
+//! Provides comprehensive system utilities inspired by Linux Mint and SigmaOS.
 //! Supports system monitoring, cleanup, maintenance, and user-friendly tools.
 
 #![no_std]

@@ -11,7 +11,7 @@
 // - Craft Creative Suite: 3D, Ani, Art, CAD, CraftLibs, Deck, Design, Effect, Fig, Film, Font, Grid, Light, PDF, Photo, Print, Sound, Vector, Voice, Word (20 modules)
 // - DOS & Legacy: FreeDOS, MS-DOS, BASIC, ReactOS NTVDM
 // - Multi-Kernel: Linux, GNU Hurd, Minix 3, ReactOS NTOSKRNL, Apple XNU
-// - Universal Linux: ElementaryOS, EndeavourOS, Fedora, Gentoo, Kali, Mint, Omarchy, Parrot, Qubes, RedoxOS, Slackware, openSUSE, Ubuntu
+// - Universal Linux: ElementaryOS, EndeavourOS, Fedora, Gentoo, Kali, Mint, SigmaOS, Parrot, Qubes, RedoxOS, Slackware, openSUSE, Ubuntu
 // - Office & Productivity: LibreOffice & OpenOffice (Writer, Calc, Impress, Draw, Math, Base)
 // - RDBMS & Analytics: PostgreSQL, DuckDB, DBeaver, Apache Arrow/DataFusion, Superset, Metabase
 // - AI & Dev Tools: Blender, Cline, CodexCLI, Command Code, CrewAI, DeepSeek Coder, Docker, Hermes Agent, LangChain, Notepad++, OpenClaw, VLC, Warp

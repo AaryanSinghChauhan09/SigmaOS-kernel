@@ -490,18 +490,18 @@ impl Default for TechMediaHarvesterEngineV83 {
 }
 
 // ============================================================================
-// 9. Omarchy Wallust Chord Navigator Engine V83
+// 9. SigmaOS Wallust Chord Navigator Engine V83
 // ============================================================================
 
 #[derive(Debug, Clone)]
-pub struct OmarchyWallustChordNavigatorEngineV83 {
+pub struct SigmaOSWallustChordNavigatorEngineV83 {
     pub hyprland_chord_rebind_ready: bool,
     pub wallust_palette_generator_active: bool,
     pub omakase_workflow_active: bool,
     pub registered_hotkey_chords: u32,
 }
 
-impl OmarchyWallustChordNavigatorEngineV83 {
+impl SigmaOSWallustChordNavigatorEngineV83 {
     pub fn new() -> Self {
         Self {
             hyprland_chord_rebind_ready: true,
@@ -513,29 +513,29 @@ impl OmarchyWallustChordNavigatorEngineV83 {
 
     pub fn trigger_chord_action(&self, chord: &str) -> String {
         format!(
-            "Omarchy Navigator V83: Executed Hyprland chorded hotkey '{}' with Wallust dynamic palette color sync",
+            "SigmaOS Navigator V83: Executed Hyprland chorded hotkey '{}' with Wallust dynamic palette color sync",
             chord
         )
     }
 
     pub fn generate_manifest(&self) -> OpenSourceOsPrProposalV83 {
         OpenSourceOsPrProposalV83 {
-            pr_id: "PR-SIGMA-V83-09-OMARCHY-NAVIGATOR".to_string(),
-            title: "feat(desktop): Omarchy Hyprland Chorded Navigation & Wallust Dynamic Palette Generator V83".to_string(),
-            component_name: "sigmaos-omarchy-chord-navigator-v83-engine".to_string(),
-            os_origin: "Omarchy Linux / Hyprland".to_string(),
+            pr_id: "PR-SIGMA-V83-09-SIGMAOS-NAVIGATOR".to_string(),
+            title: "feat(desktop): SigmaOS Hyprland Chorded Navigation & Wallust Dynamic Palette Generator V83".to_string(),
+            component_name: "sigmaos-sigmaos-chord-navigator-v83-engine".to_string(),
+            os_origin: "SigmaOS Linux / Hyprland".to_string(),
             status: OsPrStatusV83::Validated,
             impacted_subsystems: vec![
                 UniversalSubsystemCategory::DesktopCompositor.as_str().to_string(),
                 UniversalSubsystemCategory::ShellTerminal.as_str().to_string(),
                 UniversalSubsystemCategory::AutomationProvisioning.as_str().to_string(),
             ],
-            patch_diff: "diff --git a/sys/desktop/omarchy_chord_navigator_v83.rs b/sys/desktop/omarchy_chord_navigator_v83.rs".to_string(),
+            patch_diff: "diff --git a/sys/desktop/sigmaos_chord_navigator_v83.rs b/sys/desktop/sigmaos_chord_navigator_v83.rs".to_string(),
         }
     }
 }
 
-impl Default for OmarchyWallustChordNavigatorEngineV83 {
+impl Default for SigmaOSWallustChordNavigatorEngineV83 {
     fn default() -> Self {
         Self::new()
     }
@@ -555,7 +555,7 @@ pub struct SovereignUnimplementedIdeasSuiteV83 {
     pub illumos_engine: IllumosOpenZfsDTraceEBPFEngineV83,
     pub microkernel_engine: HaikuPlan9RedoxMicrokernelSchemeEngineV83,
     pub tech_media_engine: TechMediaHarvesterEngineV83,
-    pub omarchy_engine: OmarchyWallustChordNavigatorEngineV83,
+    pub sigmaos_engine: SigmaOSWallustChordNavigatorEngineV83,
 }
 
 impl SovereignUnimplementedIdeasSuiteV83 {
@@ -569,7 +569,7 @@ impl SovereignUnimplementedIdeasSuiteV83 {
             illumos_engine: IllumosOpenZfsDTraceEBPFEngineV83::new(),
             microkernel_engine: HaikuPlan9RedoxMicrokernelSchemeEngineV83::new(),
             tech_media_engine: TechMediaHarvesterEngineV83::new(),
-            omarchy_engine: OmarchyWallustChordNavigatorEngineV83::new(),
+            sigmaos_engine: SigmaOSWallustChordNavigatorEngineV83::new(),
         }
     }
 
@@ -583,7 +583,7 @@ impl SovereignUnimplementedIdeasSuiteV83 {
             self.illumos_engine.generate_manifest(),
             self.microkernel_engine.generate_manifest(),
             self.tech_media_engine.generate_manifest(),
-            self.omarchy_engine.generate_manifest(),
+            self.sigmaos_engine.generate_manifest(),
         ]
     }
 
@@ -604,7 +604,7 @@ impl SovereignUnimplementedIdeasSuiteV83 {
         summary.insert("illumos_status".to_string(), "Active".to_string());
         summary.insert("microkernel_status".to_string(), "Active".to_string());
         summary.insert("tech_media_status".to_string(), "Active".to_string());
-        summary.insert("omarchy_status".to_string(), "Active".to_string());
+        summary.insert("sigmaos_status".to_string(), "Active".to_string());
         summary
     }
 }
@@ -670,8 +670,8 @@ mod tests {
         let crawl_msg = media_engine.harvest_all_tech_feeds();
         assert!(crawl_msg.contains("42 media portals"));
 
-        let omarchy_engine = OmarchyWallustChordNavigatorEngineV83::new();
-        let chord_msg = omarchy_engine.trigger_chord_action("SUPER+ALT+ENTER");
+        let sigmaos_engine = SigmaOSWallustChordNavigatorEngineV83::new();
+        let chord_msg = sigmaos_engine.trigger_chord_action("SUPER+ALT+ENTER");
         assert!(chord_msg.contains("SUPER+ALT+ENTER"));
     }
 }

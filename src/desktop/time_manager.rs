@@ -1,5 +1,5 @@
 // Desktop Time Manager
-// Linux Mint & Omarchy inspiration for comprehensive time and date management
+// Linux Mint & SigmaOS inspiration for comprehensive time and date management
 
 use std::collections::HashMap;
 

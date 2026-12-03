@@ -1,4 +1,4 @@
-//! SigmaOS Screenshot Tool — Inspired by omacom/omasnap, GNOME Screenshot, Flameshot.
+//! SigmaOS Screenshot Tool — Inspired by AaryanSinghChauhan09/omasnap, GNOME Screenshot, Flameshot.
 //! Principles: CQS, Least Astonishment, Component Isolation, KISS.
 
 #[derive(Debug, Clone, PartialEq)]

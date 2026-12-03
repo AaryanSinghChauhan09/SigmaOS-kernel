@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Toggle Manager
-// Toggle management inspired by Omarchy toggle-* commands and Linux feature toggles
+// Toggle management inspired by SigmaOS toggle-* commands and Linux feature toggles
 
 #![no_std]
 extern crate alloc;

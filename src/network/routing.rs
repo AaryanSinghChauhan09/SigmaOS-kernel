@@ -80,7 +80,7 @@ impl RouteEntry {
 
 /// Advanced Routing Tables
 /// Supports multiple routing tables (main, default, local, main) as per Linux networking stack
-/// Roadmap item: Full multi-table routing support for Omarchy Linux parity
+/// Roadmap item: Full multi-table routing support for SigmaOS Linux parity
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RoutingTableId {
     /// Main routing table
@@ -197,7 +197,7 @@ impl AdvancedRoutingTable {
 
 /// Multi-table Routing Engine
 /// Supports multiple routing tables for policy-based routing
-/// Roadmap item: Full multi-table routing support for Omarchy Linux parity
+/// Roadmap item: Full multi-table routing support for SigmaOS Linux parity
 pub struct MultiTableRoutingEngine {
     /// Advanced routing tables
     routing_tables: alloc::collections::BTreeMap<RoutingTableId, AdvancedRoutingTable>,
@@ -327,7 +327,7 @@ pub enum PolicyRoutingDecision {
 
 /// Policy Routing Engine
 /// Supports policy-based routing with multiple routing tables
-/// Roadmap item: Full multi-table routing support for Omarchy Linux parity
+/// Roadmap item: Full multi-table routing support for SigmaOS Linux parity
 pub struct PolicyRoutingEngine {
     /// Routing tables
     routing_tables: alloc::collections::BTreeMap<RoutingTableId, AdvancedRoutingTable>,

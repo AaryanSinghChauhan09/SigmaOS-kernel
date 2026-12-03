@@ -1,6 +1,6 @@
 //! SigmaAnanicy - Process Nice Management
 //!
-//! Inspired by Ananicy (Omarchy Linux), this module provides automatic process
+//! Inspired by Ananicy (SigmaOS Linux), this module provides automatic process
 //! nice/renice management for improved system responsiveness and CPU scheduling.
 
 #![no_std]

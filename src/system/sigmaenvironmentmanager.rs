@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Environment Manager
-// Environment variable management inspired by Omarchy environment and Linux env systems
+// Environment variable management inspired by SigmaOS environment and Linux env systems
 
 #![no_std]
 extern crate alloc;

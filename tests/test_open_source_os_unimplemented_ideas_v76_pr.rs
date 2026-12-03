@@ -60,8 +60,8 @@ fn test_v76_integration_suite_full() {
     let mut media = TechMedia33PortalsHarvesterEngineV76::new();
     assert!(media.harvest_all_tech_feeds().contains("33 media portals"));
 
-    let omarchy = OmarchyWallustChordNavigatorEngineV76::new();
-    assert!(omarchy
+    let sigmaos = SigmaOSWallustChordNavigatorEngineV76::new();
+    assert!(sigmaos
         .trigger_chord_action("SUPER+RETURN")
         .contains("SUPER+RETURN"));
 }

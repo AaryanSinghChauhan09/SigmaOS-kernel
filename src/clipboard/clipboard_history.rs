@@ -1,5 +1,5 @@
 // src/clipboard/clipboard_history.rs
-// Unified clipboard history for SigmaOS, inspired by Omarchy 4.0.5
+// Unified clipboard history for SigmaOS, inspired by SigmaOS 4.0.5
 // (`omancy-clipboard-open`, `omancy-clipboard-paste-text`,
 // `omancy-clipboard-paste-file`, `omancy-capture-text`).
 //
@@ -32,7 +32,7 @@ pub const DEFAULT_CLIPBOARD_CAPACITY: usize = 200;
 
 /// Kind of data held on the clipboard.
 ///
-/// Mirrors Omarchy's `omancy-clipboard-paste-text` and
+/// Mirrors SigmaOS's `omancy-clipboard-paste-text` and
 /// `omancy-clipboard-paste-file` verbs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClipboardContent {
@@ -103,7 +103,7 @@ impl ClipboardHistory {
 
     /// Copy text onto the clipboard, returning the new entry id.
     ///
-    /// Corresponds to Omarchy's `omancy-clipboard-paste-text` source verb.
+    /// Corresponds to SigmaOS's `omancy-clipboard-paste-text` source verb.
     pub fn set_text(&mut self, text: String) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -119,7 +119,7 @@ impl ClipboardHistory {
 
     /// Copy a file reference onto the clipboard, returning the new entry id.
     ///
-    /// Corresponds to Omarchy's `omancy-clipboard-paste-file` source verb.
+    /// Corresponds to SigmaOS's `omancy-clipboard-paste-file` source verb.
     pub fn set_file(&mut self, path: String, mime: Option<String>) -> u64 {
         let id = self.next_id;
         self.next_id += 1;

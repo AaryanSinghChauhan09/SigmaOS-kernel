@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Path Manager
-// Path management inspired by Omarchy $OMARCHY_PATH and Linux path systems
+// Path management inspired by SigmaOS $SIGMAOS_PATH and Linux path systems
 
 #![no_std]
 extern crate alloc;

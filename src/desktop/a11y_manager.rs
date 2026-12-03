@@ -1,5 +1,5 @@
 // SigmaOS Desktop Accessibility Manager
-// Inspired by Linux Mint's accessibility tools and Omarchy's accessibility features
+// Inspired by Linux Mint's accessibility tools and SigmaOS's accessibility features
 
 use std::collections::HashMap;
 

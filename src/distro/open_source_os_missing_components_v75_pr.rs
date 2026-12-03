@@ -9,7 +9,7 @@
 // 1. Extended BSD Parity Engine (GhostBSD, NomadBSD, MidnightBSD, HardenedBSD, LibertyBSD, FuryBSD, DesktopBSD, KarmaBSD, StarBSD)
 // 2. DOS & Legacy Compatibility Engine (FreeDOS, MS-DOS Real-Mode, BASIC Runtime, ReactOS NTVDM)
 // 3. Multi-Kernel Synthesis Engine (Linux, GNU Hurd/Mach, Minix 3, ReactOS NTOSKRNL, Apple XNU)
-// 4. Universal Linux Distro Parity Engine (ElementaryOS, EndeavourOS, Fedora, Gentoo, Kali, Mint, Omarchy, Parrot, Qubes, RedoxOS, Slackware, SUSE, Ubuntu)
+// 4. Universal Linux Distro Parity Engine (ElementaryOS, EndeavourOS, Fedora, Gentoo, Kali, Mint, SigmaOS, Parrot, Qubes, RedoxOS, Slackware, SUSE, Ubuntu)
 // 5. Office & Productivity Suites Engine (LibreOffice & OpenOffice: Writer, Calc, Impress, Draw, Math, Base -> Craft Suite)
 // 6. RDBMS & Data Engineering Engine (PostgreSQL, DuckDB, DBeaver, Apache Arrow/DataFusion, Superset, Metabase)
 // 7. Developer Tools & AI Agent Orchestration Engine (Blender, Cline, CodexCLI, Command Code, CrewAI, DeepSeek Coder, Docker, Hermes Agent, LangChain, Notepad++, OpenClaw, VLC, Warp)
@@ -325,7 +325,7 @@ pub struct UniversalLinuxDistroParityEngineV75 {
     pub gentoo_portage_use_flags: Vec<String>,
     pub kali_ebpf_forensics_active: bool,
     pub mint_xapps_integrated: bool,
-    pub omarchy_wallust_hyprland_ready: bool,
+    pub sigmaos_wallust_hyprland_ready: bool,
     pub parrot_anonsurf_active: bool,
     pub qubes_xen_domains_isolated: u32,
     pub redox_schemes_registered: u32,
@@ -348,7 +348,7 @@ impl UniversalLinuxDistroParityEngineV75 {
             ],
             kali_ebpf_forensics_active: true,
             mint_xapps_integrated: true,
-            omarchy_wallust_hyprland_ready: true,
+            sigmaos_wallust_hyprland_ready: true,
             parrot_anonsurf_active: true,
             qubes_xen_domains_isolated: 8,
             redox_schemes_registered: 32,
@@ -366,7 +366,7 @@ impl UniversalLinuxDistroParityEngineV75 {
             "Gentoo" => format!("Gentoo: Portage compiled with USE='{}'", self.gentoo_portage_use_flags.join(" ")),
             "Kali" => "Kali: eBPF offensive security auditing and packet tracing active".to_string(),
             "Mint" => "Linux Mint: XApps suite (Xed, Xviewer, Xreader, Pix) and Cinnamon spices synced".to_string(),
-            "Omarchy" => "Omarchy: Hyprland Wayland compositor & Wallust dynamic color synchronization active".to_string(),
+            "SigmaOS" => "SigmaOS: Hyprland Wayland compositor & Wallust dynamic color synchronization active".to_string(),
             "Parrot" => "Parrot OS: Anonsurf encrypted routing and AppArmor firejail active".to_string(),
             "Qubes" => format!("Qubes OS: {} Xen isolation domains & DisposableVMs active", self.qubes_xen_domains_isolated),
             "RedoxOS" => format!("Redox OS: {} microkernel URL schemes registered in Ion shell", self.redox_schemes_registered),

@@ -1,6 +1,6 @@
 //! Zenith Quickshell Modular Plugin Architecture
 //!
-//! Inspired by Omarchy's modular plugin architecture for the Zenith compositor.
+//! Inspired by SigmaOS's modular plugin architecture for the Zenith compositor.
 //! Implements plugin manifest contracts (`manifest.json`), dynamic lifecycle management,
 //! and IPC message routing for status bar widgets, clipboard history, reminders, image pickers,
 //! lock screens, and AI agent integration.
@@ -129,41 +129,41 @@ impl ZenithQuickshellPluginRegistry {
         registry
     }
 
-    /// Registers standard Omarchy-inspired first-party plugins
+    /// Registers standard SigmaOS-inspired first-party plugins
     fn register_first_party_plugins(&mut self) {
         let first_party = vec![
             PluginManifestContract::new(
-                "omarchy.bar",
-                "Omarchy Status Bar & Widgets",
+                "sigmaos.bar",
+                "SigmaOS Status Bar & Widgets",
                 PluginCategory::BarWidget,
             ),
             PluginManifestContract::new(
-                "omarchy.clipboard",
+                "sigmaos.clipboard",
                 "Unified Clipboard & History",
                 PluginCategory::ClipboardManager,
             ),
             PluginManifestContract::new(
-                "omarchy.notifications",
+                "sigmaos.notifications",
                 "Sovereign Notifications Service",
                 PluginCategory::NotificationsService,
             ),
             PluginManifestContract::new(
-                "omarchy.agents",
+                "sigmaos.agents",
                 "Herdr AI Workstation Agent",
                 PluginCategory::AiAgentIntegration,
             ),
             PluginManifestContract::new(
-                "omarchy.reminders",
+                "sigmaos.reminders",
                 "Tasks & Reminders Manager",
                 PluginCategory::RemindersManager,
             ),
             PluginManifestContract::new(
-                "omarchy.image_picker",
+                "sigmaos.image_picker",
                 "Quick Image & Screenshot Picker",
                 PluginCategory::ImagePicker,
             ),
             PluginManifestContract::new(
-                "omarchy.lockscreen",
+                "sigmaos.lockscreen",
                 "Zenith Lock Screen",
                 PluginCategory::LockScreen,
             ),
@@ -275,8 +275,8 @@ mod tests {
         let mut registry = ZenithQuickshellPluginRegistry::new();
         assert!(registry.plugins.len() >= 7);
 
-        assert!(registry.activate_plugin("omarchy.bar").is_ok());
-        let delivered = registry.dispatch_ipc_message(Some("omarchy.bar"), "UPDATE_STATUS");
+        assert!(registry.activate_plugin("sigmaos.bar").is_ok());
+        let delivered = registry.dispatch_ipc_message(Some("sigmaos.bar"), "UPDATE_STATUS");
         assert_eq!(delivered, 1);
 
         let render_res = registry.render_quickshell_frame();

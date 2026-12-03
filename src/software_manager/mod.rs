@@ -1,5 +1,5 @@
 //! SigmaOS Software Manager — Inspired by Linux Mint Software Manager (mintinstall),
-//! GNOME Software, KDE Discover, Omarchy ISO package tooling.
+//! GNOME Software, KDE Discover, SigmaOS ISO package tooling.
 //! Principles: Layered Design, Open-Closed, Plug-in Driver Model, DRY, KISS.
 
 use std::collections::HashMap;

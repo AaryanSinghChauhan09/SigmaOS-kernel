@@ -64,8 +64,8 @@ fn test_v82_open_source_os_unimplemented_ideas_suite_full() {
     let mut media = TechMedia38PortalsHarvesterEngineV82::new();
     assert!(media.harvest_all_tech_feeds().contains("38 media portals"));
 
-    let omarchy = OmarchyWallustChordNavigatorEngineV82::new();
-    assert!(omarchy
+    let sigmaos = SigmaOSWallustChordNavigatorEngineV82::new();
+    assert!(sigmaos
         .trigger_chord_action("SUPER+SHIFT+ENTER")
         .contains("SUPER+SHIFT+ENTER"));
 }

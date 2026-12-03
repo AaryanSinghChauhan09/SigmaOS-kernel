@@ -15,7 +15,7 @@
 // 8. `Plan9Synthetic9P2000VfsRforkMultiplexerEngineV76`: Plan 9 synthetic 9P2000 VFS namespace multiplexer & process rfork isolation.
 // 9. `NixGuixHermeticCasMerkleClosureEngineV76`: NixOS / GNU Guix hermetic CAS store Merkle closure tree builder & rollback governor.
 // 10. `IllumosCrossbowVnicDtraceSwitchMeshEngineV76`: Illumos Crossbow VNIC virtual switch mesh & DTrace observability probes.
-// 11. `OmarchyWallustThemeChordNavigatorEngineV76`: Omarchy Linux Wallust dynamic palette reloading & chorded hotkey navigation engine V76.
+// 11. `SigmaOSWallustThemeChordNavigatorEngineV76`: SigmaOS Linux Wallust dynamic palette reloading & chorded hotkey navigation engine V76.
 // 12. `GlobalTechMedia33PortalUnimplementedIdeasEngineV76`: Harvester, synthesizer, and GitHub Wiki page generator for all 33 global tech media portals, GitHub Wiki, and .md roadmaps.
 // 13. `UniversalSubsystemCrossDistroAdapterEngineV76`: Cross-subsystem interop adapter harmonizing all 44 UniversalSubsystemCategory categories.
 // 14. `SovereignOpenSourceOsMissingComponentsV76PrSuite`: Master coordinator harmonizing all V76 distro inspirations with 100% interop score across all 44 subsystems of SigmaOS.
@@ -127,7 +127,7 @@ impl SigmaOsVsOpenSourceOsComparisonMatrixEngineV76 {
                 "Crossbow VNIC Virtual Switch Mesh & DTrace Probes",
             ),
             (
-                "Omarchy Linux",
+                "SigmaOS Linux",
                 "Wallust Dynamic Palette Reloading & Chord Navigator",
             ),
         ];
@@ -570,14 +570,14 @@ impl IllumosCrossbowVnicDtraceSwitchMeshEngineV76 {
     }
 }
 
-// 11. Omarchy Wallust Theme Chord Navigator Engine V76
+// 11. SigmaOS Wallust Theme Chord Navigator Engine V76
 #[derive(Debug, Default)]
-pub struct OmarchyWallustThemeChordNavigatorEngineV76 {
+pub struct SigmaOSWallustThemeChordNavigatorEngineV76 {
     pub active_theme: String,
     pub chord_hotkeys: BTreeMap<String, String>,
 }
 
-impl OmarchyWallustThemeChordNavigatorEngineV76 {
+impl SigmaOSWallustThemeChordNavigatorEngineV76 {
     pub fn new() -> Self {
         let mut hotkeys = BTreeMap::new();
         hotkeys.insert(
@@ -600,16 +600,16 @@ impl OmarchyWallustThemeChordNavigatorEngineV76 {
     pub fn generate_pr_proposal(&self, pr_id: &str) -> OpenSourceOsPrProposalV76 {
         OpenSourceOsPrProposalV76 {
             pr_id: pr_id.to_string(),
-            title: "Omarchy Linux Wallust Dynamic Palette Reloading & Chord Navigator V76".to_string(),
-            component_name: "OmarchyWallustChordNavigatorV76".to_string(),
-            os_origin: "Omarchy Linux".to_string(),
+            title: "SigmaOS Linux Wallust Dynamic Palette Reloading & Chord Navigator V76".to_string(),
+            component_name: "SigmaOSWallustChordNavigatorV76".to_string(),
+            os_origin: "SigmaOS Linux".to_string(),
             status: OsPrStatusV76::Validated,
             impacted_subsystems: vec![
                 UniversalSubsystemCategory::DesktopCompositor.as_str().to_string(),
                 UniversalSubsystemCategory::AccessibilityInput.as_str().to_string(),
                 UniversalSubsystemCategory::MediaGraphics.as_str().to_string(),
             ],
-            patch_diff: "--- a/src/omarchy/theme/wallust_chord_v76.rs\n+++ b/src/omarchy/theme/wallust_chord_v76.rs\n@@ -1,4 +1,8 @@\n+// Omarchy Wallust Chord Navigator V76\n".to_string(),
+            patch_diff: "--- a/src/sigmaos/theme/wallust_chord_v76.rs\n+++ b/src/sigmaos/theme/wallust_chord_v76.rs\n@@ -1,4 +1,8 @@\n+// SigmaOS Wallust Chord Navigator V76\n".to_string(),
         }
     }
 }
@@ -763,7 +763,7 @@ pub struct SovereignOpenSourceOsMissingComponentsV76PrSuite {
     pub plan9_9p: Plan9Synthetic9P2000VfsRforkMultiplexerEngineV76,
     pub nix_guix: NixGuixHermeticCasMerkleClosureEngineV76,
     pub illumos_crossbow: IllumosCrossbowVnicDtraceSwitchMeshEngineV76,
-    pub omarchy_wallust: OmarchyWallustThemeChordNavigatorEngineV76,
+    pub sigmaos_wallust: SigmaOSWallustThemeChordNavigatorEngineV76,
     pub tech_media: GlobalTechMedia33PortalUnimplementedIdeasEngineV76,
     pub universal_adapter: UniversalSubsystemCrossDistroAdapterEngineV76,
 }
@@ -781,7 +781,7 @@ impl SovereignOpenSourceOsMissingComponentsV76PrSuite {
             plan9_9p: Plan9Synthetic9P2000VfsRforkMultiplexerEngineV76::new(),
             nix_guix: NixGuixHermeticCasMerkleClosureEngineV76::new(),
             illumos_crossbow: IllumosCrossbowVnicDtraceSwitchMeshEngineV76::new(),
-            omarchy_wallust: OmarchyWallustThemeChordNavigatorEngineV76::new(),
+            sigmaos_wallust: SigmaOSWallustThemeChordNavigatorEngineV76::new(),
             tech_media: GlobalTechMedia33PortalUnimplementedIdeasEngineV76::new(),
             universal_adapter: UniversalSubsystemCrossDistroAdapterEngineV76::new(),
         }
@@ -798,7 +798,7 @@ impl SovereignOpenSourceOsMissingComponentsV76PrSuite {
             self.plan9_9p.generate_pr_proposal("PR-V76-007"),
             self.nix_guix.generate_pr_proposal("PR-V76-008"),
             self.illumos_crossbow.generate_pr_proposal("PR-V76-009"),
-            self.omarchy_wallust.generate_pr_proposal("PR-V76-010"),
+            self.sigmaos_wallust.generate_pr_proposal("PR-V76-010"),
             self.tech_media.generate_pr_proposal("PR-V76-011"),
         ]
     }

@@ -1,5 +1,5 @@
 // QR Code Capture Component
-// Inspired by Omarchy's QR code capture feature
+// Inspired by SigmaOS's QR code capture feature
 // Provides screen region selection and QR code decoding
 
 use std::path::PathBuf;

@@ -1,5 +1,5 @@
 // SigmaOS Desktop Screen Orientation Manager
-// Inspired by Linux Mint's display rotation and Omarchy's orientation utilities
+// Inspired by Linux Mint's display rotation and SigmaOS's orientation utilities
 
 use std::collections::HashMap;
 

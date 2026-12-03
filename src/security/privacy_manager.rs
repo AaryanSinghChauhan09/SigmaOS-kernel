@@ -1,6 +1,6 @@
 //! Privacy Manager
 //!
-//! Privacy management inspired by Linux Mint's privacy settings and Omarchy's
+//! Privacy management inspired by Linux Mint's privacy settings and SigmaOS's
 //! privacy utilities, supporting privacy controls, data collection, and user privacy.
 
 use std::collections::HashMap;

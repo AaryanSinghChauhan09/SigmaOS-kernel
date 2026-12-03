@@ -1,6 +1,6 @@
-//! SigmaOS Command Palette & Universal Launcher (Phase 4 / Omarchy Enhanced)
+//! SigmaOS Command Palette & Universal Launcher (Phase 4 / SigmaOS Enhanced)
 //!
-//! Inspired by Omarchy's keyboard-first Walker / Rofi unified launcher:
+//! Inspired by SigmaOS's keyboard-first Walker / Rofi unified launcher:
 //! - Multi-mode search: Applications, Inline Calculator, System Actions, Clipboard History, Window Switcher
 //! - Fuzzy scoring algorithm with priority weighting
 //! - Zero-allocation friendly parsing and fast lookup
@@ -165,7 +165,7 @@ impl CommandPalette {
         palette
     }
 
-    /// Register default Omarchy-style system power and desktop commands
+    /// Register default SigmaOS-style system power and desktop commands
     fn register_default_system_actions(&mut self) {
         self.register_action(
             SystemActionKind::LockScreen,

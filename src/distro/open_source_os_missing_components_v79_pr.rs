@@ -5,7 +5,7 @@
 // Synthesizes missing, visionary, and unimplemented ideas across Linux 6.33+ BPF SchedExt,
 // FreeBSD 16.3+ OpenZFS ARC & Capsicum, OpenBSD 9.2+ Pinsyscall FineIBT, DragonFly BSD 8.1+ HAMMER3,
 // NetBSD 12.8 Rump VirtIO-9P, Illumos OpenZFS DTrace-to-eBPF, Haiku / Plan 9 / Redox Microkernel Schemes,
-// Global Tech Media 34 Portals Harvester, and Omarchy Wallust Chord Navigator in PR proposal format with
+// Global Tech Media 34 Portals Harvester, and SigmaOS Wallust Chord Navigator in PR proposal format with
 // Dilithium-5 PQC signatures, complete telemetry, and automated execution pipelines across all 44 core subsystems.
 
 #![allow(non_camel_case_types)]
@@ -83,7 +83,7 @@ impl SigmaOsVsOpenSourceOsComparisonMatrixEngineV79 {
                 "Plan 9".to_string(),
                 "NixOS / Guix".to_string(),
                 "Illumos".to_string(),
-                "Omarchy Linux".to_string(),
+                "SigmaOS Linux".to_string(),
             ],
         }
     }
@@ -623,20 +623,20 @@ impl Default for IllumosCrossbowVnicDtraceSwitchMeshEngineV79 {
 }
 
 // ============================================================================
-// 11. Omarchy Wallust Theme Chord Navigator Engine V79
+// 11. SigmaOS Wallust Theme Chord Navigator Engine V79
 // ============================================================================
 
 #[derive(Debug, Clone)]
-pub struct OmarchyWallustThemeChordNavigatorEngineV79 {
+pub struct SigmaOSWallustThemeChordNavigatorEngineV79 {
     pub chord_navigator_active: bool,
     pub active_theme: String,
 }
 
-impl OmarchyWallustThemeChordNavigatorEngineV79 {
+impl SigmaOSWallustThemeChordNavigatorEngineV79 {
     pub fn new() -> Self {
         Self {
             chord_navigator_active: true,
-            active_theme: "Omarchy-Default-V79".to_string(),
+            active_theme: "SigmaOS-Default-V79".to_string(),
         }
     }
 
@@ -647,11 +647,11 @@ impl OmarchyWallustThemeChordNavigatorEngineV79 {
 
     pub fn generate_manifest(&self) -> OpenSourceOsPrProposalV79 {
         OpenSourceOsPrProposalV79 {
-            pr_id: "PR-SIGMA-V79-10-OMARCHY".to_string(),
-            title: "feat(omarchy): Omarchy Wallust Theme Engine & Hyprland Chord Navigator"
+            pr_id: "PR-SIGMA-V79-10-SIGMAOS".to_string(),
+            title: "feat(sigmaos): SigmaOS Wallust Theme Engine & Hyprland Chord Navigator"
                 .to_string(),
-            component_name: "sigmaos-omarchy-wallust-chord-v79".to_string(),
-            os_origin: "Omarchy Linux".to_string(),
+            component_name: "sigmaos-sigmaos-wallust-chord-v79".to_string(),
+            os_origin: "SigmaOS Linux".to_string(),
             status: OsPrStatusV79::Validated,
             impacted_subsystems: vec![
                 UniversalSubsystemCategory::DesktopCompositor
@@ -662,13 +662,13 @@ impl OmarchyWallustThemeChordNavigatorEngineV79 {
                     .to_string(),
             ],
             patch_diff:
-                "diff --git a/sys/omarchy/wallust_chord_v79.rs b/sys/omarchy/wallust_chord_v79.rs"
+                "diff --git a/sys/sigmaos/wallust_chord_v79.rs b/sys/sigmaos/wallust_chord_v79.rs"
                     .to_string(),
         }
     }
 }
 
-impl Default for OmarchyWallustThemeChordNavigatorEngineV79 {
+impl Default for SigmaOSWallustThemeChordNavigatorEngineV79 {
     fn default() -> Self {
         Self::new()
     }
@@ -822,7 +822,7 @@ pub struct SovereignOpenSourceOsMissingComponentsV79PrSuite {
     pub plan9_9p: Plan9Synthetic9P2000VfsRforkMultiplexerEngineV79,
     pub nix_guix_cas: NixGuixHermeticCasMerkleClosureEngineV79,
     pub illumos_crossbow: IllumosCrossbowVnicDtraceSwitchMeshEngineV79,
-    pub omarchy_theme: OmarchyWallustThemeChordNavigatorEngineV79,
+    pub sigmaos_theme: SigmaOSWallustThemeChordNavigatorEngineV79,
     pub tech_media: GlobalTechMedia34PortalUnimplementedIdeasEngineV79,
     pub universal_adapter: UniversalSubsystemCrossDistroAdapterEngineV79,
 }
@@ -840,7 +840,7 @@ impl SovereignOpenSourceOsMissingComponentsV79PrSuite {
             plan9_9p: Plan9Synthetic9P2000VfsRforkMultiplexerEngineV79::new(),
             nix_guix_cas: NixGuixHermeticCasMerkleClosureEngineV79::new(),
             illumos_crossbow: IllumosCrossbowVnicDtraceSwitchMeshEngineV79::new(),
-            omarchy_theme: OmarchyWallustThemeChordNavigatorEngineV79::new(),
+            sigmaos_theme: SigmaOSWallustThemeChordNavigatorEngineV79::new(),
             tech_media: GlobalTechMedia34PortalUnimplementedIdeasEngineV79::new(),
             universal_adapter: UniversalSubsystemCrossDistroAdapterEngineV79::new(),
         }
@@ -858,7 +858,7 @@ impl SovereignOpenSourceOsMissingComponentsV79PrSuite {
             self.plan9_9p.generate_manifest(),
             self.nix_guix_cas.generate_manifest(),
             self.illumos_crossbow.generate_manifest(),
-            self.omarchy_theme.generate_manifest(),
+            self.sigmaos_theme.generate_manifest(),
             self.tech_media.generate_manifest(),
         ]
     }
@@ -930,9 +930,9 @@ mod tests {
         let illumos = IllumosCrossbowVnicDtraceSwitchMeshEngineV79::new();
         assert_eq!(illumos.probe_vnic_latency(5), 8);
 
-        let mut omarchy = OmarchyWallustThemeChordNavigatorEngineV79::new();
-        assert!(omarchy.reload_theme("Dark-V79"));
-        assert_eq!(omarchy.active_theme, "Dark-V79");
+        let mut sigmaos = SigmaOSWallustThemeChordNavigatorEngineV79::new();
+        assert!(sigmaos.reload_theme("Dark-V79"));
+        assert_eq!(sigmaos.active_theme, "Dark-V79");
 
         let media = GlobalTechMedia34PortalUnimplementedIdeasEngineV79::new();
         let page = media.generate_wiki_documentation_page("V79 Test");

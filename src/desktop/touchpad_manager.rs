@@ -1,5 +1,5 @@
 // Desktop Touchpad Manager
-// Linux Mint & Omarchy inspiration for comprehensive touchpad management
+// Linux Mint & SigmaOS inspiration for comprehensive touchpad management
 
 use std::collections::HashMap;
 

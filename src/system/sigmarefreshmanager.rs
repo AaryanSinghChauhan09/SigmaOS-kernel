@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Refresh Manager
-// Config refresh management inspired by Omarchy refresh-* commands and Linux config refresh
+// Config refresh management inspired by SigmaOS refresh-* commands and Linux config refresh
 
 #![no_std]
 extern crate alloc;

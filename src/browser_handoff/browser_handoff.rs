@@ -1,6 +1,6 @@
 // src/browser_handoff/browser_handoff.rs
 // Browser URL handoff and default-browser management for SigmaOS,
-// inspired by Omarchy 4.0.5 (`omancy-default-browser`,
+// inspired by SigmaOS 4.0.5 (`omancy-default-browser`,
 // `omancy-cmd-browser-handoff`, `omancy-chromium-copy-url-host`,
 // `omancy-chromium-ytdlp-host`).
 //
@@ -37,7 +37,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt;
 
-/// Known default browsers. Omarchy's `omancy-default-browser` manages a
+/// Known default browsers. SigmaOS's `omancy-default-browser` manages a
 /// single default; this enum keeps the common cases in-memory without a
 /// heap allocation for the hot path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -383,8 +383,8 @@ mod tests {
             Some("sigmaos.example".to_string())
         );
         assert_eq!(
-            BrowserHandoff::copy_url_host("http://www.omarchy.org/"),
-            Some("www.omarchy.org".to_string())
+            BrowserHandoff::copy_url_host("http://www.sigmaos.org/"),
+            Some("www.sigmaos.org".to_string())
         );
         assert_eq!(
             BrowserHandoff::copy_url_host("not-a-url"),

@@ -904,7 +904,7 @@ impl SovereignMasterDistroEcosystemEngine {
             DistroComponentSnapshot {
                 component: "Desktop",
                 linux_bsd_status: "GNOME, KDE, XFCE",
-                sigma_os_current_status: "Zenith DE & Omarchy Quickshell Engine",
+                sigma_os_current_status: "Zenith DE & SigmaOS Quickshell Engine",
                 gap_closure_needed: "Expand DE ecosystem & live theme studio",
                 readiness_score_percent: 100,
             },

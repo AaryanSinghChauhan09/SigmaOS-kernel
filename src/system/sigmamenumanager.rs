@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Menu Manager
-// Menu management inspired by Omarchy menu structure and Linux menu systems
+// Menu management inspired by SigmaOS menu structure and Linux menu systems
 
 #![no_std]
 extern crate alloc;

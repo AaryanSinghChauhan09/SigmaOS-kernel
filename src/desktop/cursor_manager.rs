@@ -1,5 +1,5 @@
 // Desktop Cursor Manager
-// Linux Mint & Omarchy inspiration for comprehensive cursor management
+// Linux Mint & SigmaOS inspiration for comprehensive cursor management
 
 use std::collections::HashMap;
 

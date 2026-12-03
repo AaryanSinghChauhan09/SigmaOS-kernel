@@ -56,9 +56,9 @@ fn test_integration_individual_v82_engines() {
     let illumos = IllumosCrossbowVnicDtraceSwitchMeshEngineV82::new();
     assert_eq!(illumos.probe_vnic_latency(5), 2);
 
-    let mut omarchy = OmarchyWallustThemeChordNavigatorEngineV82::new();
-    assert!(omarchy.reload_theme("Dark-V82"));
-    assert_eq!(omarchy.active_theme, "Dark-V82");
+    let mut sigmaos = SigmaOSWallustThemeChordNavigatorEngineV82::new();
+    assert!(sigmaos.reload_theme("Dark-V82"));
+    assert_eq!(sigmaos.active_theme, "Dark-V82");
 
     let media = GlobalTechMedia38PortalUnimplementedIdeasEngineV82::new();
     let page = media.generate_wiki_documentation_page("V82 Test");

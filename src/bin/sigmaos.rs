@@ -28,7 +28,7 @@ const BANNER: &str = "\x1b[1;36m\
   \x1b[1mCreativity\x1b[0m   : 20-Module Craft Suite (3D, Ani, Art, CAD, CraftLibs, ...)\n";
 
 fn is_sigmaos_dir(p: &Path) -> bool {
-    p.join("src/bin/sigmaos.rs").exists() && (p.join("scripts/launch_sigmaos_desktop.sh").exists() || p.join("scripts/launch_omarchy_persona.sh").exists())
+    p.join("src/bin/sigmaos.rs").exists() && (p.join("scripts/launch_sigmaos_desktop.sh").exists() || p.join("scripts/launch_sigmaos_persona.sh").exists())
 }
 
 fn find_base_dir() -> PathBuf {
@@ -497,14 +497,14 @@ fn run_interactive_repl() {
                 println!();
                 print_distro_parity();
             }
-            "desktop" | "omarchy" => {
+            "desktop" | "sigmaos" => {
                 println!();
                 if is_gui_available() && !args.iter().any(|&a| a == "--cli" || a == "--tui") {
                     launch_gui(Some("desktop"));
                 } else if Path::new("scripts/launch_sigmaos_desktop.sh").exists() {
                     run_script("launch_sigmaos_desktop.sh");
                 } else {
-                    run_script("launch_omarchy_persona.sh");
+                    run_script("launch_sigmaos_persona.sh");
                 }
                 println!();
             }
@@ -737,19 +737,19 @@ fn main() {
                 if Path::new("scripts/setup_desktop_dotfiles.sh").exists() {
                     run_script("setup_desktop_dotfiles.sh");
                 } else {
-                    run_script("setup_omarchy_dotfiles.sh");
+                    run_script("setup_sigmaos_dotfiles.sh");
                 }
             }
             "--sandbox" | "sandbox" => {
                 run_script("sigmaos_sandbox_container.sh");
             }
-            "--desktop" | "desktop" | "--omarchy" | "omarchy" => {
+            "--desktop" | "desktop" | "--sigmaos" | "sigmaos" => {
                 if is_gui_available() && !args.iter().any(|a| a == "--cli" || a == "--tui") {
                     launch_gui(Some("desktop"));
                 } else if Path::new("scripts/launch_sigmaos_desktop.sh").exists() {
                     run_script("launch_sigmaos_desktop.sh");
                 } else {
-                    run_script("launch_omarchy_persona.sh");
+                    run_script("launch_sigmaos_persona.sh");
                 }
             }
             "--minimal" | "minimal" | "--arch" | "arch" => {

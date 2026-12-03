@@ -1,5 +1,5 @@
 // SigmaOS Sound/Audio Manager
-// Inspired by Linux Mint's Sound settings and Omarchy's audio utilities
+// Inspired by Linux Mint's Sound settings and SigmaOS's audio utilities
 
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};

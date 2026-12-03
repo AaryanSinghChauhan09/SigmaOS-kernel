@@ -1,6 +1,6 @@
 //! SigmaPowerManager - Power Management System
 //!
-//! Provides comprehensive power management inspired by Linux Mint and Omarchy.
+//! Provides comprehensive power management inspired by Linux Mint and SigmaOS.
 //! Supports power profiles, battery management, power settings, and power statistics.
 
 #![no_std]

@@ -310,7 +310,7 @@ impl SovereignUniversalSubsystemInteropEngine {
                 true,
                 &[
                     "hyprland_wayland",
-                    "omarchy_omakase",
+                    "sigmaos_omakase",
                     "cosmic_launcher",
                     "solus_raven",
                     "haiku_beapi",
@@ -385,7 +385,7 @@ impl SovereignUniversalSubsystemInteropEngine {
                 true,
                 true,
                 &[
-                    "omarchy_prompt",
+                    "sigmaos_prompt",
                     "fish_smart_shell",
                     "zsh_starship",
                     "tcsh_bsd",
@@ -1273,7 +1273,7 @@ impl SovereignUniversalSubsystemDistroHarmonizer {
             "NetBsd".to_string(),
             "DragonFlyBsd".to_string(),
             "SolarisIllumos".to_string(),
-            "LinuxOmarchy".to_string(),
+            "LinuxSigmaOS".to_string(),
         ];
         Self {
             interop_engine,

@@ -1,6 +1,6 @@
 // src/ui/widget_api.rs
 // Zero-dependency Widget API for SigmaOS
-// Superior to Omarchy's GTK/Qt - native Rust, GPU-accelerated
+// Superior to SigmaOS's GTK/Qt - native Rust, GPU-accelerated
 //
 // Features:
 // - Declarative widget trees

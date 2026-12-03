@@ -199,7 +199,7 @@ impl SovereignUniversalSubsystemDistroHarmonyPrEngine {
             ),
             (
                 "ShellTerminal",
-                vec!["OmarchyPrompt", "Fish_Shell", "Zsh_Starship"],
+                vec!["SigmaOSPrompt", "Fish_Shell", "Zsh_Starship"],
                 vec!["BSD_Tcsh", "Plan9_rc_shell"],
                 "vt100_ansi_graphics_grid",
                 100,
@@ -269,7 +269,7 @@ impl SovereignUniversalSubsystemDistroHarmonyPrEngine {
             ),
             (
                 "AiWorkflowAgent",
-                vec!["Omarchy_AI", "Herdr_MultiAgent"],
+                vec!["SigmaOS_AI", "Herdr_MultiAgent"],
                 vec!["FreeBSD_AI_Daemon"],
                 "ai_orchestrator_ipc",
                 100,

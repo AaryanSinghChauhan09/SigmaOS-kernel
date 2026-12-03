@@ -1,6 +1,6 @@
 //! Applications Manager
 //!
-//! Application management system inspired by Linux Mint's mintinstall and Omarchy's
+//! Application management system inspired by Linux Mint's mintinstall and SigmaOS's
 //! applications system, supporting installation, removal, and management of desktop applications.
 
 use std::collections::HashMap;

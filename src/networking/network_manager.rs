@@ -1,6 +1,6 @@
 //! Network Manager
 //!
-//! Network management system inspired by Linux Mint's NetworkManager and Omarchy's
+//! Network management system inspired by Linux Mint's NetworkManager and SigmaOS's
 //! network utilities, supporting WiFi, Ethernet, VPN, and network configuration.
 
 use std::collections::HashMap;

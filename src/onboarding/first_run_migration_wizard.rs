@@ -3,14 +3,14 @@
 // (`src/onboarding/first_run_migration_wizard.rs`)
 //
 // Core migration-first engine transforming SigmaOS from a generic OS into the
-// fastest, lowest-friction Linux desktop to switch to from Linux Mint and Omarchy.
+// fastest, lowest-friction Linux desktop to switch to from Linux Mint and SigmaOS.
 //
 // Capabilities:
-// 1. Source distro autodetection (Linux Mint, Omarchy, Ubuntu, Arch/Hyprland).
+// 1. Source distro autodetection (Linux Mint, SigmaOS, Ubuntu, Arch/Hyprland).
 // 2. Dotfiles migration: shell (.bashrc, .zshrc), terminals (kitty, foot, ghostty, alacritty),
 //    editors (nvim, helix, code), and window managers (cinnamon, hyprland).
 // 3. Application catalog mapping: Translates package selections to SigmaOS native sigpkg.
-// 4. Themes & aesthetics converter: Mint-Y/Mint-X and Omarchy Catppuccin/TokyoNight/Gruvbox.
+// 4. Themes & aesthetics converter: Mint-Y/Mint-X and SigmaOS Catppuccin/TokyoNight/Gruvbox.
 // 5. Keyboard shortcut translator: dconf/gsettings and hyprland.conf binds to SigmaOS matrix.
 // 6. Browser profile migrator: Firefox, Chrome, Chromium, Brave cookies/bookmarks/extensions.
 // 7. Atomic rollback & dry-run validation: Zero risk migration with snapshot pinning.
@@ -41,7 +41,7 @@ use std::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MigrationSourceDistro {
     LinuxMint,
-    Omarchy,
+    SigmaOS,
     UbuntuDebian,
     ArchHyprland,
     GenericLinux,
@@ -127,8 +127,8 @@ impl FirstRunMigrationCoordinator {
         let lower = os_release_content.to_lowercase();
         if lower.contains("linux mint") || lower.contains("id=linuxmint") {
             MigrationSourceDistro::LinuxMint
-        } else if lower.contains("omarchy") || (lower.contains("arch") && has_hyprland) {
-            MigrationSourceDistro::Omarchy
+        } else if lower.contains("sigmaos") || (lower.contains("arch") && has_hyprland) {
+            MigrationSourceDistro::SigmaOS
         } else if lower.contains("ubuntu") || lower.contains("debian") {
             MigrationSourceDistro::UbuntuDebian
         } else if lower.contains("arch") {
@@ -177,7 +177,7 @@ impl FirstRunMigrationCoordinator {
             },
         );
 
-        // Omarchy mappings
+        // SigmaOS mappings
         self.app_mappings.insert(
             "walker".to_string(),
             AppMappingEntry {
@@ -256,7 +256,7 @@ impl FirstRunMigrationCoordinator {
                     migrated: false,
                 });
             }
-            MigrationSourceDistro::Omarchy | MigrationSourceDistro::ArchHyprland => {
+            MigrationSourceDistro::SigmaOS | MigrationSourceDistro::ArchHyprland => {
                 self.items.push(MigrationItem {
                     category: MigrationCategory::Dotfiles,
                     source_path: "/home/user/.config/hypr/hyprland.conf".to_string(),
@@ -433,7 +433,7 @@ mod tests {
         let arch_hypr_os_release = "NAME=\"Arch Linux\"\nID=arch\n";
         assert_eq!(
             FirstRunMigrationCoordinator::autodetect_source(arch_hypr_os_release, true),
-            MigrationSourceDistro::Omarchy
+            MigrationSourceDistro::SigmaOS
         );
 
         let ubuntu_os_release = "NAME=\"Ubuntu\"\nID=ubuntu\n";
@@ -458,8 +458,8 @@ mod tests {
     }
 
     #[test]
-    fn test_omarchy_migration_flow() {
-        let coord = FirstRunMigrationCoordinator::new(MigrationSourceDistro::Omarchy);
+    fn test_sigmaos_migration_flow() {
+        let coord = FirstRunMigrationCoordinator::new(MigrationSourceDistro::SigmaOS);
         assert!(coord.item_count() >= 4);
 
         let app = coord.translate_app("walker").unwrap();

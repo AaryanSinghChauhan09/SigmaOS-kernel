@@ -1,5 +1,5 @@
 // Desktop Network Manager
-// Linux Mint & Omarchy inspiration for comprehensive network management
+// Linux Mint & SigmaOS inspiration for comprehensive network management
 
 use std::collections::HashMap;
 

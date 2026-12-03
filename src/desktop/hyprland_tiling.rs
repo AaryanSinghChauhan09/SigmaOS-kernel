@@ -2,7 +2,7 @@
 #![allow(clippy::manual_memcpy)]
 #![allow(dead_code)]
 
-// SigmaOS Hyprland Tiling Manager - Omarchy Hyprland-inspired Tiling Window Manager
+// SigmaOS Hyprland Tiling Manager - SigmaOS Hyprland-inspired Tiling Window Manager
 // Dynamic tiling Wayland compositor with dwindle and scrolling layouts
 
 use std::collections::HashMap;

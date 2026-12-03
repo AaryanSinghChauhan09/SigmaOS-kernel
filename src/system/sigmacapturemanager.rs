@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SigmaOS - Capture Manager
-// Capture management inspired by Omarchy capture-* commands and Linux capture tools
+// Capture management inspired by SigmaOS capture-* commands and Linux capture tools
 
 #![no_std]
 extern crate alloc;
