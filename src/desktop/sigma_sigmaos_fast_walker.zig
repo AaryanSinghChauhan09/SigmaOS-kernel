@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// SigmaOS Omarchy Fast Walker Engine (`src/desktop/sigma_omarchy_fast_walker.zig`)
+// SigmaOS Fast Walker Engine (`src/desktop/sigma_sigmaos_fast_walker.zig`)
 //
-// Ultra-fast fuzzy search and application ranking engine inspired by Walker in Omarchy Linux.
+// Ultra-fast fuzzy search and application ranking engine.
 // Uses standard Zig library functions (std.mem, std.ascii, std.ArrayList) to deliver
 // sub-microsecond query responses with zero lock contention.
 

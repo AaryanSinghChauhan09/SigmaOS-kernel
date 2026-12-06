@@ -1,6 +1,6 @@
 // src/ai/crash_analyzer.zig
 // Low-level crash dump analyzer (Zig for performance-critical parsing)
-// Replaces Python gdb/lldb dependencies in Omarchy
+// Replaces Python gdb/lldb dependencies
 
 const std = @import("std");
 

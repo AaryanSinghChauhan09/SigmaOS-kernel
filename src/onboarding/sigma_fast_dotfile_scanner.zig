@@ -34,7 +34,7 @@ pub const DiscoveredConfig = struct {
     }
 };
 
-/// Match a file relative path against known Linux Mint and Omarchy configuration patterns
+/// Match a file relative path against known Linux desktop configuration patterns
 pub fn classifyConfigPath(rel_path: []const u8) ConfigCategory {
     if (std.mem.eql(u8, rel_path, ".bashrc")) return .ShellBash;
     if (std.mem.eql(u8, rel_path, ".zshrc")) return .ShellZsh;
