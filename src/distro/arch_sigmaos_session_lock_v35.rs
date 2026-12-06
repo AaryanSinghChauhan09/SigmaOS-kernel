@@ -49,7 +49,10 @@ impl IdleListener {
 
     /// Render Hypridle listener directive
     pub fn to_hypridle_directive(&self) -> String {
-        let mut out = format!("listener {{\n    timeout = {}\n    on-timeout = {}\n", self.timeout_seconds, self.on_timeout);
+        let mut out = format!(
+            "listener {{\n    timeout = {}\n    on-timeout = {}\n",
+            self.timeout_seconds, self.on_timeout
+        );
         if let Some(res) = &self.on_resume {
             out.push_str(&format!("    on-resume = {}\n", res));
         }
@@ -70,13 +73,33 @@ impl SessionIdleConfig {
     pub fn sigmaos_defaults() -> Self {
         let mut listeners = Vec::new();
         // 2.5 mins: dim backlight
-        listeners.push(IdleListener::new(150, "brightnessctl -s set 10", Some("brightnessctl -r"), IdleStage::DimScreen));
+        listeners.push(IdleListener::new(
+            150,
+            "brightnessctl -s set 10",
+            Some("brightnessctl -r"),
+            IdleStage::DimScreen,
+        ));
         // 5 mins: lock session
-        listeners.push(IdleListener::new(300, "hyprlock", None, IdleStage::LockSession));
+        listeners.push(IdleListener::new(
+            300,
+            "hyprlock",
+            None,
+            IdleStage::LockSession,
+        ));
         // 5.5 mins: DPMS off
-        listeners.push(IdleListener::new(330, "hyprctl dispatch dpms off", Some("hyprctl dispatch dpms on"), IdleStage::TurnOffDisplays));
+        listeners.push(IdleListener::new(
+            330,
+            "hyprctl dispatch dpms off",
+            Some("hyprctl dispatch dpms on"),
+            IdleStage::TurnOffDisplays,
+        ));
         // 10 mins: suspend
-        listeners.push(IdleListener::new(600, "systemctl suspend", None, IdleStage::SuspendSystem));
+        listeners.push(IdleListener::new(
+            600,
+            "systemctl suspend",
+            None,
+            IdleStage::SuspendSystem,
+        ));
 
         Self {
             lock_cmd: "pidof hyprlock || hyprlock".to_string(),
@@ -87,7 +110,10 @@ impl SessionIdleConfig {
 
     pub fn to_conf(&self) -> String {
         let mut out = String::from("# SigmaOS SigmaOS Hypridle Configuration\n");
-        out.push_str(&format!("general {{\n    lock_cmd = {}\n    before_sleep_cmd = {}\n}}\n\n", self.lock_cmd, self.before_sleep_cmd));
+        out.push_str(&format!(
+            "general {{\n    lock_cmd = {}\n    before_sleep_cmd = {}\n}}\n\n",
+            self.lock_cmd, self.before_sleep_cmd
+        ));
         for l in &self.listeners {
             out.push_str(&l.to_hypridle_directive());
             out.push('\n');

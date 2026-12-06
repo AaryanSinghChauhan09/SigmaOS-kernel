@@ -6,8 +6,6 @@
 //! Manages Super-key modifier layers, mouse sensitivity curves, workspace switching,
 //! and directional window navigation (hjkl / arrow keys).
 
-
-
 /// Modifier key bitflags
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyModifier {
@@ -74,7 +72,12 @@ impl KeyBind {
             BindAction::MoveToWorkspace(num) => format!("movetoworkspace, {}", num),
             BindAction::FocusDirection(dir) => format!("movefocus, {}", dir),
         };
-        format!("bind = {}, {}, {}", self.modifier.as_str(), self.key, action_str)
+        format!(
+            "bind = {}, {}, {}",
+            self.modifier.as_str(),
+            self.key,
+            action_str
+        )
     }
 }
 
@@ -87,22 +90,77 @@ pub struct KeybindRegistry {
 impl KeybindRegistry {
     pub fn sigmaos_defaults() -> Self {
         let mut reg = Self { binds: Vec::new() };
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "Return", BindAction::Exec("kitty".to_string()), "Launch Terminal"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "D", BindAction::Exec("wofi --show drun".to_string()), "Application Menu"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "Q", BindAction::KillActive, "Close Window"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "F", BindAction::Fullscreen, "Toggle Fullscreen"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "Space", BindAction::ToggleFloating, "Toggle Floating"));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "Return",
+            BindAction::Exec("kitty".to_string()),
+            "Launch Terminal",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "D",
+            BindAction::Exec("wofi --show drun".to_string()),
+            "Application Menu",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "Q",
+            BindAction::KillActive,
+            "Close Window",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "F",
+            BindAction::Fullscreen,
+            "Toggle Fullscreen",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "Space",
+            BindAction::ToggleFloating,
+            "Toggle Floating",
+        ));
 
         // Directional navigation (vim keys)
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "h", BindAction::FocusDirection("l".to_string()), "Focus Left"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "l", BindAction::FocusDirection("r".to_string()), "Focus Right"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "k", BindAction::FocusDirection("u".to_string()), "Focus Up"));
-        reg.binds.push(KeyBind::new(KeyModifier::Super, "j", BindAction::FocusDirection("d".to_string()), "Focus Down"));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "h",
+            BindAction::FocusDirection("l".to_string()),
+            "Focus Left",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "l",
+            BindAction::FocusDirection("r".to_string()),
+            "Focus Right",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "k",
+            BindAction::FocusDirection("u".to_string()),
+            "Focus Up",
+        ));
+        reg.binds.push(KeyBind::new(
+            KeyModifier::Super,
+            "j",
+            BindAction::FocusDirection("d".to_string()),
+            "Focus Down",
+        ));
 
         // Workspaces 1-5
         for i in 1..=5 {
-            reg.binds.push(KeyBind::new(KeyModifier::Super, &i.to_string(), BindAction::Workspace(i), &format!("Switch to Workspace {}", i)));
-            reg.binds.push(KeyBind::new(KeyModifier::SuperShift, &i.to_string(), BindAction::MoveToWorkspace(i), &format!("Move to Workspace {}", i)));
+            reg.binds.push(KeyBind::new(
+                KeyModifier::Super,
+                &i.to_string(),
+                BindAction::Workspace(i),
+                &format!("Switch to Workspace {}", i),
+            ));
+            reg.binds.push(KeyBind::new(
+                KeyModifier::SuperShift,
+                &i.to_string(),
+                BindAction::MoveToWorkspace(i),
+                &format!("Move to Workspace {}", i),
+            ));
         }
         reg
     }
@@ -123,7 +181,12 @@ mod tests {
 
     #[test]
     fn test_hyprland_bind_rendering_aaa() {
-        let bind = KeyBind::new(KeyModifier::Super, "Return", BindAction::Exec("kitty".to_string()), "Terminal");
+        let bind = KeyBind::new(
+            KeyModifier::Super,
+            "Return",
+            BindAction::Exec("kitty".to_string()),
+            "Terminal",
+        );
         assert_eq!(bind.to_hyprland_bind(), "bind = SUPER, Return, exec, kitty");
 
         let kill = KeyBind::new(KeyModifier::Super, "Q", BindAction::KillActive, "Close");
@@ -132,14 +195,27 @@ mod tests {
 
     #[test]
     fn test_directional_focus_binds_aaa() {
-        let bind = KeyBind::new(KeyModifier::Super, "h", BindAction::FocusDirection("l".to_string()), "Left");
+        let bind = KeyBind::new(
+            KeyModifier::Super,
+            "h",
+            BindAction::FocusDirection("l".to_string()),
+            "Left",
+        );
         assert_eq!(bind.to_hyprland_bind(), "bind = SUPER, h, movefocus, l");
     }
 
     #[test]
     fn test_workspace_switch_binds_aaa() {
-        let bind = KeyBind::new(KeyModifier::SuperShift, "3", BindAction::MoveToWorkspace(3), "Move WS3");
-        assert_eq!(bind.to_hyprland_bind(), "bind = SUPER_SHIFT, 3, movetoworkspace, 3");
+        let bind = KeyBind::new(
+            KeyModifier::SuperShift,
+            "3",
+            BindAction::MoveToWorkspace(3),
+            "Move WS3",
+        );
+        assert_eq!(
+            bind.to_hyprland_bind(),
+            "bind = SUPER_SHIFT, 3, movetoworkspace, 3"
+        );
     }
 
     #[test]

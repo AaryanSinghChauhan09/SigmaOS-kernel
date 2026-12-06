@@ -90,7 +90,13 @@ impl NotificationDaemon {
     }
 
     /// Post a notification; suppresses non-critical items if DND is active
-    pub fn notify(&mut self, app_name: &str, summary: &str, body: &str, urgency: Urgency) -> Option<u32> {
+    pub fn notify(
+        &mut self,
+        app_name: &str,
+        summary: &str,
+        body: &str,
+        urgency: Urgency,
+    ) -> Option<u32> {
         if self.dnd_enabled && urgency < Urgency::Critical {
             return None; // Suppressed by Do-Not-Disturb
         }
@@ -125,7 +131,12 @@ mod tests {
     #[test]
     fn test_notification_delivery_normal_mode_aaa() {
         let mut daemon = NotificationDaemon::new();
-        let id1 = daemon.notify("Pacman", "Updates Ready", "3 new packages available", Urgency::Normal);
+        let id1 = daemon.notify(
+            "Pacman",
+            "Updates Ready",
+            "3 new packages available",
+            Urgency::Normal,
+        );
         assert_eq!(id1, Some(1));
         assert_eq!(daemon.pending_count(), 1);
 

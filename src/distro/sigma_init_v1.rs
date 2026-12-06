@@ -28,11 +28,11 @@ pub enum ServiceState {
 impl fmt::Display for ServiceState {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Dead       => write!(f, "dead"),
-            Self::Starting   => write!(f, "starting"),
-            Self::Running    => write!(f, "running"),
-            Self::Stopping   => write!(f, "stopping"),
-            Self::Failed     => write!(f, "failed"),
+            Self::Dead => write!(f, "dead"),
+            Self::Starting => write!(f, "starting"),
+            Self::Running => write!(f, "running"),
+            Self::Stopping => write!(f, "stopping"),
+            Self::Failed => write!(f, "failed"),
             Self::Restarting => write!(f, "restarting"),
         }
     }
@@ -52,10 +52,10 @@ pub enum BootTarget {
 impl BootTarget {
     pub fn description(&self) -> &'static str {
         match self {
-            Self::SysInit   => "System Initialization (mount, udev, networking)",
+            Self::SysInit => "System Initialization (mount, udev, networking)",
             Self::MultiUser => "Multi-User Target (network services, SSH, cron)",
             Self::Graphical => "Graphical Target (Wayland/Hyprland, display manager)",
-            Self::Rescue    => "Rescue Shell (minimal environment)",
+            Self::Rescue => "Rescue Shell (minimal environment)",
             Self::Emergency => "Emergency Shell (read-only root)",
         }
     }
@@ -64,10 +64,10 @@ impl BootTarget {
 impl fmt::Display for BootTarget {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::SysInit   => write!(f, "sysinit.target"),
+            Self::SysInit => write!(f, "sysinit.target"),
             Self::MultiUser => write!(f, "multi-user.target"),
             Self::Graphical => write!(f, "graphical.target"),
-            Self::Rescue    => write!(f, "rescue.target"),
+            Self::Rescue => write!(f, "rescue.target"),
             Self::Emergency => write!(f, "emergency.target"),
         }
     }
@@ -183,9 +183,9 @@ impl ServiceUnit {
             s.push_str(&format!("ExecStop={}\n", stop));
         }
         let restart_str = match self.restart {
-            RestartPolicy::Never     => "no",
+            RestartPolicy::Never => "no",
             RestartPolicy::OnFailure => "on-failure",
-            RestartPolicy::Always    => "always",
+            RestartPolicy::Always => "always",
         };
         s.push_str(&format!("Restart={}\n", restart_str));
         s.push_str(&format!("RestartSec={}ms\n", self.restart_delay_ms));
@@ -209,11 +209,11 @@ pub enum InitError {
 impl fmt::Display for InitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::AlreadyRunning(s)    => write!(f, "unit already running: {}", s),
-            Self::NotRunning(s)        => write!(f, "unit not running: {}", s),
-            Self::CyclicDependency(s)  => write!(f, "cyclic dependency detected involving: {}", s),
-            Self::UnknownUnit(s)       => write!(f, "unknown unit: {}", s),
-            Self::DependencyFailed(s)  => write!(f, "dependency failed: {}", s),
+            Self::AlreadyRunning(s) => write!(f, "unit already running: {}", s),
+            Self::NotRunning(s) => write!(f, "unit not running: {}", s),
+            Self::CyclicDependency(s) => write!(f, "cyclic dependency detected involving: {}", s),
+            Self::UnknownUnit(s) => write!(f, "unknown unit: {}", s),
+            Self::DependencyFailed(s) => write!(f, "dependency failed: {}", s),
         }
     }
 }
@@ -224,7 +224,9 @@ pub struct InitManager {
 
 impl InitManager {
     pub fn new() -> Self {
-        Self { units: HashMap::new() }
+        Self {
+            units: HashMap::new(),
+        }
     }
 
     pub fn register(&mut self, unit: ServiceUnit) {
@@ -253,7 +255,8 @@ impl InitManager {
             }
         }
 
-        let mut queue: VecDeque<String> = in_degree.iter()
+        let mut queue: VecDeque<String> = in_degree
+            .iter()
             .filter(|(_, &deg)| deg == 0)
             .map(|(name, _)| name.clone())
             .collect();
@@ -273,7 +276,9 @@ impl InitManager {
         }
 
         if order.len() < in_degree.len() {
-            return Err(InitError::CyclicDependency("dependency graph has cycle".to_string()));
+            return Err(InitError::CyclicDependency(
+                "dependency graph has cycle".to_string(),
+            ));
         }
         Ok(order)
     }
@@ -297,21 +302,41 @@ impl InitManager {
 
 pub fn sigma_default_units() -> Vec<ServiceUnit> {
     vec![
-        ServiceUnit::new("sigma-udev", "SigmaOS udev Device Manager", "/usr/lib/systemd/systemd-udevd")
-            .with_target(BootTarget::SysInit),
-        ServiceUnit::new("sigma-network", "SigmaOS Network Manager (IWD/NetworkManager)", "/usr/bin/NetworkManager")
-            .with_target(BootTarget::MultiUser)
-            .with_after(&["sigma-udev"]),
-        ServiceUnit::new("sigma-pipewire", "SigmaOS PipeWire Audio Server", "/usr/bin/pipewire")
-            .with_target(BootTarget::Graphical)
-            .with_after(&["sigma-network"]),
-        ServiceUnit::new("sigma-hyprland", "SigmaOS Hyprland Wayland Compositor", "/usr/bin/Hyprland")
-            .with_target(BootTarget::Graphical)
-            .with_after(&["sigma-pipewire", "sigma-network"])
-            .with_requires(&["sigma-network"]),
-        ServiceUnit::new("sigma-waybar", "SigmaOS Waybar Status Panel", "/usr/bin/waybar")
-            .with_target(BootTarget::Graphical)
-            .with_after(&["sigma-hyprland"]),
+        ServiceUnit::new(
+            "sigma-udev",
+            "SigmaOS udev Device Manager",
+            "/usr/lib/systemd/systemd-udevd",
+        )
+        .with_target(BootTarget::SysInit),
+        ServiceUnit::new(
+            "sigma-network",
+            "SigmaOS Network Manager (IWD/NetworkManager)",
+            "/usr/bin/NetworkManager",
+        )
+        .with_target(BootTarget::MultiUser)
+        .with_after(&["sigma-udev"]),
+        ServiceUnit::new(
+            "sigma-pipewire",
+            "SigmaOS PipeWire Audio Server",
+            "/usr/bin/pipewire",
+        )
+        .with_target(BootTarget::Graphical)
+        .with_after(&["sigma-network"]),
+        ServiceUnit::new(
+            "sigma-hyprland",
+            "SigmaOS Hyprland Wayland Compositor",
+            "/usr/bin/Hyprland",
+        )
+        .with_target(BootTarget::Graphical)
+        .with_after(&["sigma-pipewire", "sigma-network"])
+        .with_requires(&["sigma-network"]),
+        ServiceUnit::new(
+            "sigma-waybar",
+            "SigmaOS Waybar Status Panel",
+            "/usr/bin/waybar",
+        )
+        .with_target(BootTarget::Graphical)
+        .with_after(&["sigma-hyprland"]),
     ]
 }
 
@@ -374,7 +399,9 @@ mod tests {
         let mut unit = ServiceUnit::new("flaky", "Flaky Service", "/bin/flaky");
         unit.restart_delay_ms = 100;
         // Act: simulate 3 failures
-        unit.fail(); unit.fail(); unit.fail();
+        unit.fail();
+        unit.fail();
+        unit.fail();
         // Assert: delay should be 100 * 2^3 = 800ms
         assert_eq!(unit.restart_delay_ms(), 800);
         assert_eq!(unit.restart_count, 3);
@@ -388,7 +415,7 @@ mod tests {
         let order = mgr.boot_order(BootTarget::Graphical).unwrap();
         // Assert: udev before network, network before hyprland
         let udev_pos = order.iter().position(|s| s == "sigma-udev").unwrap();
-        let net_pos  = order.iter().position(|s| s == "sigma-network").unwrap();
+        let net_pos = order.iter().position(|s| s == "sigma-network").unwrap();
         let hype_pos = order.iter().position(|s| s == "sigma-hyprland").unwrap();
         assert!(udev_pos < net_pos, "udev must start before network");
         assert!(net_pos < hype_pos, "network must start before hyprland");

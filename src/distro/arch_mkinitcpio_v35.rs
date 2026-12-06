@@ -89,7 +89,9 @@ impl MkinitcpioPreset {
             ],
             compression: CompressionType::Zstd,
             uki_output: Some(format!("/boot/EFI/Linux/sigmaos-{}.efi", kver)),
-            cmdline: "root=LABEL=SIGMAOS rw quiet splash splash=auto loglevel=3 rd.udev.log_level=3".to_string(),
+            cmdline:
+                "root=LABEL=SIGMAOS rw quiet splash splash=auto loglevel=3 rd.udev.log_level=3"
+                    .to_string(),
         }
     }
 
@@ -105,7 +107,10 @@ impl MkinitcpioPreset {
 
     /// Generate command to build the initramfs
     pub fn build_command(&self) -> String {
-        format!("mkinitcpio -k {} -g /boot/initramfs-linux.img", self.kernel_version)
+        format!(
+            "mkinitcpio -k {} -g /boot/initramfs-linux.img",
+            self.kernel_version
+        )
     }
 
     /// Generate UKI build command (systemd-ukify / objcopy)
@@ -142,7 +147,9 @@ mod tests {
     fn test_mkinitcpio_conf_render_aaa() {
         let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         let conf = preset.to_conf();
-        assert!(conf.contains("HOOKS=(base udev autodetect modconf kms keyboard keymap btrfs filesystems fsck)"));
+        assert!(conf.contains(
+            "HOOKS=(base udev autodetect modconf kms keyboard keymap btrfs filesystems fsck)"
+        ));
         assert!(conf.contains("COMPRESSION=\"zstd\""));
         assert!(conf.contains("COMPRESSION_OPTIONS=\"-T0 -19\""));
     }
@@ -151,7 +158,10 @@ mod tests {
     fn test_build_command_generation_aaa() {
         let preset = MkinitcpioPreset::new_sigmaos_v35("6.12.0-sigma");
         let cmd = preset.build_command();
-        assert_eq!(cmd, "mkinitcpio -k 6.12.0-sigma -g /boot/initramfs-linux.img");
+        assert_eq!(
+            cmd,
+            "mkinitcpio -k 6.12.0-sigma -g /boot/initramfs-linux.img"
+        );
     }
 
     #[test]

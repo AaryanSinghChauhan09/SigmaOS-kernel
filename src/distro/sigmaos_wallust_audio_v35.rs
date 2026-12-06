@@ -153,7 +153,11 @@ mod tests {
 
     #[test]
     fn test_audio_sink_node_controls_aaa() {
-        let mut sink = AudioSinkNode::new(42, "alsa_output.pci-0000_00_1f.3.analog-stereo", "Built-in Audio");
+        let mut sink = AudioSinkNode::new(
+            42,
+            "alsa_output.pci-0000_00_1f.3.analog-stereo",
+            "Built-in Audio",
+        );
         assert_eq!(sink.volume, 0.80);
         assert!(!sink.muted);
 

@@ -619,10 +619,10 @@ impl Default for SigmaOSAudioPipewireConfig {
 #[path = "sigmaos_inspiration.rs"]
 pub mod sigmaos_inspiration;
 pub use sigmaos_inspiration::{
-    AiAgentProvider, HerdrAgentTask, SigmaOSHerdrAiAgentManager, SigmaOSLuaConfigEngine,
-    SigmaOSPluginMarketplace, SigmaOSQuickshellEngine, SigmaOSReleaseChannel,
-    SigmaOSReleaseChannelSnapshotEngine, SigmaOSSystemThemeStudio, SigmaOSThemePalette,
-    QuickshellWidget, ShellComponentKind,
+    AiAgentProvider, HerdrAgentTask, QuickshellWidget, ShellComponentKind,
+    SigmaOSHerdrAiAgentManager, SigmaOSLuaConfigEngine, SigmaOSPluginMarketplace,
+    SigmaOSQuickshellEngine, SigmaOSReleaseChannel, SigmaOSReleaseChannelSnapshotEngine,
+    SigmaOSSystemThemeStudio, SigmaOSThemePalette,
 };
 
 #[path = "."]

@@ -5,7 +5,6 @@
 //! Manages GTK3/GTK4 settings.ini generation, Qt stylesheet/platform theme overrides,
 //! fontconfig XML rule definitions, and cursor theme configuration.
 
-
 /// Cursor theme configuration
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CursorConfig {

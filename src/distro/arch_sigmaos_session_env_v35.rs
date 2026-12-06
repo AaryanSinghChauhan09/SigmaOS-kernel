@@ -44,24 +44,66 @@ pub struct WaylandEnvProfile {
 
 impl WaylandEnvProfile {
     pub fn sigmaos_v35_defaults() -> Self {
-        let mut prof = Self { variables: BTreeMap::new() };
+        let mut prof = Self {
+            variables: BTreeMap::new(),
+        };
 
         // Toolkit Wayland forcing
-        prof.insert("GDK_BACKEND", "wayland,x11,*", "Force GTK to use Wayland backend");
-        prof.insert("QT_QPA_PLATFORM", "wayland;xcb", "Force Qt to use Wayland platform");
-        prof.insert("QT_QPA_PLATFORMTHEME", "qt5ct", "Ensure Qt applications adhere to system styling");
-        prof.insert("QT_AUTO_SCREEN_SCALE_FACTOR", "1", "Enable automatic Qt HiDPI scaling");
-        prof.insert("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1", "Disable client-side window decoration in Qt");
-        prof.insert("SDL_VIDEODRIVER", "wayland", "Force SDL games and applications onto Wayland");
-        prof.insert("CLUTTER_BACKEND", "wayland", "Force Clutter toolkit onto Wayland");
+        prof.insert(
+            "GDK_BACKEND",
+            "wayland,x11,*",
+            "Force GTK to use Wayland backend",
+        );
+        prof.insert(
+            "QT_QPA_PLATFORM",
+            "wayland;xcb",
+            "Force Qt to use Wayland platform",
+        );
+        prof.insert(
+            "QT_QPA_PLATFORMTHEME",
+            "qt5ct",
+            "Ensure Qt applications adhere to system styling",
+        );
+        prof.insert(
+            "QT_AUTO_SCREEN_SCALE_FACTOR",
+            "1",
+            "Enable automatic Qt HiDPI scaling",
+        );
+        prof.insert(
+            "QT_WAYLAND_DISABLE_WINDOWDECORATION",
+            "1",
+            "Disable client-side window decoration in Qt",
+        );
+        prof.insert(
+            "SDL_VIDEODRIVER",
+            "wayland",
+            "Force SDL games and applications onto Wayland",
+        );
+        prof.insert(
+            "CLUTTER_BACKEND",
+            "wayland",
+            "Force Clutter toolkit onto Wayland",
+        );
 
         // XDG Desktop Specs
-        prof.insert("XDG_CURRENT_DESKTOP", "Hyprland", "Identify desktop session for portal routing");
-        prof.insert("XDG_SESSION_TYPE", "wayland", "Identify session as native Wayland");
+        prof.insert(
+            "XDG_CURRENT_DESKTOP",
+            "Hyprland",
+            "Identify desktop session for portal routing",
+        );
+        prof.insert(
+            "XDG_SESSION_TYPE",
+            "wayland",
+            "Identify session as native Wayland",
+        );
         prof.insert("XDG_SESSION_DESKTOP", "Hyprland", "Session desktop manager");
 
         // Hardware Acceleration
-        prof.insert("NVD_BACKEND", "direct", "Direct hardware acceleration for NVIDIA VA-API");
+        prof.insert(
+            "NVD_BACKEND",
+            "direct",
+            "Direct hardware acceleration for NVIDIA VA-API",
+        );
         prof.insert("LIBVA_DRIVER_NAME", "nvidia", "Default VA-API driver name");
 
         // Default Userspace Tools
@@ -74,7 +116,8 @@ impl WaylandEnvProfile {
     }
 
     pub fn insert(&mut self, key: &str, val: &str, desc: &str) {
-        self.variables.insert(key.to_string(), EnvironmentVariable::new(key, val, desc));
+        self.variables
+            .insert(key.to_string(), EnvironmentVariable::new(key, val, desc));
     }
 
     pub fn get(&self, key: &str) -> Option<&str> {

@@ -36,7 +36,12 @@ fn find_wiki_file(name: &str) -> std::path::PathBuf {
     }
     // Attempt shallow clone for isolated CI environments
     let _ = std::process::Command::new("git")
-        .args(&["clone", "--depth=1", "https://github.com/AaryanSinghChauhan09/SigmaOS.wiki.git", "/tmp/SigmaOS.wiki"])
+        .args(&[
+            "clone",
+            "--depth=1",
+            "https://github.com/AaryanSinghChauhan09/SigmaOS.wiki.git",
+            "/tmp/SigmaOS.wiki",
+        ])
         .status();
     std::path::PathBuf::from(format!("/tmp/SigmaOS.wiki/{}", name))
 }

@@ -39,15 +39,27 @@ pub struct MimeRegistry {
 
 impl MimeRegistry {
     pub fn sigmaos_defaults() -> Self {
-        let mut reg = Self { associations: HashMap::new() };
+        let mut reg = Self {
+            associations: HashMap::new(),
+        };
 
         // Web & URLs
-        reg.register(MimeAssociation::new("text/html", "firefox.desktop").with_fallback("chromium.desktop"));
-        reg.register(MimeAssociation::new("x-scheme-handler/http", "firefox.desktop"));
-        reg.register(MimeAssociation::new("x-scheme-handler/https", "firefox.desktop"));
+        reg.register(
+            MimeAssociation::new("text/html", "firefox.desktop").with_fallback("chromium.desktop"),
+        );
+        reg.register(MimeAssociation::new(
+            "x-scheme-handler/http",
+            "firefox.desktop",
+        ));
+        reg.register(MimeAssociation::new(
+            "x-scheme-handler/https",
+            "firefox.desktop",
+        ));
 
         // Text & Code
-        reg.register(MimeAssociation::new("text/plain", "nvim.desktop").with_fallback("kitty.desktop"));
+        reg.register(
+            MimeAssociation::new("text/plain", "nvim.desktop").with_fallback("kitty.desktop"),
+        );
         reg.register(MimeAssociation::new("text/x-rust", "nvim.desktop"));
         reg.register(MimeAssociation::new("application/json", "nvim.desktop"));
 

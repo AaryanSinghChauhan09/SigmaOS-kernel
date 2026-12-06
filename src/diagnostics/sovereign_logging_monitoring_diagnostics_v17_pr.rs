@@ -614,7 +614,8 @@ impl SosreportSanitizerEngineV17 {
             let mut redacted_in_line = false;
 
             // Password key-value redaction
-            if let Some(pos) = l.find("password=") { // test mock filter
+            if let Some(pos) = l.find("password=") {
+                // test mock filter
                 // test mock
                 let start = pos + "password=".len(); // test mock
                 let end = l[start..]
@@ -638,7 +639,8 @@ impl SosreportSanitizerEngineV17 {
             }
 
             // API key redaction
-            if let Some(pos) = l.find("api_key=") { // test mock filter
+            if let Some(pos) = l.find("api_key=") {
+                // test mock filter
                 // test mock
                 let start = pos + "api_key=".len(); // test mock
                 let end = l[start..]

@@ -61,8 +61,8 @@ pub use sovereign_wiki_ideas_pr_deployment_engine::*;
 pub mod sovereign_wiki_mint_sigmaos_innovations;
 pub use sigmaos::{
     FactoryResetGuardian, GpuDriverConfig, HardwareQuirkAdapter, KeybindingDefinition,
-    SigmaOSAudioPipewireConfig, SigmaOSModernDesktopEngine, SigmaOSNeovimPresetEngine,
-    SigmaOSNerdFont, SigmaOSTerminalFontConfig, SigmaOSTheme, PasswordlessSudoExpiryGuard,
+    PasswordlessSudoExpiryGuard, SigmaOSAudioPipewireConfig, SigmaOSModernDesktopEngine,
+    SigmaOSNeovimPresetEngine, SigmaOSNerdFont, SigmaOSTerminalFontConfig, SigmaOSTheme,
     SovereignAgentKind, WebAppSpec,
 };
 pub mod antix_zorin_innovations;
@@ -393,8 +393,8 @@ pub use sovereign_2028_distro_supremacy_engine::{
 // ─── SigmaOS Master Synthesis Suite ──────────────────────────────────────────
 pub mod sigmaos_master_synthesis;
 pub use sigmaos_master_synthesis::{
-    SigmaOSAppSandbox, SigmaOSHerdrAiScheduler, SigmaOSQuickShellBridge, SigmaOSThemeLiveEngine,
-    ShellElementType, ThemePalette,
+    ShellElementType, SigmaOSAppSandbox, SigmaOSHerdrAiScheduler, SigmaOSQuickShellBridge,
+    SigmaOSThemeLiveEngine, ThemePalette,
 };
 
 pub mod sovereign_2026_distro_leap_engine;
@@ -643,6 +643,8 @@ pub mod linux_bsd_ultimate_synthesis;
 pub mod linux_distro_innovations;
 pub mod master_distro_kernel_synthesis;
 pub mod mint_sigmaos_inspirations;
+pub mod open_source_os_arch_unimplemented_parity_engine;
+pub mod open_source_os_missing_components_v46_pr;
 pub mod sigmaos_dotfiles;
 pub mod sigmaos_gap_closure_advancements_v25;
 pub mod sigmaos_inspiration;
@@ -653,8 +655,6 @@ pub mod sigmaos_missing_components_parity_pr;
 pub mod sigmaos_omakase_ultimate_parity;
 pub mod sigmaos_server;
 pub mod sigmaos_update_pipeline_synthesis;
-pub mod open_source_os_arch_unimplemented_parity_engine;
-pub mod open_source_os_missing_components_v46_pr;
 pub use open_source_os_missing_components_v46_pr::*;
 pub mod open_source_os_debian_unimplemented_ideas_pr;
 pub use open_source_os_debian_unimplemented_ideas_pr::*;
@@ -721,15 +721,15 @@ pub mod sovereign_mint_sigmaos_v32_apex_arsenal;
 pub mod sovereign_mint_sigmaos_v33_apex_vanguard;
 pub mod sovereign_mint_sigmaos_v34_apex_pantheon;
 pub mod sovereign_netbsd_parity_engine;
-pub mod sovereign_sigmaos_github_repo_parity;
-pub mod sovereign_sigmaos_repository_innovations;
-pub mod sovereign_sigmaos_theme_unlock_synthesis;
 pub mod sovereign_open_source_inspirations_engine;
 pub mod sovereign_open_source_os_fedora_github_pr_suite;
 pub mod sovereign_open_source_os_gap_closure_v27;
 pub mod sovereign_open_source_os_gap_closure_v31_pr;
 pub mod sovereign_open_source_os_gap_closure_v36_pr;
 pub mod sovereign_open_source_os_pinnacle_pr_v35;
+pub mod sovereign_sigmaos_github_repo_parity;
+pub mod sovereign_sigmaos_repository_innovations;
+pub mod sovereign_sigmaos_theme_unlock_synthesis;
 pub mod whonix_privacy_synthesis;
 pub mod wiki_unimplemented_ideas;
 
@@ -1179,8 +1179,8 @@ pub use sigmaos_v35_hyprland_v2::*;
 
 pub mod sigma_init_v1;
 pub use sigma_init_v1::{
-    InitManager, InitError, BootTarget, RestartPolicy,
-    ServiceUnit as SigmaInitServiceUnit, sigma_default_units,
+    sigma_default_units, BootTarget, InitError, InitManager, RestartPolicy,
+    ServiceUnit as SigmaInitServiceUnit,
 };
 
 pub mod arch_sigmaos_live_installer;

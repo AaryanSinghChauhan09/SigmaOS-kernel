@@ -95,7 +95,10 @@ mod tests {
         assert_eq!(tele.active_profile, PowerProfile::Performance);
         assert_eq!(tele.target_vfr_fps, 144);
         assert_eq!(tele.backlight_pct, 100);
-        assert_eq!(tele.powerprofilesctl_command(), "powerprofilesctl set performance");
+        assert_eq!(
+            tele.powerprofilesctl_command(),
+            "powerprofilesctl set performance"
+        );
         assert_eq!(tele.brightnessctl_command(), "brightnessctl set 100%");
     }
 
@@ -105,7 +108,10 @@ mod tests {
         assert_eq!(tele.active_profile, PowerProfile::PowerSaver);
         assert_eq!(tele.target_vfr_fps, 30);
         assert_eq!(tele.backlight_pct, 35);
-        assert_eq!(tele.powerprofilesctl_command(), "powerprofilesctl set power-saver");
+        assert_eq!(
+            tele.powerprofilesctl_command(),
+            "powerprofilesctl set power-saver"
+        );
         assert_eq!(tele.brightnessctl_command(), "brightnessctl set 35%");
     }
 

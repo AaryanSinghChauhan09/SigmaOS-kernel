@@ -6,8 +6,6 @@
 //! Automatically assigns monitor scaling (HiDPI vs standard), positions displays
 //! horizontally or vertically, and manages dynamic workspace output binding.
 
-
-
 /// Monitor position relative to primary display
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MonitorPosition {
@@ -44,7 +42,14 @@ impl MonitorOutput {
         }
     }
 
-    pub fn new_secondary(name: &str, w: u32, h: u32, hz: u32, pos: MonitorPosition, rel: &str) -> Self {
+    pub fn new_secondary(
+        name: &str,
+        w: u32,
+        h: u32,
+        hz: u32,
+        pos: MonitorPosition,
+        rel: &str,
+    ) -> Self {
         let scale = if w >= 3840 || h >= 2160 { 2.0 } else { 1.0 };
         Self {
             name: name.to_string(),
@@ -74,7 +79,9 @@ pub struct DisplayArrangement {
 
 impl DisplayArrangement {
     pub fn new() -> Self {
-        Self { monitors: Vec::new() }
+        Self {
+            monitors: Vec::new(),
+        }
     }
 
     pub fn add_monitor(&mut self, mon: MonitorOutput) {
@@ -117,7 +124,14 @@ mod tests {
     fn test_multi_monitor_offset_calculation_aaa() {
         let mut arrangement = DisplayArrangement::new();
         arrangement.add_monitor(MonitorOutput::new_primary("DP-1", 1920, 1080, 144));
-        arrangement.add_monitor(MonitorOutput::new_secondary("HDMI-A-1", 1920, 1080, 60, MonitorPosition::RightOf, "DP-1"));
+        arrangement.add_monitor(MonitorOutput::new_secondary(
+            "HDMI-A-1",
+            1920,
+            1080,
+            60,
+            MonitorPosition::RightOf,
+            "DP-1",
+        ));
 
         let conf = arrangement.generate_hyprland_monitors();
         assert!(conf.contains("monitor = DP-1, 1920x1080@144, 0x0, 1.00"));

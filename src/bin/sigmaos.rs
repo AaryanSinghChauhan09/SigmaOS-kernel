@@ -28,7 +28,9 @@ const BANNER: &str = "\x1b[1;36m\
   \x1b[1mCreativity\x1b[0m   : 20-Module Craft Suite (3D, Ani, Art, CAD, CraftLibs, ...)\n";
 
 fn is_sigmaos_dir(p: &Path) -> bool {
-    p.join("src/bin/sigmaos.rs").exists() && (p.join("scripts/launch_sigmaos_desktop.sh").exists() || p.join("scripts/launch_sigmaos_persona.sh").exists())
+    p.join("src/bin/sigmaos.rs").exists()
+        && (p.join("scripts/launch_sigmaos_desktop.sh").exists()
+            || p.join("scripts/launch_sigmaos_persona.sh").exists())
 }
 
 fn find_base_dir() -> PathBuf {
@@ -106,11 +108,17 @@ fn launch_gui(persona: Option<&str>) {
         }
         let status = cmd.status();
         if let Err(e) = status {
-            eprintln!("Failed to launch GUI: {}. Reverting to interactive terminal...", e);
+            eprintln!(
+                "Failed to launch GUI: {}. Reverting to interactive terminal...",
+                e
+            );
             run_interactive_repl();
         }
     } else {
-        println!("\x1b[31mError: GUI script not found at {:?}\x1b[0m", script_path);
+        println!(
+            "\x1b[31mError: GUI script not found at {:?}\x1b[0m",
+            script_path
+        );
     }
 }
 
@@ -229,7 +237,9 @@ fn print_distro_parity() {
     println!(
         "\x1b[1;36m── Subsystem Architecture & Parity ─────────────────────────────────────\x1b[0m"
     );
-    println!("  • \x1b[1mPackaging\x1b[0m    : ALPM / pacman binary format, SigPkg transaction engine");
+    println!(
+        "  • \x1b[1mPackaging\x1b[0m    : ALPM / pacman binary format, SigPkg transaction engine"
+    );
     println!("  • \x1b[1mDesktop\x1b[0m      : Hyprland tiling compositor, Waybar status line, keyboard workflow");
     println!("  • \x1b[1mErgonomics\x1b[0m   : Native settings manager, update notifications, hardware autodetection");
     println!("  • \x1b[1mPerformance\x1b[0m  : BORE/EEVDF scheduler tuning, AutoBOLT/PGO profile, zram-zstd pool");
@@ -530,10 +540,7 @@ fn run_interactive_repl() {
             }
             "sigpkg" => {
                 let sigpkg = base.join("scripts/sigpkg");
-                let status = Command::new("bash")
-                    .arg(&sigpkg)
-                    .args(args)
-                    .status();
+                let status = Command::new("bash").arg(&sigpkg).args(args).status();
                 if let Err(e) = status {
                     eprintln!("Failed to execute sigpkg: {}", e);
                 }
@@ -551,10 +558,7 @@ fn run_interactive_repl() {
             }
             "yay" | "paru" => {
                 let sigpkg = base.join("scripts/sigpkg");
-                let status = Command::new("bash")
-                    .arg(&sigpkg)
-                    .args(args)
-                    .status();
+                let status = Command::new("bash").arg(&sigpkg).args(args).status();
                 if let Err(e) = status {
                     eprintln!("Failed to execute AUR helper: {}", e);
                 }
@@ -572,8 +576,15 @@ fn run_interactive_repl() {
                 }
             }
             "gui" => {
-                let persona = if !args.is_empty() { Some(args[0]) } else { Some("desktop") };
-                println!("\nLaunching SigmaOS Sovereign Desktop ({:?})...", persona.unwrap_or("desktop"));
+                let persona = if !args.is_empty() {
+                    Some(args[0])
+                } else {
+                    Some("desktop")
+                };
+                println!(
+                    "\nLaunching SigmaOS Sovereign Desktop ({:?})...",
+                    persona.unwrap_or("desktop")
+                );
                 launch_gui(persona);
                 println!();
             }
@@ -805,9 +816,7 @@ fn main() {
                 println!(
                     "  --desktop, desktop Launch SigmaOS Sovereign Desktop Profile (Wayland / Hyprland)"
                 );
-                println!(
-                    "  --minimal, minimal Launch SigmaOS Minimalist Profile (CLI Core)"
-                );
+                println!("  --minimal, minimal Launch SigmaOS Minimalist Profile (CLI Core)");
                 println!(
                     "  --pacman, pacman   Execute native ALPM pacman command (e.g. pacman -Syu)"
                 );
@@ -826,7 +835,9 @@ fn main() {
             }
             _ => {
                 if is_gui_available() {
-                    println!("==> Graphical display detected. Launching SigmaOS Sovereign Desktop...");
+                    println!(
+                        "==> Graphical display detected. Launching SigmaOS Sovereign Desktop..."
+                    );
                     launch_gui(Some("desktop"));
                 } else {
                     run_interactive_repl();

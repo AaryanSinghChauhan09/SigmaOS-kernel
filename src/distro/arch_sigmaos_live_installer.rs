@@ -172,8 +172,14 @@ mod tests {
 
     #[test]
     fn test_desktop_persona_display_aaa() {
-        assert_eq!(DesktopPersona::SigmaOSHyprland.to_string(), "sigmaos-hyprland");
-        assert_eq!(DesktopPersona::ArchMinimalCli.to_string(), "arch-minimal-cli");
+        assert_eq!(
+            DesktopPersona::SigmaOSHyprland.to_string(),
+            "sigmaos-hyprland"
+        );
+        assert_eq!(
+            DesktopPersona::ArchMinimalCli.to_string(),
+            "arch-minimal-cli"
+        );
     }
 
     #[test]
@@ -181,15 +187,28 @@ mod tests {
         let layout = PartitionLayout::new_btrfs_default("/dev/nvme0n1");
         let cmds = layout.format_commands();
 
-        assert!(cmds.iter().any(|c| c.contains("mkfs.fat -F 32 /dev/nvme0n1p1")));
-        assert!(cmds.iter().any(|c| c.contains("mkfs.btrfs -f /dev/nvme0n1p2")));
-        assert!(cmds.iter().any(|c| c.contains("btrfs subvolume create /mnt/@home")));
-        assert!(cmds.iter().any(|c| c.contains("btrfs subvolume create /mnt/@snapshots")));
+        assert!(cmds
+            .iter()
+            .any(|c| c.contains("mkfs.fat -F 32 /dev/nvme0n1p1")));
+        assert!(cmds
+            .iter()
+            .any(|c| c.contains("mkfs.btrfs -f /dev/nvme0n1p2")));
+        assert!(cmds
+            .iter()
+            .any(|c| c.contains("btrfs subvolume create /mnt/@home")));
+        assert!(cmds
+            .iter()
+            .any(|c| c.contains("btrfs subvolume create /mnt/@snapshots")));
     }
 
     #[test]
     fn test_live_install_plan_sigmaos_persona_aaa() {
-        let plan = LiveInstallPlan::new("/dev/sda", "sigma-pc", "user", DesktopPersona::SigmaOSHyprland);
+        let plan = LiveInstallPlan::new(
+            "/dev/sda",
+            "sigma-pc",
+            "user",
+            DesktopPersona::SigmaOSHyprland,
+        );
 
         assert_eq!(plan.hostname, "sigma-pc");
         assert_eq!(plan.username, "user");
@@ -207,7 +226,12 @@ mod tests {
 
     #[test]
     fn test_live_install_plan_arch_cli_persona_aaa() {
-        let plan = LiveInstallPlan::new("/dev/vda", "arch-box", "admin", DesktopPersona::ArchMinimalCli);
+        let plan = LiveInstallPlan::new(
+            "/dev/vda",
+            "arch-box",
+            "admin",
+            DesktopPersona::ArchMinimalCli,
+        );
 
         assert!(plan.base_packages.contains(&"neovim".to_string()));
         assert!(plan.base_packages.contains(&"tmux".to_string()));

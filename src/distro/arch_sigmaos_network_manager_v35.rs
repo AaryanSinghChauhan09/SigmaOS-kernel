@@ -40,10 +40,10 @@ impl fmt::Display for ConnectionState {
 /// DNS resolver backend used by SigmaOS
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DnsResolver {
-    Systemd,       // systemd-resolved
-    Unbound,       // local unbound cache
-    Dnsmasq,       // dnsmasq (NetworkManager plugin)
-    Static,        // /etc/resolv.conf direct
+    Systemd, // systemd-resolved
+    Unbound, // local unbound cache
+    Dnsmasq, // dnsmasq (NetworkManager plugin)
+    Static,  // /etc/resolv.conf direct
 }
 
 impl fmt::Display for DnsResolver {
@@ -158,7 +158,11 @@ impl WifiProfile {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IpMode {
     Dhcp,
-    Static { address: String, gateway: String, dns: Vec<String> },
+    Static {
+        address: String,
+        gateway: String,
+        dns: Vec<String>,
+    },
 }
 
 /// Wired (Ethernet) profile
@@ -309,7 +313,10 @@ mod tests {
         assert!(iwd.contains("[Settings]"), "must have Settings section");
         assert!(iwd.contains("AutoConnect=true"), "auto connect by default");
         assert!(iwd.contains("[Security]"), "must have Security section");
-        assert!(iwd.contains("Passphrase="), "WPA2 must include Passphrase key");
+        assert!(
+            iwd.contains("Passphrase="),
+            "WPA2 must include Passphrase key"
+        );
     }
 
     #[test]
@@ -321,7 +328,10 @@ mod tests {
         // Assert
         assert!(cmd.starts_with("nmcli connection add"), "must be nmcli add");
         assert!(cmd.contains("HomeNet"), "must include SSID");
-        assert!(cmd.contains("wpa-psk"), "SAE falls back to wpa-psk key-mgmt");
+        assert!(
+            cmd.contains("wpa-psk"),
+            "SAE falls back to wpa-psk key-mgmt"
+        );
     }
 
     #[test]

@@ -8,9 +8,9 @@
 //!   -Ql       : package file list (JSON)
 //! Also implements PKGBUILD v2 extended fields (checkdepends, license_spdx).
 
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use alloc::format;
 
 extern crate alloc;
 
@@ -18,7 +18,7 @@ extern crate alloc;
 
 #[derive(Debug, Clone)]
 pub struct PacmanPackageInfo {
-    pub repository: Option<String>,   // None = local, Some = sync
+    pub repository: Option<String>, // None = local, Some = sync
     pub name: String,
     pub version: String,
     pub description: String,
@@ -31,14 +31,14 @@ pub struct PacmanPackageInfo {
     pub opt_depends: Vec<OptDepend>,
     pub conflicts: Vec<String>,
     pub replaces: Vec<String>,
-    pub installed_size: u64,          // bytes
-    pub download_size: Option<u64>,   // bytes, only for sync
+    pub installed_size: u64,        // bytes
+    pub download_size: Option<u64>, // bytes, only for sync
     pub packager: String,
     pub build_date: String,           // ISO 8601
     pub install_date: Option<String>, // ISO 8601, only for local
     pub install_reason: InstallReason,
     pub install_script: bool,
-    pub validation: Vec<String>,      // e.g. ["pgp", "sha256"]
+    pub validation: Vec<String>, // e.g. ["pgp", "sha256"]
 }
 
 #[derive(Debug, Clone)]
@@ -104,27 +104,44 @@ impl PacmanPackageInfo {
             None => "null".to_string(),
         };
 
-        let licenses_json = self.licenses.iter()
+        let licenses_json = self
+            .licenses
+            .iter()
             .map(|l| format!("\"{}\"", l))
             .collect::<Vec<_>>()
             .join(", ");
-        let depends_json = self.depends.iter()
+        let depends_json = self
+            .depends
+            .iter()
             .map(|d| format!("\"{}\"", d))
             .collect::<Vec<_>>()
             .join(", ");
-        let provides_json = self.provides.iter()
+        let provides_json = self
+            .provides
+            .iter()
             .map(|p| format!("\"{}\"", p))
             .collect::<Vec<_>>()
             .join(", ");
-        let conflicts_json = self.conflicts.iter()
+        let conflicts_json = self
+            .conflicts
+            .iter()
             .map(|c| format!("\"{}\"", c))
             .collect::<Vec<_>>()
             .join(", ");
-        let opt_json = self.opt_depends.iter()
-            .map(|o| format!("{{\"package\":\"{}\",\"reason\":\"{}\"}}", o.package, o.reason))
+        let opt_json = self
+            .opt_depends
+            .iter()
+            .map(|o| {
+                format!(
+                    "{{\"package\":\"{}\",\"reason\":\"{}\"}}",
+                    o.package, o.reason
+                )
+            })
             .collect::<Vec<_>>()
             .join(", ");
-        let validation_json = self.validation.iter()
+        let validation_json = self
+            .validation
+            .iter()
             .map(|v| format!("\"{}\"", v))
             .collect::<Vec<_>>()
             .join(", ");
@@ -152,12 +169,21 @@ impl PacmanPackageInfo {
                 \"validation\":[{}]\
             }}",
             repo,
-            self.name, self.version, self.description, self.url,
+            self.name,
+            self.version,
+            self.description,
+            self.url,
             self.architecture,
-            licenses_json, provides_json, depends_json,
-            opt_json, conflicts_json,
-            self.installed_size, download_size,
-            self.packager, self.build_date, install_date,
+            licenses_json,
+            provides_json,
+            depends_json,
+            opt_json,
+            conflicts_json,
+            self.installed_size,
+            download_size,
+            self.packager,
+            self.build_date,
+            install_date,
             self.install_reason.as_str(),
             self.install_script,
             validation_json
@@ -189,9 +215,14 @@ impl PacmanSearchResult {
             "{{\"repository\":\"{}\",\"name\":\"{}\",\"version\":\"{}\",\
              \"description\":\"{}\",\"installed\":{},\"installed_version\":{},\
              \"download_size\":{},\"installed_size\":{}}}",
-            self.repository, self.name, self.version,
-            self.description, self.installed, installed_version,
-            self.download_size, self.installed_size
+            self.repository,
+            self.name,
+            self.version,
+            self.description,
+            self.installed,
+            installed_version,
+            self.download_size,
+            self.installed_size
         )
     }
 }
@@ -218,8 +249,7 @@ impl PacmanUpgrade {
         format!(
             "{{\"name\":\"{}\",\"current_version\":\"{}\",\"new_version\":\"{}\",\
              \"repository\":\"{}\",\"download_size\":{}}}",
-            self.name, self.current_version, self.new_version,
-            self.repository, self.download_size
+            self.name, self.current_version, self.new_version, self.repository, self.download_size
         )
     }
 }
@@ -292,23 +322,47 @@ impl PkgBuildV2 {
         out.push_str(&format!("pkgver={}\n", self.pkgver));
         out.push_str(&format!("pkgrel={}\n", self.pkgrel));
         out.push_str(&format!("pkgdesc='{}'\n", self.pkgdesc));
-        out.push_str(&format!("arch=({})\n",
-            self.arch.iter().map(|a| format!("'{}'", a)).collect::<Vec<_>>().join(" ")));
+        out.push_str(&format!(
+            "arch=({})\n",
+            self.arch
+                .iter()
+                .map(|a| format!("'{}'", a))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ));
         out.push_str(&format!("url='{}'\n", self.url));
         out.push_str(&format!("license=('{}')\n", self.license_spdx));
 
         if !self.depends.is_empty() {
-            out.push_str(&format!("depends=({})\n",
-                self.depends.iter().map(|d| format!("'{}'", d)).collect::<Vec<_>>().join(" ")));
+            out.push_str(&format!(
+                "depends=({})\n",
+                self.depends
+                    .iter()
+                    .map(|d| format!("'{}'", d))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ));
         }
         if !self.makedepends.is_empty() {
-            out.push_str(&format!("makedepends=({})\n",
-                self.makedepends.iter().map(|d| format!("'{}'", d)).collect::<Vec<_>>().join(" ")));
+            out.push_str(&format!(
+                "makedepends=({})\n",
+                self.makedepends
+                    .iter()
+                    .map(|d| format!("'{}'", d))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ));
         }
         // v2: checkdepends
         if !self.checkdepends.is_empty() {
-            out.push_str(&format!("checkdepends=({})\n",
-                self.checkdepends.iter().map(|d| format!("'{}'", d)).collect::<Vec<_>>().join(" ")));
+            out.push_str(&format!(
+                "checkdepends=({})\n",
+                self.checkdepends
+                    .iter()
+                    .map(|d| format!("'{}'", d))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ));
         }
         if !self.optdepends.is_empty() {
             out.push_str("optdepends=(\n");
@@ -322,8 +376,14 @@ impl PkgBuildV2 {
             out.push_str(&format!("changelog='{}'\n", cl));
         }
         if !self.backup.is_empty() {
-            out.push_str(&format!("backup=({})\n",
-                self.backup.iter().map(|b| format!("'{}'", b)).collect::<Vec<_>>().join(" ")));
+            out.push_str(&format!(
+                "backup=({})\n",
+                self.backup
+                    .iter()
+                    .map(|b| format!("'{}'", b))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ));
         }
         if !self.source.is_empty() {
             out.push_str("source=(\n");
@@ -357,7 +417,7 @@ impl PkgBuildV2 {
 pub struct SigpkgJsonResponse {
     pub command: String,
     pub query: Option<String>,
-    pub results: Vec<String>,  // pre-rendered JSON objects
+    pub results: Vec<String>, // pre-rendered JSON objects
     pub total: usize,
     pub timestamp: String,
 }
@@ -443,15 +503,13 @@ mod tests {
 
     #[test]
     fn test_upgrade_list_json() {
-        let upgrades = vec![
-            PacmanUpgrade {
-                name: "linux".to_string(),
-                current_version: "6.11.0.arch1-1".to_string(),
-                new_version: "6.12.0.arch1-1".to_string(),
-                repository: "core".to_string(),
-                download_size: 134217728,
-            },
-        ];
+        let upgrades = vec![PacmanUpgrade {
+            name: "linux".to_string(),
+            current_version: "6.11.0.arch1-1".to_string(),
+            new_version: "6.12.0.arch1-1".to_string(),
+            repository: "core".to_string(),
+            download_size: 134217728,
+        }];
 
         let json = upgrade_list_to_json(&upgrades);
         assert!(json.contains("\"name\":\"linux\""));
@@ -467,9 +525,10 @@ mod tests {
         pkg.depends = vec!["wayland".to_string(), "pango".to_string()];
         pkg.makedepends = vec!["cmake".to_string(), "ninja".to_string()];
         pkg.checkdepends = vec!["xorg-server-xvfb".to_string()];
-        pkg.optdepends = vec![
-            OptDepend { package: "xorg-xwayland".to_string(), reason: "XWayland support".to_string() },
-        ];
+        pkg.optdepends = vec![OptDepend {
+            package: "xorg-xwayland".to_string(),
+            reason: "XWayland support".to_string(),
+        }];
         pkg.changelog = Some("CHANGELOG.md".to_string());
 
         let rendered = pkg.render();

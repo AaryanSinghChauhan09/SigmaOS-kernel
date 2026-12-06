@@ -56,12 +56,38 @@ impl TuiTelemetry {
         out.push_str("┌──────────────────────────────────────────────────────────────────┐\n");
         out.push_str("│               SIGMAOS LIVE RUNTIME DASHBOARD (V35)               │\n");
         out.push_str("├──────────────────────────────────────────────────────────────────┤\n");
-        out.push_str(&format!("│ Active Persona    : {:<44} │\n", self.active_persona.to_string()));
-        out.push_str(&format!("│ Kernel Release    : {:<44} │\n", self.kernel_version));
-        out.push_str(&format!("│ Btrfs Storage     : {:<44} │\n", format!("{} GB free on /", self.btrfs_root_free_gb)));
-        out.push_str(&format!("│ Rolling Upgrades  : {:<44} │\n", format!("{} pending", self.pacman_updates_pending)));
-        out.push_str(&format!("│ Wayland Compositor: {:<44} │\n", if self.compositor_active { "Hyprland (Running)" } else { "Inactive" }));
-        out.push_str(&format!("│ PipeWire Audio    : {:<44} │\n", if self.audio_server_active { "PipeWire / WirePlumber (Online)" } else { "Offline" }));
+        out.push_str(&format!(
+            "│ Active Persona    : {:<44} │\n",
+            self.active_persona.to_string()
+        ));
+        out.push_str(&format!(
+            "│ Kernel Release    : {:<44} │\n",
+            self.kernel_version
+        ));
+        out.push_str(&format!(
+            "│ Btrfs Storage     : {:<44} │\n",
+            format!("{} GB free on /", self.btrfs_root_free_gb)
+        ));
+        out.push_str(&format!(
+            "│ Rolling Upgrades  : {:<44} │\n",
+            format!("{} pending", self.pacman_updates_pending)
+        ));
+        out.push_str(&format!(
+            "│ Wayland Compositor: {:<44} │\n",
+            if self.compositor_active {
+                "Hyprland (Running)"
+            } else {
+                "Inactive"
+            }
+        ));
+        out.push_str(&format!(
+            "│ PipeWire Audio    : {:<44} │\n",
+            if self.audio_server_active {
+                "PipeWire / WirePlumber (Online)"
+            } else {
+                "Offline"
+            }
+        ));
         out.push_str("└──────────────────────────────────────────────────────────────────┘\n");
         out
     }
@@ -73,9 +99,15 @@ mod tests {
 
     #[test]
     fn test_persona_display_aaa() {
-        assert!(SystemPersona::ArchMinimal.to_string().contains("Arch Linux"));
-        assert!(SystemPersona::SigmaOSAesthetic.to_string().contains("SigmaOS"));
-        assert!(SystemPersona::SigmaSovereign.to_string().contains("SigmaOS"));
+        assert!(SystemPersona::ArchMinimal
+            .to_string()
+            .contains("Arch Linux"));
+        assert!(SystemPersona::SigmaOSAesthetic
+            .to_string()
+            .contains("SigmaOS"));
+        assert!(SystemPersona::SigmaSovereign
+            .to_string()
+            .contains("SigmaOS"));
     }
 
     #[test]

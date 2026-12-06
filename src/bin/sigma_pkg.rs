@@ -604,7 +604,8 @@ fn cmd_install(args: &[String]) {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Yum)
             }
             "--pacman" | "--arch" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pacman)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pacman)
             }
             "--apk" | "--alpine" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Apk)
@@ -616,24 +617,30 @@ fn cmd_install(args: &[String]) {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Xbps)
             }
             "--zypper" | "--suse" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Zypper)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Zypper)
             }
             "--ebuild" | "--portage" | "--gentoo" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Portage)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Portage)
             }
             "--flatpak" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Flatpak)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Flatpak)
             }
             "--snap" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Snap)
             }
             "--appimage" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::AppImage)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::AppImage)
             }
             "--eopkg" | "--pisi" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pisi)
             }
-            "--nix" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Nix),
+            "--nix" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Nix)
+            }
             "--guix" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Guix)
             }
@@ -641,38 +648,61 @@ fn cmd_install(args: &[String]) {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Hpkg)
             }
             "--slackware" | "--slackbuild" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::SlackBuild)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::SlackBuild)
             }
             "--pkgsrc" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pkgsrc)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pkgsrc)
             }
             "--moss" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Moss)
             }
-            "--tcz" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Tcz),
+            "--tcz" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Tcz)
+            }
             "--gobo" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Gobo)
             }
             "--ostree" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ostree)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ostree)
             }
-            "--air" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Air),
+            "--air" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Air)
+            }
             "--bottle" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Bottle)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Bottle)
             }
-            "--ipa" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ipa),
+            "--ipa" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ipa)
+            }
             "--ports" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ports)
             }
-            "--aab" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Aab),
-            "--hap" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Hap),
-            "--superdeb" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Superdeb)
+            "--aab" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Aab)
             }
-            "--lzm" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Lzm),
-            "--pup" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pup),
-            "--pet" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pet),
-            "--tar" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Tar),
+            "--hap" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Hap)
+            }
+            "--superdeb" => {
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Superdeb)
+            }
+            "--lzm" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Lzm)
+            }
+            "--pup" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pup)
+            }
+            "--pet" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pet)
+            }
+            "--tar" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Tar)
+            }
             "--tgz" | "--targz" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::TarGz)
             }
@@ -680,40 +710,56 @@ fn cmd_install(args: &[String]) {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::TarXz)
             }
             "--app" | "--appbundle" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::AppBundle)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::AppBundle)
             }
-            "--puk" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Puk),
-            "--dmg" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Dmg),
+            "--puk" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Puk)
+            }
+            "--dmg" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Dmg)
+            }
             "--cports" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Cports)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Cports)
             }
             "--dports" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Dports)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Dports)
             }
-            "--ipk" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ipk),
+            "--ipk" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Ipk)
+            }
             "--opkg" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Opkg)
             }
             "--ips" | "--p5p" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::SolarisIps)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::SolarisIps)
             }
             "--nar" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::GuixNar)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::GuixNar)
             }
             "--narinfo" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::NarInfo)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::NarInfo)
             }
             "--openbsd" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::OpenBsdPkg)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::OpenBsdPkg)
             }
             "--cachy" | "--cachyos" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pacman)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Pacman)
             }
             "--swupd" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sysupdate)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sysupdate)
             }
             "--stratum" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Stratum)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Stratum)
             }
             "--crux" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Crux)
@@ -721,14 +767,18 @@ fn cmd_install(args: &[String]) {
             "--drpm" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Drpm)
             }
-            "--sfs" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sfs),
+            "--sfs" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sfs)
+            }
             "--wheel" | "--whl" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Wheel)
             }
             "--crate" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Crate)
             }
-            "--gem" => forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Gem),
+            "--gem" => {
+                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Gem)
+            }
             "--nupkg" | "--nuget" => {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Nupkg)
             }
@@ -745,7 +795,8 @@ fn cmd_install(args: &[String]) {
                 forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sigma)
             }
             "--sysupdate" => {
-                forced_format = Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sysupdate)
+                forced_format =
+                    Some(sigmaos_kernel::sigpkg::universal_engine::PackageFormat::Sysupdate)
             }
             a if a.starts_with('-') => {
                 // Ignore operational flags like -y or --yes

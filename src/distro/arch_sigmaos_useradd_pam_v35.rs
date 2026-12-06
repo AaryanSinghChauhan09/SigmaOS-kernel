@@ -53,7 +53,9 @@ impl UserAccount {
     pub fn new_desktop_user(username: &str) -> Self {
         let mut groups = BTreeSet::new();
         // Arch standard interactive desktop groups
-        for g in &["wheel", "audio", "video", "input", "storage", "optical", "network"] {
+        for g in &[
+            "wheel", "audio", "video", "input", "storage", "optical", "network",
+        ] {
             groups.insert(g.to_string());
         }
         Self {
@@ -148,10 +150,7 @@ mod tests {
         // Act
         let sudo_rule = user.sudoers_dropin();
         // Assert
-        assert_eq!(
-            sudo_rule,
-            Some("%wheel ALL=(ALL:ALL) ALL".to_string())
-        );
+        assert_eq!(sudo_rule, Some("%wheel ALL=(ALL:ALL) ALL".to_string()));
     }
 
     #[test]

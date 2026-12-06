@@ -38,7 +38,11 @@ fn find_base_dir() -> PathBuf {
 fn run_script(script_name: &str, extra_args: &[&str]) {
     let base = find_base_dir();
     let script_path = base.join("scripts").join(script_name);
-    let runner = if script_name.ends_with(".py") { "python3" } else { "bash" };
+    let runner = if script_name.ends_with(".py") {
+        "python3"
+    } else {
+        "bash"
+    };
     let _ = Command::new(runner)
         .arg(&script_path)
         .args(extra_args)
@@ -54,7 +58,10 @@ fn render_header(persona: &str) {
     println!("\x1b[1;36m┌────────────────────────────────────────────────────────────────────────────┐\x1b[0m");
     println!("\x1b[1;36m│\x1b[0m  \x1b[1;35m󰣇 SIGMAOS SOVEREIGN WORKSTATION\x1b[0m \x1b[33m(Arch Rolling + SigmaOS Hyprland)\x1b[0m       \x1b[1;36m│\x1b[0m");
     println!("\x1b[1;36m├────────────────────────────────────────────────────────────────────────────┤\x1b[0m");
-    println!("\x1b[1;36m│\x1b[0m Active Persona  : \x1b[1;32m{:<57}\x1b[0m\x1b[1;36m│\x1b[0m", persona);
+    println!(
+        "\x1b[1;36m│\x1b[0m Active Persona  : \x1b[1;32m{:<57}\x1b[0m\x1b[1;36m│\x1b[0m",
+        persona
+    );
     println!("\x1b[1;36m│\x1b[0m Substrate Core  : \x1b[34mArch Linux ALPM v7 Engine + Btrfs Subvolumes\x1b[0m              \x1b[1;36m│\x1b[0m");
     println!("\x1b[1;36m│\x1b[0m Desktop Aesthetic: \x1b[35mSigmaOS Catppuccin Mocha · Wallust · Starship Prompt\x1b[0m     \x1b[1;36m│\x1b[0m");
     println!("\x1b[1;36m└────────────────────────────────────────────────────────────────────────────┘\x1b[0m");
@@ -120,7 +127,10 @@ fn main() {
                 return;
             }
             "--pacman" | "pacman" => {
-                let _ = Command::new("sigpkg").arg("pacman").args(&args[2..]).status();
+                let _ = Command::new("sigpkg")
+                    .arg("pacman")
+                    .args(&args[2..])
+                    .status();
                 return;
             }
             "--sigpkg" | "sigpkg" => {

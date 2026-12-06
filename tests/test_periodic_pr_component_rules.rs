@@ -226,10 +226,7 @@ fn test_component_rule_files_exist_and_conform() {
         Path::new("/home/aaryansinghchauhan/SigmaOS.wiki/Doc-component-rules-README.md"),
         Path::new("/tmp/SigmaOS.wiki/Doc-component-rules-README.md"),
     ];
-    let readme_path = readme_candidates
-        .iter()
-        .copied()
-        .find(|p| p.exists());
+    let readme_path = readme_candidates.iter().copied().find(|p| p.exists());
 
     let readme_content = if let Some(p) = readme_path {
         fs::read_to_string(p).unwrap()

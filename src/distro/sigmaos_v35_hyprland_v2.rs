@@ -12,9 +12,9 @@
 //!  - Waybar v35 extended widget set
 //!  - XWayland v2 HiDPI/fractional scaling
 
+use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use alloc::format;
 
 extern crate alloc;
 
@@ -35,7 +35,7 @@ pub struct HyprlandConfig {
 
 #[derive(Debug, Clone)]
 pub struct MonitorConfig {
-    pub name: String,     // e.g. "DP-1", "" = any
+    pub name: String,       // e.g. "DP-1", "" = any
     pub resolution: String, // e.g. "2560x1440@144"
     pub position: String,   // e.g. "0x0"
     pub scale: f32,
@@ -290,49 +290,112 @@ impl HyprlandConfig {
         out.push_str(&format!("    gaps_in = {}\n", self.general.gaps_in));
         out.push_str(&format!("    gaps_out = {}\n", self.general.gaps_out));
         out.push_str(&format!("    border_size = {}\n", self.general.border_size));
-        out.push_str(&format!("    col.active_border = {}\n", self.general.active_border_color));
-        out.push_str(&format!("    col.inactive_border = {}\n", self.general.inactive_border_color));
+        out.push_str(&format!(
+            "    col.active_border = {}\n",
+            self.general.active_border_color
+        ));
+        out.push_str(&format!(
+            "    col.inactive_border = {}\n",
+            self.general.inactive_border_color
+        ));
         out.push_str(&format!("    layout = {}\n", self.general.layout.as_str()));
-        out.push_str(&format!("    allow_tearing = {}\n", self.general.allow_tearing));
+        out.push_str(&format!(
+            "    allow_tearing = {}\n",
+            self.general.allow_tearing
+        ));
         out.push_str("}\n\n");
 
         // Decoration
         out.push_str("decoration {\n");
         out.push_str(&format!("    rounding = {}\n", self.decoration.rounding));
-        out.push_str(&format!("    inactive_opacity = {:.2}\n", self.decoration.inactive_opacity));
-        out.push_str(&format!("    active_opacity = {:.2}\n", self.decoration.active_opacity));
+        out.push_str(&format!(
+            "    inactive_opacity = {:.2}\n",
+            self.decoration.inactive_opacity
+        ));
+        out.push_str(&format!(
+            "    active_opacity = {:.2}\n",
+            self.decoration.active_opacity
+        ));
         if let Some(shader) = &self.decoration.shader {
             out.push_str(&format!("    screen_shader = {}\n", shader));
         }
         out.push_str("    blur {\n");
-        out.push_str(&format!("        enabled = {}\n", self.decoration.blur.enabled));
+        out.push_str(&format!(
+            "        enabled = {}\n",
+            self.decoration.blur.enabled
+        ));
         out.push_str(&format!("        size = {}\n", self.decoration.blur.size));
-        out.push_str(&format!("        passes = {}\n", self.decoration.blur.passes));
-        out.push_str(&format!("        new_optimizations = {}\n", self.decoration.blur.new_optimizations));
+        out.push_str(&format!(
+            "        passes = {}\n",
+            self.decoration.blur.passes
+        ));
+        out.push_str(&format!(
+            "        new_optimizations = {}\n",
+            self.decoration.blur.new_optimizations
+        ));
         out.push_str(&format!("        xray = {}\n", self.decoration.blur.xray));
         out.push_str("    }\n");
-        out.push_str(&format!("    drop_shadow = {}\n", self.decoration.drop_shadow));
-        out.push_str(&format!("    shadow_range = {}\n", self.decoration.shadow_range));
-        out.push_str(&format!("    col.shadow = {}\n", self.decoration.shadow_color));
+        out.push_str(&format!(
+            "    drop_shadow = {}\n",
+            self.decoration.drop_shadow
+        ));
+        out.push_str(&format!(
+            "    shadow_range = {}\n",
+            self.decoration.shadow_range
+        ));
+        out.push_str(&format!(
+            "    col.shadow = {}\n",
+            self.decoration.shadow_color
+        ));
         out.push_str("}\n\n");
 
         // Gestures
         out.push_str("gestures {\n");
-        out.push_str(&format!("    workspace_swipe = {}\n", self.gestures.workspace_swipe));
-        out.push_str(&format!("    workspace_swipe_fingers = {}\n", self.gestures.workspace_swipe_fingers));
-        out.push_str(&format!("    workspace_swipe_distance = {}\n", self.gestures.workspace_swipe_distance));
-        out.push_str(&format!("    workspace_swipe_invert = {}\n", self.gestures.workspace_swipe_invert));
-        out.push_str(&format!("    workspace_swipe_min_speed_to_force = {}\n", self.gestures.workspace_swipe_min_speed));
-        out.push_str(&format!("    workspace_swipe_cancel_ratio = {:.1}\n", self.gestures.workspace_swipe_cancel_ratio));
+        out.push_str(&format!(
+            "    workspace_swipe = {}\n",
+            self.gestures.workspace_swipe
+        ));
+        out.push_str(&format!(
+            "    workspace_swipe_fingers = {}\n",
+            self.gestures.workspace_swipe_fingers
+        ));
+        out.push_str(&format!(
+            "    workspace_swipe_distance = {}\n",
+            self.gestures.workspace_swipe_distance
+        ));
+        out.push_str(&format!(
+            "    workspace_swipe_invert = {}\n",
+            self.gestures.workspace_swipe_invert
+        ));
+        out.push_str(&format!(
+            "    workspace_swipe_min_speed_to_force = {}\n",
+            self.gestures.workspace_swipe_min_speed
+        ));
+        out.push_str(&format!(
+            "    workspace_swipe_cancel_ratio = {:.1}\n",
+            self.gestures.workspace_swipe_cancel_ratio
+        ));
         out.push_str("}\n\n");
 
         // Group / tabs
         out.push_str("group {\n");
         out.push_str("    groupbar {\n");
-        out.push_str(&format!("        enabled = {}\n", self.group.groupbar_enabled));
-        out.push_str(&format!("        font_size = {}\n", self.group.groupbar_font_size));
-        out.push_str(&format!("        col.active = {}\n", self.group.groupbar_active_color));
-        out.push_str(&format!("        col.inactive = {}\n", self.group.groupbar_inactive_color));
+        out.push_str(&format!(
+            "        enabled = {}\n",
+            self.group.groupbar_enabled
+        ));
+        out.push_str(&format!(
+            "        font_size = {}\n",
+            self.group.groupbar_font_size
+        ));
+        out.push_str(&format!(
+            "        col.active = {}\n",
+            self.group.groupbar_active_color
+        ));
+        out.push_str(&format!(
+            "        col.inactive = {}\n",
+            self.group.groupbar_inactive_color
+        ));
         out.push_str("    }\n");
         out.push_str("}\n\n");
 
@@ -340,17 +403,32 @@ impl HyprlandConfig {
         out.push_str("input {\n");
         out.push_str(&format!("    kb_layout = {}\n", self.input.kb_layout));
         out.push_str(&format!("    follow_mouse = {}\n", self.input.follow_mouse));
-        out.push_str(&format!("    sensitivity = {:.1}\n", self.input.sensitivity));
+        out.push_str(&format!(
+            "    sensitivity = {:.1}\n",
+            self.input.sensitivity
+        ));
         out.push_str("    touchpad {\n");
-        out.push_str(&format!("        natural_scroll = {}\n", self.input.touchpad_natural_scroll));
-        out.push_str(&format!("        tap-to-click = {}\n", self.input.touchpad_tap_to_click));
+        out.push_str(&format!(
+            "        natural_scroll = {}\n",
+            self.input.touchpad_natural_scroll
+        ));
+        out.push_str(&format!(
+            "        tap-to-click = {}\n",
+            self.input.touchpad_tap_to_click
+        ));
         out.push_str("    }\n");
         out.push_str("}\n\n");
 
         // Misc
         out.push_str("misc {\n");
-        out.push_str(&format!("    force_default_wallpaper = {}\n", self.misc.force_default_wallpaper));
-        out.push_str(&format!("    disable_hyprland_logo = {}\n", self.misc.disable_hyprland_logo));
+        out.push_str(&format!(
+            "    force_default_wallpaper = {}\n",
+            self.misc.force_default_wallpaper
+        ));
+        out.push_str(&format!(
+            "    disable_hyprland_logo = {}\n",
+            self.misc.disable_hyprland_logo
+        ));
         out.push_str(&format!("    vfr = {}\n", self.misc.vfr));
         out.push_str("}\n");
 
@@ -407,8 +485,7 @@ impl HypridleConfig {
                  on-timeout = systemctl suspend\n\
                  on-resume = hyprctl dispatch dpms on\n\
              }}\n",
-            self.lock_timeout_secs,
-            self.suspend_timeout_secs
+            self.lock_timeout_secs, self.suspend_timeout_secs
         )
     }
 }
@@ -471,11 +548,11 @@ impl HyprlockConfig {
 
 #[derive(Debug, Clone)]
 pub enum WallustColorAlgorithm {
-    Wal,          // pywal compatible
-    Colorz,       // k-means
-    Haishoku,     // dominant color
-    MaterialYou,  // Google Material You dynamic color
-    Colorthief,   // Median cut
+    Wal,         // pywal compatible
+    Colorz,      // k-means
+    Haishoku,    // dominant color
+    MaterialYou, // Google Material You dynamic color
+    Colorthief,  // Median cut
 }
 
 impl WallustColorAlgorithm {
@@ -506,14 +583,22 @@ impl WallustPalette {
             wallpaper: "/home/user/wallpapers/space.jpg".to_string(),
             algorithm: WallustColorAlgorithm::MaterialYou,
             colors: [
-                "#1e1e2e".to_string(), "#f38ba8".to_string(),
-                "#a6e3a1".to_string(), "#f9e2af".to_string(),
-                "#89b4fa".to_string(), "#cba6f7".to_string(),
-                "#94e2d5".to_string(), "#cdd6f4".to_string(),
-                "#585b70".to_string(), "#f38ba8".to_string(),
-                "#a6e3a1".to_string(), "#f9e2af".to_string(),
-                "#89b4fa".to_string(), "#cba6f7".to_string(),
-                "#94e2d5".to_string(), "#cdd6f4".to_string(),
+                "#1e1e2e".to_string(),
+                "#f38ba8".to_string(),
+                "#a6e3a1".to_string(),
+                "#f9e2af".to_string(),
+                "#89b4fa".to_string(),
+                "#cba6f7".to_string(),
+                "#94e2d5".to_string(),
+                "#cdd6f4".to_string(),
+                "#585b70".to_string(),
+                "#f38ba8".to_string(),
+                "#a6e3a1".to_string(),
+                "#f9e2af".to_string(),
+                "#89b4fa".to_string(),
+                "#cba6f7".to_string(),
+                "#94e2d5".to_string(),
+                "#cdd6f4".to_string(),
             ],
             background: "#1e1e2e".to_string(),
             foreground: "#cdd6f4".to_string(),
@@ -529,9 +614,12 @@ impl WallustPalette {
              @define-color mauve {};\n\
              @define-color blue {};\n\
              @define-color teal {};\n",
-            self.colors[0], self.colors[8],
-            self.colors[7], self.colors[5],
-            self.colors[4], self.colors[6]
+            self.colors[0],
+            self.colors[8],
+            self.colors[7],
+            self.colors[5],
+            self.colors[4],
+            self.colors[6]
         )
     }
 
@@ -569,7 +657,8 @@ void main() {
     vec4 b = texture2D(tex, v_texcoord - vec2(offset, 0.0));
     gl_FragColor = vec4(r.r, g.g, b.b, g.a);
 }
-"#.to_string(),
+"#
+            .to_string(),
         }
     }
 
@@ -589,7 +678,8 @@ void main() {
     vignette = clamp(vignette, 0.0, 1.0);
     gl_FragColor = vec4(color.rgb * vignette, color.a);
 }
-"#.to_string(),
+"#
+            .to_string(),
         }
     }
 
@@ -608,7 +698,8 @@ void main() {
     color.rgb -= scanline;
     gl_FragColor = color;
 }
-"#.to_string(),
+"#
+            .to_string(),
         }
     }
 }
@@ -633,8 +724,8 @@ mod tests {
 
     #[test]
     fn test_hyprland_config_with_shader() {
-        let config = HyprlandConfig::sigmaos_v35()
-            .with_shader("~/.config/hypr/shaders/chromatic.glsl");
+        let config =
+            HyprlandConfig::sigmaos_v35().with_shader("~/.config/hypr/shaders/chromatic.glsl");
         let rendered = config.render();
         assert!(rendered.contains("screen_shader"));
         assert!(rendered.contains("chromatic.glsl"));
@@ -642,8 +733,7 @@ mod tests {
 
     #[test]
     fn test_hyprland_hidpi() {
-        let config = HyprlandConfig::sigmaos_v35()
-            .with_hidpi_monitor("DP-1");
+        let config = HyprlandConfig::sigmaos_v35().with_hidpi_monitor("DP-1");
         assert_eq!(config.monitor[0].scale, 2.0);
         assert_eq!(config.monitor[0].name, "DP-1");
         let rendered = config.render();

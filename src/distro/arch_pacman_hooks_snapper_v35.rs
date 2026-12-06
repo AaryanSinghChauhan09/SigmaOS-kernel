@@ -59,7 +59,11 @@ impl AlpmHook {
             name: name.to_string(),
             description: "Create pre-transaction Btrfs snapshot".to_string(),
             when: AlpmHookWhen::PreTransaction,
-            operations: vec![HookOperation::Install, HookOperation::Upgrade, HookOperation::Remove],
+            operations: vec![
+                HookOperation::Install,
+                HookOperation::Upgrade,
+                HookOperation::Remove,
+            ],
             target_pattern: "*".to_string(),
             exec: "/usr/bin/snapper-timeline pre".to_string(),
         }
@@ -70,7 +74,11 @@ impl AlpmHook {
             name: name.to_string(),
             description: "Create post-transaction Btrfs snapshot and calculate diff".to_string(),
             when: AlpmHookWhen::PostTransaction,
-            operations: vec![HookOperation::Install, HookOperation::Upgrade, HookOperation::Remove],
+            operations: vec![
+                HookOperation::Install,
+                HookOperation::Upgrade,
+                HookOperation::Remove,
+            ],
             target_pattern: "*".to_string(),
             exec: "/usr/bin/snapper-timeline post".to_string(),
         }
@@ -169,18 +177,26 @@ mod tests {
 
     #[test]
     fn test_snapper_pre_snapshot_command_aaa() {
-        let snap = SnapperSnapshot::new_pre(101, "pacman -Syu rolling upgrade", "2026-11-18T13:45:00Z");
+        let snap =
+            SnapperSnapshot::new_pre(101, "pacman -Syu rolling upgrade", "2026-11-18T13:45:00Z");
         let cmd = snap.create_command();
 
-        assert_eq!(cmd, "snapper -c root create -t pre -d \"pacman -Syu rolling upgrade\" -c number");
+        assert_eq!(
+            cmd,
+            "snapper -c root create -t pre -d \"pacman -Syu rolling upgrade\" -c number"
+        );
     }
 
     #[test]
     fn test_snapper_post_snapshot_command_aaa() {
-        let snap = SnapperSnapshot::new_post(102, 101, "pacman -Syu complete", "2026-11-18T13:46:00Z");
+        let snap =
+            SnapperSnapshot::new_post(102, 101, "pacman -Syu complete", "2026-11-18T13:46:00Z");
         let cmd = snap.create_command();
 
-        assert_eq!(cmd, "snapper -c root create -t post --pre-number 101 -d \"pacman -Syu complete\" -c number");
+        assert_eq!(
+            cmd,
+            "snapper -c root create -t post --pre-number 101 -d \"pacman -Syu complete\" -c number"
+        );
     }
 
     #[test]

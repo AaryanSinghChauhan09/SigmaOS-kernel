@@ -66,7 +66,8 @@ impl DesktopEntry {
                     "GenericName" => generic_name = Some(v.to_string()),
                     "Terminal" => terminal = v.eq_ignore_ascii_case("true"),
                     "Categories" => {
-                        categories = v.split(';')
+                        categories = v
+                            .split(';')
                             .map(|s| s.trim().to_string())
                             .filter(|s| !s.is_empty())
                             .collect();
@@ -112,7 +113,9 @@ pub struct WofiAppIndexer {
 
 impl WofiAppIndexer {
     pub fn new() -> Self {
-        Self { apps: HashMap::new() }
+        Self {
+            apps: HashMap::new(),
+        }
     }
 
     pub fn register(&mut self, entry: DesktopEntry) {
@@ -121,7 +124,8 @@ impl WofiAppIndexer {
 
     pub fn search(&self, query: &str) -> Vec<&DesktopEntry> {
         let q = query.to_lowercase();
-        self.apps.values()
+        self.apps
+            .values()
             .filter(|app| {
                 app.name.to_lowercase().contains(&q)
                     || app.categories.iter().any(|c| c.to_lowercase().contains(&q))
