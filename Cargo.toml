@@ -2,6 +2,8 @@
 name = "sigmaos_kernel"
 version = "0.1.0"
 edition = "2021"
+license = "GPL-3.0-or-later"
+description = "SigmaOS kernel component"
 description = "Sovereign Rust microkernel core implementing thread scheduling, IPC primitives, and syscall dispatch"
 
 [lib]
