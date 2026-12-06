@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - POSIX Message Queue Filesystem (mqueue)
 // Inspired by Linux mqueue filesystem (fs/mqueue/mqueue.c)
 // Provides VFS mount at /dev/mqueue for POSIX message queue operations

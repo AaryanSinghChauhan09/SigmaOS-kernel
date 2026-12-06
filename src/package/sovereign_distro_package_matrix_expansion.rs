@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Distro Package Matrix Expansion Suite
 // Inspired by Debian/Ubuntu APT pinning & Debconf pre-seeding,
 // Arch Linux / CachyOS ALPM hooks & microarchitecture optimization mirrors,

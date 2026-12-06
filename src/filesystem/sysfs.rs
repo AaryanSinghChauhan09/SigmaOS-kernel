@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - sysfs (Kernel Object Hierarchy) Implementation
 // Inspired by Linux sysfs (fs/sysfs/) providing kernel object representation
 // in a virtual filesystem mounted at /sys

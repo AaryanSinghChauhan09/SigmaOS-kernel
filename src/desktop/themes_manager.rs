@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Themes Manager
 // Inspired by GNOME Tweaks and Unity Tweak Tool
 // Provides theme and appearance management

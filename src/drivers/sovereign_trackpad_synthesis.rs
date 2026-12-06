@@ -1,5 +1,5 @@
 #![allow(non_camel_case_types)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Inspired Trackpad & Multi-Touch Subsystem
 // (`src/drivers/sovereign_trackpad_synthesis.rs`)
 //

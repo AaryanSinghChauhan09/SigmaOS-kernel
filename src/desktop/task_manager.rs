@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Task Manager
 // Inspired by GNOME System Monitor and Task Manager
 // Provides process and task management

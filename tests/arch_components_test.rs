@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test file for all new Arch-inspired components
 // This file tests the compilation and basic functionality of all new modules
 

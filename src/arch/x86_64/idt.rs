@@ -1,5 +1,5 @@
 //! SigmaOS — x86_64 Interrupt Descriptor Table (IDT)
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Implements a full 256-entry IDT with hardware exception handlers,
 //! APIC timer vector (0x20), and syscall vector (0x80).

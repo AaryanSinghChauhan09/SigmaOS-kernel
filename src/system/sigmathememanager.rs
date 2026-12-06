@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Theme Manager
 // Theme management inspired by SigmaOS theme structure and Linux theme systems
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Photocraft (Photo Editing Framework)
 // Inspired by GIMP (https://www.gimp.org/), Krita (https://krita.org/), and ArtCraft PhotoCraft
 // Provides photo editing capabilities with PSD support, adjustment layers, and smart objects

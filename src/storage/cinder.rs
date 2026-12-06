@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS OpenStack Cinder Parity Block Storage Engine
 // Provides enterprise-grade cloud block volume management, thin/thick provisioning,
 // volume lifecycle (create, attach, detach, snapshot, clone, backup), QoS rate limiting,

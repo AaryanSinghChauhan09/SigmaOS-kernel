@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Fedora "The New Hotness" Upstream Version Monitor & Automation Engine
 // Inspired by Fedora Infrastructure's the-new-hotness and Anitya (release-monitoring.org).
 

@@ -1,7 +1,7 @@
 #![no_std]
 extern crate alloc;
 use alloc::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Gridcraft & ArtCraft Missing Components Parity PR Gateway
 //
 // (`src/creative/gridcraft_missing_components_parity_pr.rs`)

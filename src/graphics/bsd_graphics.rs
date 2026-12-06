@@ -1,7 +1,7 @@
 use std::format;
 use std::string::{String, ToString};
 use std::vec::Vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // BSD-Inspired Graphics & Display Subsystem Innovations
 // Clean-room implementations of FreeBSD vt(4)/wscons, OpenBSD drm(4)/KMS, DragonFly LWKT SMP rendering rings, and FreeBSD kqueue-backed Compositors.
 

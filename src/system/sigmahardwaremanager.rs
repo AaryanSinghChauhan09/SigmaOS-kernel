@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Hardware Manager
 // Hardware detection and management inspired by SigmaOS hw-* commands and Linux hardware systems
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Hardware Driver Support Expansion Engine for SigmaOS (`src/drivers/sovereign_hardware_expansion.rs`)
 // Inspired by Linux kernel drivers (drivers/net/wireless/, drivers/usb/host/, sound/soc/sof/, drivers/acpi/)
 // and FreeBSD kernel drivers (sys/dev/iwm/, sys/dev/sound/, sys/dev/usb/, sys/dev/acpica/).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR GPL-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sovereign Market Competitor Parity Tools Suite for SigmaOS
 //!
 //! Provides native #![no_std] zero-dependency implementations for 30+ tools

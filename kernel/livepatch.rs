@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Live Kernel Patching Engine (KPatch / KSplice Parity)
 // Zero-dependency function redirection trampoline engine for zero-downtime hot kernel updates
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Ed25519 package signatures (RFC 8032).
 // Thin wrapper over the audited ed25519-dalek crate so package signing
 // uses real asymmetric cryptography rather than the symmetric HMAC path.

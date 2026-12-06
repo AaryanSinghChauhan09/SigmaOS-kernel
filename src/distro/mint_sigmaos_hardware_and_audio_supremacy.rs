@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Mint & SigmaOS Hardware & Audio Supremacy Suite
 //!
 //! Inspired by Linux Mint (`mintdrivers`) and SigmaOS (`sigmaos-audio`, `easyeffects`, `tlp`, `wofi`):

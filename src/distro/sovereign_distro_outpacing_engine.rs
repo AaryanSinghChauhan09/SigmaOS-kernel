@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Distro Outpacing Engine
 // (`src/distro/sovereign_distro_outpacing_engine.rs`)
 //

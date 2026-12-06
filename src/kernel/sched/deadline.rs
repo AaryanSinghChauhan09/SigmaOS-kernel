@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SCHED_DEADLINE Earliest-Deadline-First (EDF) Real-Time Scheduler Engine
 // Zero-dependency, microsecond-accurate real-time task scheduler with Constant Bandwidth Server (CBS)
 // Enhanced with EEVDF (Earliest Eligible Virtual Deadline First) and hard preemption

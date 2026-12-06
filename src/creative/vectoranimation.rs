@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - VectorAnimation (Vector Animation Framework)
 // Inspired by Blender, Synfig Studio, OpenToonz, Moho
 // Provides professional vector animation, rigging, and motion graphics capabilities

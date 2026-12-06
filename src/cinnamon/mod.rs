@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Cinnamon-Inspired Desktop Environment
 // Linux Mint Cinnamon-inspired desktop components
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Distro Inspiration Synthesis Engine
 // Synthesizing architectural innovations from NetBSD, Alpine Linux, FreeBSD, OpenBSD, and NixOS
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Preload Application Preloading
 // Inspired by Linux preload (systemd/udev preload)
 // Provides application preloading for faster launch times

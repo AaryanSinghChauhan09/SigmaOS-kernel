@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - File Manager
 // Inspired by Nautilus (GNOME Files)
 // Provides file browsing and management

@@ -23,7 +23,7 @@ fn test_open_source_obsoletion_subsystem_inspection() {
     let mut vcs = SovereignVcsEngine::new();
     vcs.stage_file(
         "kernel/src/lib.rs",
-        b"// SPDX-License-Identifier: MIT\npub fn init() {}",
+        b"// SPDX-License-Identifier: GPL-3.0-or-later\npub fn init() {}",
     );
     assert_eq!(vcs.staging_area.len(), 1);
 

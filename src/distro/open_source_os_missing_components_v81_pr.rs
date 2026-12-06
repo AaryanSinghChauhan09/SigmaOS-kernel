@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Universal Parity Synthesis V81 PR Engine
 // Enhanced Arch Linux distro inspiration parity PR suite V81
 // (`src/distro/open_source_os_missing_components_v81_pr.rs`)

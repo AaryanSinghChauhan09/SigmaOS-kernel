@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Unimplemented Ideas V69 PR Engine
 // (`src/distro/open_source_os_unimplemented_ideas_v69_pr.rs`)
 

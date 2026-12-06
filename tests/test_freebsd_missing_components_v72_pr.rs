@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration tests for FreeBSD Missing Components V72 PR Suite
 // (`tests/test_freebsd_missing_components_v72_pr.rs`)
 

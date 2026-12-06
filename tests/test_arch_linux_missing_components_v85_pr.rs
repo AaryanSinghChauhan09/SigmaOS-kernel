@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Arch Linux Missing Components V85 PR Engine
 // (`tests/test_arch_linux_missing_components_v85_pr.rs`)
 

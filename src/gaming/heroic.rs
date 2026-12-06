@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Heroic Games Launcher Integration
 // Inspired by Heroic Games Launcher (https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher)
 // Provides Epic Games Store client integration

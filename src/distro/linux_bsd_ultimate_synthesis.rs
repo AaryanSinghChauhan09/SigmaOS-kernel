@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Ultimate Distro Synthesis Engine
 // Pure zero-dependency Rust synthesis of Slackware, Alpine, Gentoo, FreeBSD, OpenBSD, NixOS, SmartOS, openSUSE MicroOS, and HardenedBSD.
 

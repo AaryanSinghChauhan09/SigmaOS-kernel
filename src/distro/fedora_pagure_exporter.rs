@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Fedora Pagure Dist-Git & Git-Forge Exporter Engine
 // Inspired by Fedora Infrastructure Pagure, Dist-Git, Koji Buildsystem, and Fedora Lookaside Cache.
 

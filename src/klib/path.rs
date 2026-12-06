@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Minimal Path and PathBuf for no_std klib
 
 use core::ops::Deref;

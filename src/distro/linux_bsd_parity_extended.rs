@@ -1,5 +1,5 @@
 use std::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Extended Linux & BSD Distro Parity Subsystem
 // Clean-room implementations of Slackware PkgTools / SlackBuilds, GNU Guix & Shepherd,
 // Fedora Silverblue OSTree, Illumos/Solaris Crossbow & NetBSD RUMP, Netplan & Cloud-Init, and openSUSE YaST2 & Snapper.

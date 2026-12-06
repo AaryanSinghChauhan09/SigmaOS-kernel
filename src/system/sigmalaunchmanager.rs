@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Launch Manager
 // Application launching inspired by SigmaOS launch-* commands and Linux launch systems
 

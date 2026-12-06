@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Tech Media Innovations Engine
 // Inspired by articles from itsfoss.com, 9to5linux.com, geeky-gadgets.com, linux.com, kdnuggets.com,
 // hwbusters.com, itdaily.com, howtogeek.com, linux.org, infoworld.com, linuxfoundation.org, makeuseof.com,

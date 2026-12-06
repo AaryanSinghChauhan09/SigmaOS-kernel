@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sovereign Kernel Open Source OS & Distro Advancements V78 PR Engine
 //!
 //! Synthesizes cutting-edge kernel advancements across open-source Linux distributions, BSD operating systems,

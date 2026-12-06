@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Pinnacle Gap Closure Engine
 // (`src/open_source_os_pinnacle_gap_closure.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS AI & Automation Suite - SigmaAI Agent Roadmap Implementation
 // Phases 1-5: Natural Language Translator, Workflow Automation, Adaptive CLI Suggestions,
 // Error Explanation Layer, and SigmaAI Assistant (Indic Languages & Voice Support).

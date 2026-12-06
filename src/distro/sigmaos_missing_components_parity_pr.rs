@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Linux Missing Components Parity PR Engine
 // (`src/distro/sigmaos_missing_components_parity_pr.rs`)
 //

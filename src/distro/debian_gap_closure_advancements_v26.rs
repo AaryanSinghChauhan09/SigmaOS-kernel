@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Debian GNU/Linux Gap Closure Advancements Suite V26
 // (`src/distro/debian_gap_closure_advancements_v26.rs`)
 //

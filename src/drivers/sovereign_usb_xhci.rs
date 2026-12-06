@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign USB 3.2 xHCI (Extensible Host Controller Interface) Driver Subsystem for SigmaOS (`src/drivers/sovereign_usb_xhci.rs`)
 // Inspired by Linux xHCI driver (drivers/usb/host/xhci.c) and OpenBSD xHCI driver (sys/dev/usb/xhci.c).
 // Supports MMIO Capability/Operational Register parsing, 32 Doorbell Register slots,

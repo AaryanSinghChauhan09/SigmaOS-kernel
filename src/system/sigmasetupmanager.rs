@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Setup Manager
 // Setup wizard management inspired by SigmaOS setup-* commands and Linux setup systems
 

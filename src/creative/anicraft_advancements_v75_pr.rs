@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - AniCraft 2D/3D Animation & Rigging Advancements V75 PR Gateway
 // (`src/creative/anicraft_advancements_v75_pr.rs`)
 //

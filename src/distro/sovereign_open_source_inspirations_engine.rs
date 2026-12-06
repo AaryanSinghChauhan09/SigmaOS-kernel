@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Next-Gen Open Source OS Inspirations & Gap Closure Subsystem
 // (`src/distro/sovereign_open_source_inspirations_engine.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Arch Linux Distro Gap Closure Engine V38
 // (`src/distro/arch_linux_gap_closure_v38_pr.rs`)
 //

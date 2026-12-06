@@ -2,7 +2,7 @@
 extern crate alloc;
 use alloc::vec;
 use alloc::format;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Photocraft Missing Components Parity PR Proposal Engine
 // (`src/creative/photocraft_missing_components_parity_pr.rs`)
 //

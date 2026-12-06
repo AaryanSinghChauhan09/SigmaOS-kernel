@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Restart Manager
 // Component restart management inspired by SigmaOS restart-* commands and Linux service restart
 

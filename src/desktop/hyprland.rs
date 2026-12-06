@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Hyprland Tiling Window Manager
 // Inspired by Hyprland (https://github.com/hyprwm/Hyprland)
 // Provides tiling window manager with gaming optimizations

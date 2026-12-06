@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration tests for PhotoCraft ArtCraft Missing Components V68 PR Suite
 
 #[path = "../src/creative/photocraft_artcraft_missing_components_v68_pr.rs"]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Wine/Proton Integration Framework
 // Inspired by Wine and Proton for Windows compatibility
 // Provides Wine/Proton integration for running Windows applications on SigmaOS

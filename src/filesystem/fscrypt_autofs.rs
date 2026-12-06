@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Filesystem Subsystem (`src/filesystem/fscrypt_autofs.rs`)
 // Linux fscrypt per-directory transparent encryption and kernel autofs on-demand mount trigger engine
 

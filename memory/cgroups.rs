@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Memory Control Groups (memcg) with Charge Accounting
 // Inspired by Linux memory cgroups (mm/memcontrol.c) providing per-cgroup
 // memory limits, accounting, and OOM killer integration

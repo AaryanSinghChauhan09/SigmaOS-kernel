@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration test for Sovereign Linux & BSD Ecosystem Gap Closure V77 PR Suite
 
 use sigmaos::distro::sovereign_linux_bsd_ecosystem_gap_closure_v77_pr::*;

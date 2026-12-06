@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Calendar
 // Inspired by GNOME Calendar and Evolution
 // Provides calendar and event management

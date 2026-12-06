@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - procfs (Process Information Pseudo-filesystem) Implementation
 // Inspired by Linux procfs (fs/proc/) providing process and kernel information
 // in a virtual filesystem mounted at /proc

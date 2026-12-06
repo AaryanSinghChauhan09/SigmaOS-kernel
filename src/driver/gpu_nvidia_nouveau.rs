@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS NVIDIA Open-GPU / Nouveau / NVK GPU & DRM/KMS Driver
 // Supports NVIDIA Turing, Ampere, Ada Lovelace, and Blackwell GPUs with GSP firmware & NVK Vulkan compatibility
 

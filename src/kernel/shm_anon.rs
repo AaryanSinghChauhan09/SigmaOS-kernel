@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - POSIX Shared Memory with Anonymous Mmap Backing
 // Inspired by Linux shm with anonymous mmap backing (mm/shmem.c)
 // Provides physical page backing for shared memory segments via anonymous mmap

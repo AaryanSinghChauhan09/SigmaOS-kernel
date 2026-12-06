@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Debian Linux Gap Closure PR Suite V40
 // (`src/distro/debian_linux_gap_closure_v40_pr.rs`)
 //

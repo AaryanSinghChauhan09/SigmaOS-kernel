@@ -1,5 +1,5 @@
 //! SigmaOS — Seccomp BPF Syscall Filter
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux seccomp(2) and OpenBSD pledge(2)
 
 #![allow(dead_code, unused)]

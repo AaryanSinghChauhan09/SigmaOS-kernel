@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Hardware Privilege Manager & Linux/BSD Hardware Security Governor
 //
 // Implements granular Linux & BSD inspired hardware access privileges (I/O port access, DMA channel control,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Tech Media Inspired Shell Innovations Subsystem
 // Zero-dependency Rust implementations inspired by Phoronix, KDnuggets, XDA Developers, The New Stack, and Hardware Busters
 

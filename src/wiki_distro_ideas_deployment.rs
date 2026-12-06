@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS GitHub Wiki Distro Ideas Deployment Subsystem
 // Zero-dependency Rust implementations deploying roadmap ideas inspired by Fedora Silverblue, openSUSE MicroOS, NixOS, Hyprland, eBPF LSM, and FreeBSD/OpenBSD CARP/PFSYNC
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Sovereign Artcraft Creative Suite Master PR Gateway & Benchmark Suite
 
 #[path = "../src/creative/mod.rs"]

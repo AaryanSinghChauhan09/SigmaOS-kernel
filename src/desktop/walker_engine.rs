@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Walker Launcher Engine (SigmaOS Walker Parity)
 // Inspired by https://github.com/AaryanSinghChauhan09/walker
 //

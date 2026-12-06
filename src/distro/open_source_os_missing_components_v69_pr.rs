@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS & Global Tech Media Missing Components V69 PR Gateway Engine
 // (`src/distro/open_source_os_missing_components_v69_pr.rs`)
 //

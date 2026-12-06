@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS EXT4 Filesystem Mount System
 // Supports mounting and managing ext4 filesystems
 

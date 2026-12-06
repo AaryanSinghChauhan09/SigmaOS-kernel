@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test suite for Sovereign Kernel and Boot Innovations V52 Suite
 
 #[path = "../src/boot/sovereign_kernel_and_boot_innovations_v52_pr.rs"]

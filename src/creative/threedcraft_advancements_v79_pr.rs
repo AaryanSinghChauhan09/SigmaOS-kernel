@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - 3DCraft Spatial Computing & Advanced 3D Rendering Advancements V79 PR Suite
 // (`src/creative/threedcraft_advancements_v79_pr.rs`)
 //

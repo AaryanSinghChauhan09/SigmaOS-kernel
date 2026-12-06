@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Zenith Mastery Suite
 //!
 //! Inspired by Linux Mint (`xapp-status-applet`, `hypnotix`) and SigmaOS (`sigmaos-hyprland`, `sigmaos-theme`):

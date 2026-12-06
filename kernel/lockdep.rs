@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Lock Dependency Detection (Lockdep)
 // Deadlock detection and lock order validation inspired by Linux lockdep
 

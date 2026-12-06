@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Notification Manager
 // Notification management inspired by SigmaOS notification system and Linux notification daemons
 

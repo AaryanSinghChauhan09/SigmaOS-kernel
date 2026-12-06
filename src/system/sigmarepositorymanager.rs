@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Repository Manager
 // Repository management inspired by Arch (pacman repositories), Debian (apt sources), and CachyOS
 

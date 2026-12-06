@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 use core::fmt;
 /// SigmaOS: ZenithNet - Bare-Metal Networking Stack
 /// Implements TCP/IP, UDP, ARP, ICMP with zero-copy packet handling

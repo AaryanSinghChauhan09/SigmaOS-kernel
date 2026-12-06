@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Filmcraft (Video Editing Framework)
 // Inspired by ArtCraft FilmCraft, Blender, Kdenlive, DaVinci Resolve
 // Provides professional video editing, color grading, and sound design capabilities

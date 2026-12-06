@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Process Subsystem (`src/process/pidfd_procdesc_subreaper.rs`)
 // Linux pidfd, FreeBSD Capsicum procdesc, and Subreaper Process Tree Re-parenting Engine
 

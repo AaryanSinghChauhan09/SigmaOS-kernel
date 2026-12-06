@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kernel Bare-Metal Virtualization Hypervisor Engine
 // (`src/kernel/hypervisor.rs`)
 //

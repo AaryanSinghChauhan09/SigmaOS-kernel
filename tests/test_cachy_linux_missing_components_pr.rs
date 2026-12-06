@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Integration Test Suite for Cachy Linux Missing Components PR Gateway
 // (`tests/test_cachy_linux_missing_components_pr.rs`)
 

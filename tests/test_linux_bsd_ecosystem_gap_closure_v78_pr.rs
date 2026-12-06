@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration test for Sovereign Linux & BSD Ecosystem Gap Closure V78 PR Suite
 
 #[path = "../src/distro/sovereign_linux_bsd_ecosystem_gap_closure_v78_pr.rs"]

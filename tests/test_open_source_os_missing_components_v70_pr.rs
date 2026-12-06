@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Missing Components V70 PR Integration Test Suite
 // (`tests/test_open_source_os_missing_components_v70_pr.rs`)
 

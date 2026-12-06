@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Open Source OS & Debian GitHub Unimplemented Ideas V71 PR Engine
 
 #[path = "../src/distro/debian_github_repo_missing_components_v71_pr.rs"]

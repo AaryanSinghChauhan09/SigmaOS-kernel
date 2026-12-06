@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Universal Shell/REPL Advancements V86 PR Engine
 // Inspired by Linux & BSD Distribution Shell Paradigms (Bash, Zsh, Fish, Tcsh, Ksh, Dash, Nushell, Ion, Elvish, Xonsh, Oil/Ysh, PowerShell, Yash, Es, Bsh, MinixSh, Psh)
 // Guarantees universal compatibility by transpiling all 18 shell dialects into POSIX /bin/sh standard semantics.

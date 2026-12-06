@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - AniCraft V75 Animation Advancements Integration Test
 // (`tests/test_anicraft_advancements_v75_pr.rs`)
 

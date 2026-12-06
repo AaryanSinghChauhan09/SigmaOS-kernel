@@ -1,5 +1,5 @@
 use std::format;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 /// Arch Linux & AUR Compatibility Subsystem
 /// Pacman/AUR package dependency resolution, PKGBUILD tar.zst payload extraction, and Archiso OverlayFS liveboot builder.
 use crate::klib::HashMap;

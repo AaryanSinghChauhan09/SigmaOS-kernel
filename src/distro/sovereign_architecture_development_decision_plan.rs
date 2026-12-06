@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Architecture Development Decision Plan Engine
 // (`src/distro/sovereign_architecture_development_decision_plan.rs`)
 //

@@ -1,5 +1,5 @@
 #![allow(non_camel_case_types)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS 22-Theme Catalog & Boot Unlock Decryption Subsystem
 // (`src/distro/sovereign_sigmaos_theme_unlock_synthesis.rs`)
 //

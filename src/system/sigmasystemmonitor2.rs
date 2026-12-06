@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Monitor 2
 // System monitoring inspired by Arch (htop, iotop), Debian (top), and CachyOS
 

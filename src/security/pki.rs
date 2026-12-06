@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // OOP-based PKI System for SigmaOS
 // Based on Ideas-999-Structured: Security & Sovereignty Item 552
 // Implements certificate management and PKI operations

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Resource Manager
 // Resource management inspired by Arch (cgroups), Debian (systemd resource limits), and CachyOS
 

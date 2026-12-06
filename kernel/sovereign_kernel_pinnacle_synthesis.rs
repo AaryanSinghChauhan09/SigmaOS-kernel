@@ -1,5 +1,5 @@
 #![allow(non_camel_case_types)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Pinnacle Linux & BSD Kernel Innovations Subsystem
 // (`src/kernel/sovereign_kernel_pinnacle_synthesis.rs`)
 //

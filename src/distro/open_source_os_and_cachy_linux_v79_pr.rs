@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Unimplemented Ideas & Cachy Linux Missing Components Parity V79 PR Engine
 // (`src/distro/open_source_os_and_cachy_linux_v79_pr.rs`)
 

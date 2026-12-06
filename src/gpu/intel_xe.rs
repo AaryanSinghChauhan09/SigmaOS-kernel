@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Intel Xe/ARC Driver Skeleton
 // Inspired by Linux Intel Xe driver (drivers/gpu/drm/xe/)
 // Provides Intel Xe/ARC GPU control framework with frequency scaling and monitoring

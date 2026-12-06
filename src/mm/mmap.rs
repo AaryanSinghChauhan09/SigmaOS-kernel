@@ -1,5 +1,5 @@
 //! SigmaOS — mmap/munmap/mprotect implementation
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux mm/mmap.c
 //!
 //! Maintains a sorted, non-overlapping list of VMAs for each address space.

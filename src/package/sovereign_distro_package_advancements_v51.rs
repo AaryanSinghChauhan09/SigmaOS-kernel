@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Universal Linux & BSD Package Management Advancements V51
 // Inspired by APT (Debian/Ubuntu), DNF5/RPM (Fedora/RHEL), Pacman (Arch Linux),
 // APK (Alpine Linux), XBPS (Void Linux), pkg/ports (FreeBSD/OpenBSD/NetBSD),

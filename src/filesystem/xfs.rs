@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS: XFS Filesystem Implementation
 // XFS: Aggressive allocation, online repair, project quotas
 // Roadmap item: XFS support for SigmaOS Linux parity (P1: 6-12 months)

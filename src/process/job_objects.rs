@@ -1,5 +1,5 @@
 use std::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Job Objects Subsystem (src/process/job_objects.rs)
 // Integrates Windows Job Objects with Linux cgroups v2 resource controllers, FreeBSD rctl limits,
 // and OpenBSD pledge/unveil sandboxing for process group governance.

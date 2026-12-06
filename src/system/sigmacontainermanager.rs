@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Container Manager
 // Container management inspired by Arch (docker, podman), Debian (docker), and CachyOS
 

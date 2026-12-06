@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Multi-Queue CPU Scheduler & Linux/BSD Hybrid Scheduler Governor
 //
 // Implements a multi-queue CPU scheduler engine inspired by Linux 6.6+ EEVDF, CachyOS BORE,

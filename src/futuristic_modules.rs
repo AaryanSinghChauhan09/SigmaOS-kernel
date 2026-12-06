@@ -4,7 +4,7 @@ use std::string::{String, ToString};
 use std::vec;
 use std::vec::Vec;
 
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Futuristic Modules Engine
 // Implements 10 futuristic OS capabilities: SigmaHolo, SigmaBio, SigmaEdge, SigmaGaia,
 // SigmaPrism, SigmaForge, SigmaPulse, SigmaAtlas, SigmaAurora, and SigmaCortex.

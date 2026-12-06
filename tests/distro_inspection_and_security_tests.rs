@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Distro Inspection & Security Unit Test Suite
 // Inspired by Linux and BSD distribution innovations:
 // - Alpine APK checksum & package parsing

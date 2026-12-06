@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Virtualization & Container Pull Request Gateway Engine
 //
 // Inspired by Linux & BSD virtualization and container ecosystems:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Custom HashSet implementation for SigmaOS
 // Reduces dependency on std::collections::HashSet
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Inspired Network Stack Innovations
 // Zero-dependency, safe Rust implementation of advanced networking features:
 // 1. Linux TCP BBR & CUBIC Congestion Control Engine (Linux bbr/cubic)

@@ -1,5 +1,5 @@
 #![allow(non_camel_case_types)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux Kernel Memory Subsystem Innovations & Gap Closure
 // (`src/kernel/linux_kernel_memory_innovations.rs`)
 //

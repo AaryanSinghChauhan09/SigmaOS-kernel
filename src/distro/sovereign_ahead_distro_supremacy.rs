@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Ahead-of-Distros Innovation Subsystem
 // (`src/distro/sovereign_ahead_distro_supremacy.rs`)
 //

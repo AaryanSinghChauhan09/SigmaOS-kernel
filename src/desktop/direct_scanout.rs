@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Direct Scanout Bypass
 // Inspired by Linux direct scanout for gaming (DRM/KMS)
 // Provides direct scanout bypass for zero-latency fullscreen rendering

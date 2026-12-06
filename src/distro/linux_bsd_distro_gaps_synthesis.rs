@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Distro Gap Closure Synthesis Subsystem
 // (`src/distro/linux_bsd_distro_gaps_synthesis.rs`)
 //

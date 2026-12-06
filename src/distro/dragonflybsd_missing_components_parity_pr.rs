@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign DragonFly BSD Missing Components Parity PR Gateway Engine
 // (`src/distro/dragonflybsd_missing_components_parity_pr.rs`)
 //

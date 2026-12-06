@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kernel Timer Subsystem
 // High-resolution timer management inspired by Linux hrtimers and BSD callouts
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS Init System v1 — PID-1 Service Manager & Boot Orchestrator
 //!
 //! Inspired by systemd (Arch/Debian) and OpenRC (Gentoo) design philosophies.

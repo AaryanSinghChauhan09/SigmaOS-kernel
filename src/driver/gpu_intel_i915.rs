@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Intel i915/i965 Integrated GPU Driver
 // Supports Gen 3-11 Intel integrated graphics (Skylake, Kaby Lake, Coffee Lake, etc.)
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Open Source OS & Debian Linux Unimplemented Ideas V83 PR Engine
 // (`tests/test_open_source_os_debian_unimplemented_ideas_v83_pr.rs`)
 

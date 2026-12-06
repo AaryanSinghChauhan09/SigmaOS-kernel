@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS SigmaBus - Zero-dependency message bus (D-Bus inspired)
 // Provides inter-process communication without any external library dependencies
 // Inspired by D-Bus, HeLin IPC (HeliOS), and Mach ports (macOS/GNU Mach)

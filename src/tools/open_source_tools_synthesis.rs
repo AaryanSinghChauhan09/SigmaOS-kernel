@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Open-Source Tools Synthesis Subsystem
 // Zero-dependency Rust implementations inspired by Fastfetch, Btop++, Rofi, Bat, Fd, Ripgrep, Starship, and Zoxide
 

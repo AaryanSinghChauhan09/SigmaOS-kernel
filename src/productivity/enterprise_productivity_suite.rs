@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Enterprise Productivity Suite
 // Inspired by Google Workspace (Looker Studio, Slides, Docs), Zoho CRM, Salesforce, Odoo, and Bitrix24.
 

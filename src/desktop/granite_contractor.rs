@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS elementaryOS Parity Subsystem: Granite UI, Switchboard, Contractor & ScreenTime
 // Inspired by elementaryOS Granite toolkit, Switchboard Control Center, Contractor Service, and Parental Controls
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux Kernel Parity Subsystem
 // Zero-dependency Rust kernel primitives implementing futex2_waitv, DAMON, Device Mapper, and Pressure Stall Information (PSI)
 

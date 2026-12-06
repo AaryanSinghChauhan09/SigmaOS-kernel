@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS & Fedora GitHub PR Gateway Engine V63
 // (`src/distro/open_source_os_and_fedora_v63_pr.rs`)
 

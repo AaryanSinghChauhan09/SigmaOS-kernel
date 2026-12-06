@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Broadcom WiFi Driver
 // Supports modern Broadcom/Cypress WiFi chipsets (802.11ac/ax)
 

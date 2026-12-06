@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS ArchLinux & Linux Kernel Inspiration Subsystem
 // (`src/arch_kernel_inspirations.rs`)
 

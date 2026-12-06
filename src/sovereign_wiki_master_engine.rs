@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Wiki Master Engine
 // (`src/sovereign_wiki_master_engine.rs`)
 

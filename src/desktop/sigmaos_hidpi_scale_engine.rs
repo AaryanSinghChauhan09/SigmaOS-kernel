@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS — SigmaOS 1Password HiDPI Scale Engine
 // Inspired by SigmaOS branch: 1password-scale-factor
 // Zero external dependencies, Safe Rust

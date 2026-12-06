@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Restore Framework
 // Inspired by Timeshift (https://github.com/linuxmint/timeshift), System Restore (Windows)
 // Provides system snapshot and restore capabilities

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Realtek RTL8169/8111 Gigabit Ethernet Driver
 // Inspired by Linux (drivers/net/ethernet/realtek/8139cp.c) and FreeBSD (sys/dev/re/if_re.c)
 

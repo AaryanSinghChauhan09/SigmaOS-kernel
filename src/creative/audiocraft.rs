@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Audiocraft (Audio Editing Framework)
 // Inspired by Audacity, Ardour, Reaper, LMMS
 // Provides professional audio editing, mixing, and mastering capabilities

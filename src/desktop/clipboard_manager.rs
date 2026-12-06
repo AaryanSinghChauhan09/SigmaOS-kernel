@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Clipboard Manager
 // Inspired by CopyQ and GNOME Clipboard
 // Provides clipboard history and management

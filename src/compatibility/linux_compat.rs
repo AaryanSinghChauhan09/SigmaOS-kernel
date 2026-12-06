@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 /// SigmaOS Linux & BSD Distribution Compatibility & Userland Parity Subsystem (linux_compat)
 /// Linuxulator syscall translation, FreeBSD kqueue EVFILT multiplexing, OpenBSD pledge/unveil filtering, ProcFS, and ELF auxv loader.
 use std::collections::BTreeMap as HashMap;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Shell & REPL Universal Parity Advancements V78 PR Engine
 // Cross-dialect POSIX /bin/sh normalization and execution bridge for Linux & BSD shells
 

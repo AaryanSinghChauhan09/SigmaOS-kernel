@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Command Manager
 // Command management inspired by SigmaOS command structure and Linux shell systems
 

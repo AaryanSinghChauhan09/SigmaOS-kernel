@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Menu Manager
 // Menu management inspired by SigmaOS menu structure and Linux menu systems
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Kernel Subsystem (`src/kernel/hardened_security_mitigations.rs`)
 // Linux kptr_restrict / dmesg_restrict, BSD security sysctl, and Control Flow Integrity (CFI) Engine
 

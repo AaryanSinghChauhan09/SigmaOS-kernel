@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign SigmaOS Linux Pinnacle Gap Closure Engine
 // (`src/distro/sigmaos_linux_pinnacle_gap_closure.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Cadcraft (CAD & Parametric Solid Modeling Framework)
 // Inspired by ArtCraft CadCraft, FreeCAD, AutoCAD, SolidWorks, OpenCASCADE
 

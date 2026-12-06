@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign SigmaOS Linux Gap Closure V72 PR Suite
 
 #[path = "../src/distro/sigmaos_linux_missing_components_v72_pr.rs"]

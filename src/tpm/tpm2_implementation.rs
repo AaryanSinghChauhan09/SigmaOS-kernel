@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS TPM 2.0 Functional Implementation
 // Complete TPM 2.0 command/response handling, PCR management, key operations
 

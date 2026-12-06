@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Vanguard Subsystem Suite
 //! (`src/compatibility/mint_sigmaos_vanguard_subsystem_suite.rs`)
 //!

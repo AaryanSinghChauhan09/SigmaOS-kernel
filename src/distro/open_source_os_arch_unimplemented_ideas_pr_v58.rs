@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Unimplemented Ideas & Arch Linux GitHub Repo
 // Missing Components V58 PR Engine
 // (`src/distro/open_source_os_arch_unimplemented_ideas_pr_v58.rs`)

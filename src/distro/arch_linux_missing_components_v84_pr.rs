@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Arch Linux GitHub Ecosystem Missing Components V84 PR Engine
 // (`src/distro/arch_linux_missing_components_v84_pr.rs`)
 //

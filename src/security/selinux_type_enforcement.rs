@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - SELinux/AppArmor-style Type Enforcement LSM
 // Inspired by Linux SELinux (security/selinux) and AppArmor (security/apparmor)
 // Provides mandatory access control with type enforcement

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source Operating System & Fedora GitHub Ecosystem Parity PR Suite
 // (`src/distro/sovereign_open_source_os_fedora_github_pr_suite.rs`)
 //

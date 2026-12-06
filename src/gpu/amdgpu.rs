@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - AMDGPU Driver with Sysfs Integration
 // Inspired by Linux AMDGPU driver (drivers/gpu/drm/amd/amdgpu/)
 // Provides AMD GPU control via sysfs for frequency scaling, overdrive, and monitoring

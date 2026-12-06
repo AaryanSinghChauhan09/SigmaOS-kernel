@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign System Update Management System for SigmaOS
 // Centralized orchestration for system updates, atomic A/B slot switching, binary delta patching,
 // pre/post-flight health verification, cryptographic verification, and transactional rollback ledger.

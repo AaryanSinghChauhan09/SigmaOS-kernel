@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Information
 // Inspired by neofetch and fastfetch
 // Provides system information display

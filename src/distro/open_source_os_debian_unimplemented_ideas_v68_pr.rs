@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS & Debian Linux Unimplemented Ideas V68 PR Engine
 // (`src/distro/open_source_os_debian_unimplemented_ideas_v68_pr.rs`)
 //

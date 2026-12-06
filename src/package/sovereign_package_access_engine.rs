@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Package Access & Security Token Subsystem
 // Inspired by Linux credentials/cgroups/sec & BSD ucred/capsicum access control:
 // 1. Anonymous Package Repo Access Governor (`AnonymousPackageRepoAccessGovernor`)

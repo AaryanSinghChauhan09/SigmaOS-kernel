@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Xed-Inspired Text Editor
 // Linux Mint Xed-inspired text editor with plugin system and advanced features
 

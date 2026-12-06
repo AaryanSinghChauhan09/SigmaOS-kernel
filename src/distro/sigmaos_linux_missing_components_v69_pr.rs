@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux Missing Components V69 PR Gateway Engine
 // (`src/distro/sigmaos_linux_missing_components_v69_pr.rs`)
 

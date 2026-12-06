@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Supreme Court Governance & Judicial Framework
 // Implements Article I-V Judicial Chambers, Audit Inspection,
 // Rollback Safety Verification, Sandbox Policy Enforcement, and Remedy Dispatch.

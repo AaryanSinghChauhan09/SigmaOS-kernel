@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS Live OS Installer & Bootstrap Engine
 //!
 //! Inspired by archinstall, SigmaOS setup wizards, and Debian debconf.

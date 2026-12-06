@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS NextGen Distro Leap Subsystem
 // Superiority capabilities taking SigmaOS beyond Linux (Fedora, Arch, CachyOS, NixOS, Pop!_OS) & BSD (FreeBSD, OpenBSD, DragonFly BSD) distributions:
 // 1. SovereignSchedExtEngine: BPF-driven extensible scheduler framework (sched_ext) supporting dynamic policy switching (ScxBpfland, ScxLavd, ScxCachyBore, ScxCentral), sub-microsecond preemption, and NUMA node migration.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Mediacraft (Media Player Framework)
 // Inspired by VLC Media Player, MPV, Kodi, Plex
 // Provides professional media playback, streaming, and library management capabilities

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Advanced PCI MSI/MSI-X Vector Management Engine
 // Inspired by Linux (drivers/pci/msi/) & FreeBSD (sys/dev/pci/msi.c)
 // Provides 64-bit Message Signaled Interrupts (MSI/MSI-X), MMIO Table Entry programming,

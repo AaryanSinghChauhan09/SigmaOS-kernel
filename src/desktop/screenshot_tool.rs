@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Screenshot Tool
 // Inspired by GNOME Screenshot and Spectacle
 // Provides screenshot capture functionality

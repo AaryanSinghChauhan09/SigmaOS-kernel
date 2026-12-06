@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - NVIDIA Driver Skeleton
 // Inspired by Linux NVIDIA driver (drivers/gpu/drm/nouveau/)
 // Provides NVIDIA GPU control framework for Nouveau (open-source) and proprietary driver integration

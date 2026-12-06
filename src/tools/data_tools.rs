@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Data Professional Tools & Analytics Engine for SigmaOS
 // Inspired by DuckDB, Apache Arrow, Polars, and Pandas
 // Provides fast tabular queries, columnar dataset inspection, ETL pipelines, and statistical summaries.

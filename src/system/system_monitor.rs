@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Monitor
 // Inspired by htop, btop, and gnome-system-monitor
 // Provides system resource monitoring

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS General-Purpose OS Transformation Suite & 24-Month Architecture Engine
 //! (`src/compatibility/general_purpose_os_transformation_suite.rs`)
 //!

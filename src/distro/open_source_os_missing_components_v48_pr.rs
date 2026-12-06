@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Open Source OS Missing Components V48 PR Engine
 //! (`src/distro/open_source_os_missing_components_v48_pr.rs`)
 //!

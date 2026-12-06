@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Waypaper Wallpaper Manager
 // Inspired by Waypaper (https://github.com/copycat-killer/waypaper)
 // Provides wallpaper management for Wayland

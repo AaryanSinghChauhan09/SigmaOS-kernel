@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Linux & BSD Ecosystem Gap Closure V69 PR Suite
 // (`src/distro/sovereign_linux_bsd_ecosystem_gap_closure_v69_pr.rs`)
 //

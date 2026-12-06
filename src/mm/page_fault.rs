@@ -1,5 +1,5 @@
 //! SigmaOS — Page Fault Handler (#PF exception handler)
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux mm/fault.c and arch/x86/mm/fault.c
 //!
 //! Handles #PF exceptions:

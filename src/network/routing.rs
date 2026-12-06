@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS: Network Routing Engine
 // Implements packet routing, forwarding, and network lookup
 #![no_std]

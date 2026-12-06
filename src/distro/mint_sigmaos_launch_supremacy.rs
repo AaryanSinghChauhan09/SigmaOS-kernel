@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Mint & SigmaOS Launch Supremacy Suite
 //!
 //! Architected to surpass Linux Mint (https://github.com/linuxmint) and SigmaOS (https://github.com/AaryanSinghChauhan09/sigmaos):

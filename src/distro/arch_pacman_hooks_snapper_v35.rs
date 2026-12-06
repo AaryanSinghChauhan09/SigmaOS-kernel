@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS ALPM Transaction Hooks & Snapper Btrfs Snapshot Engine
 //!
 //! Inspired by Arch Linux's libalpm post-transaction hooks (snap-pac / pacman-hook)

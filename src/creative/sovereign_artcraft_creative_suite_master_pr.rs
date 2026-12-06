@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Artcraft Creative Suite Master PR Gateway
 // (`src/creative/sovereign_artcraft_creative_suite_master_pr.rs`)
 //

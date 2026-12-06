@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux & BSD Ecosystem Parity PR Suite V41
 // (`src/distro/sovereign_linux_bsd_ecosystem_parity_v41_pr.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Waybar Status Bar
 // Inspired by Waybar (https://github.com/Alexays/Waybar)
 // Provides status bar for Wayland with module system

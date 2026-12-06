@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Distro Package Advancements Suite V78 PR Gateway
 // (`src/package/sovereign_distro_package_advancements_v78_pr.rs`)
 //

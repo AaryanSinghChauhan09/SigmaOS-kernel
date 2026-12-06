@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Ftrace (Function Tracer) Subsystem
 // Function tracing and instrumentation inspired by Linux ftrace
 

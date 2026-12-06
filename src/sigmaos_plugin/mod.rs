@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS-Inspired Plugin System
 // SigmaOS Quickshell-inspired plugin architecture with manifest system
 

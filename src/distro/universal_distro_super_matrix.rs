@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Universal Distro Super-Convergence & Innovation Engine
 // (src/distro/universal_distro_super_matrix.rs)
 //

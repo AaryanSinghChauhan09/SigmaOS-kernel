@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 SigmaOS Contributors
 
 //! Integration Test Suite for V86 Open Source OS Unimplemented Ideas & Cachy Linux Missing Components PR Engine

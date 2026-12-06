@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Pdfcraft ArtCraft Missing Components V73 PR Engine & Integration
 
 #[path = "../src/creative/pdfcraft_artcraft_missing_components_v73_pr.rs"]

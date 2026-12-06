@@ -1,5 +1,5 @@
 //! SigmaOS — RISC-V 64-bit Architecture Module
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux arch/riscv/ and FreeBSD sys/riscv/
 #![allow(dead_code, unused)]
 

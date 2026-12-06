@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS Security, Privacy & Governance (Items 61-80)
 //! Enterprise-grade security posture, MAC engine, secrets keyring, zero-trust network,
 //! runtime sandboxing, integrity monitoring, audit trails, privacy dashboard,

@@ -2,7 +2,7 @@
 extern crate alloc;
 use alloc::format;
 use alloc::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - VoiceCraft Neural DSP & Audio Advancements V68 PR Proposal Suite
 // (`src/creative/voicecraft_neural_dsp_advancements_v68_pr.rs`)
 //

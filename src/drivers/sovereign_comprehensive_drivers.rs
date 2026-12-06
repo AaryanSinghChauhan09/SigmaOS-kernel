@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Comprehensive Drivers Engine
 // Zero-dependency hardware driver suite inspired by Linux & BSD subsystems
 // Supporting Wi-Fi 7 MLO, Intel Xe2 Battlemage GPU, CXL 3.0 Optical Pools,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR GPL-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sovereign Publication-Inspired Permission Subsystem for SigmaOS
 //!
 //! Inspired by leading tech and security publications (ItsFOSS, HowToGeek, XDA,

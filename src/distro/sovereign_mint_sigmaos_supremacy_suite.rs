@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Supremacy Suite
 //!
 //! Inspired by Linux Mint (https://github.com/linuxmint) and SigmaOS (https://github.com/AaryanSinghChauhan09/sigmaos):

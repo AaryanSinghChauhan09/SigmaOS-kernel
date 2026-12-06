@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration test for Sovereign OS Documentation & GitHub Wiki Consolidation Engine
 
 #[path = "../src/community/sovereign_documentation_consolidation_pr_engine.rs"]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Omakase Ultimate Parity Engine
 // (`src/distro/sigmaos_omakase_ultimate_parity.rs`)
 //

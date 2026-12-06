@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Coexistence & Interoperability Engine
 //! (`src/compatibility/mint_sigmaos_coexistence_interop_engine.rs`)
 //!

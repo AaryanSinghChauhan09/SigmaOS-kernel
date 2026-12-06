@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sigma Display Manager
 // Provides display output management following COMPOSITION OVER INHERITANCE,
 // SEPARATION OF CONCERNS, SINGLE RESPONSIBILITY, and MODULAR DESIGN principles.

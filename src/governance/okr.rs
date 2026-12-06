@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 /// Strategic OKR Engine & Milestone Evaluation Subsystem for SigmaOS
 use std::string::{String, ToString};
 use std::vec::Vec;

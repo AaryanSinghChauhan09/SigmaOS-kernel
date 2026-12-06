@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Effectcraft (Effect Engine Framework)
 // Inspired by ArtCraft EffectCraft, Blender Compositing, After Effects, OBS Studio
 // Provides professional visual effects, compositing, and post-processing capabilities

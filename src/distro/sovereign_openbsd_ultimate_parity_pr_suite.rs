@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - OpenBSD Ultimate Parity & Core Subsystems PR Suite
 // (`src/distro/sovereign_openbsd_ultimate_parity_pr_suite.rs`)
 //

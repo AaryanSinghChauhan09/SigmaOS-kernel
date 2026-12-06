@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux & BSD Ecosystem Advancements Suite V25
 // (`src/distro/sovereign_linux_bsd_ecosystem_advancements_v25.rs`)
 //

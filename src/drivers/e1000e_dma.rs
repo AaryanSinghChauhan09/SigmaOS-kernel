@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Intel e1000e NIC Real Tx/Rx Ring Buffers on Live PCIe
 // Inspired by Linux e1000e driver (drivers/net/ethernet/intel/e1000e)
 // Provides real DMA ring buffer programming for PCIe NIC

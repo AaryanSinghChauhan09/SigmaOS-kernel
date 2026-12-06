@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS High-Definition Audio (HDA) Codec Driver
 // Supports Intel HDA, Realtek ALC, and Conexant audio codecs
 

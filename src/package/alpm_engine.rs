@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign ALPM Engine (Arch Linux Package Management Engine Parity)
 // Inspired by https://github.com/archlinux/pacman (libalpm)
 //

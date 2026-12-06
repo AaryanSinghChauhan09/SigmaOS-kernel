@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // OOP-based ML Training for SigmaOS
 // Based on Ideas-999-Structured: AI & Machine Learning Item 936
 // Implements model training and optimization

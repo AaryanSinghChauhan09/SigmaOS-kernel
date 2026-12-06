@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Community & Ecosystem Architecture (Phase 6: 2026+)
 // Implements SigmaOS-inspired community features and multi-distro bridges.
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Huge Pages (2MiB / 1GiB) & Transparent Huge Page (THP) Coalescing Subsystem (`src/memory/huge_pages.rs`)
 // Inspired by Linux Transparent Huge Pages (mm/huge_memory.c) and FreeBSD Superpages (sys/vm/vm_superpage.c).
 // Provides 2MiB / 1GiB Huge Page Pool allocation, THP transparent page coalescing,

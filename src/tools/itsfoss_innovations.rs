@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // ItsFOSS Inspired Open-Source Desktop & System Innovations for SigmaOS
 // Zero-dependency, safe Rust, #![no_std] compliant architecture
 

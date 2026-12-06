@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS x86_64 User Mode (Ring 3) & Task State Segment (TSS) Protection Engine
 // Inspired by Linux (arch/x86/kernel/process_64.c, entry_64.S) and FreeBSD (sys/amd64/amd64/machdep.c)
 // Enhanced with additional BSD security features and Linux scheduler integration

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Standalone integration test suite for SigmaOS Maintenance Operating Model Engine
 
 #[path = "../src/governance/maintenance_operating_model.rs"]

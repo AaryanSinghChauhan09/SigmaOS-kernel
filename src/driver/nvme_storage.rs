@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS NVMe Storage Driver
 // Supports NVMe 1.0+ SSDs with queue pair and completion queue management
 

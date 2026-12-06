@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Hardware Profiler
 // Hardware performance profiling and benchmarking inspired by Arch and Debian
 

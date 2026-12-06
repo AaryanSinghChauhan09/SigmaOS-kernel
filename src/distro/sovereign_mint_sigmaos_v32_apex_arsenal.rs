@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux Mint & SigmaOS Apex Arsenal Suite V32
 // (`src/distro/sovereign_mint_sigmaos_v32_apex_arsenal.rs`)
 //

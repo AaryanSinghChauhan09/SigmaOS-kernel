@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - PDF Viewer
 // Inspired by Evince and Okular
 // Provides PDF viewing and navigation

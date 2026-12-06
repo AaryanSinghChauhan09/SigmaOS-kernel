@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Open-Source Web Browser Advancements V82 PR Engine
 // Natively implements innovations inspired by Firefox, Chromium, LibreWolf, Mullvad, Brave, Tor Browser, Ladybird, Zen Browser, Floorp, Waterfox, Orion, Vivaldi, and DuckDuckGo.
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Integration Test Suite for Open-Source OS Unimplemented Ideas V72 & CachyOS Missing Components V71 PR Engines
 
 #[path = "../src/distro/open_source_os_unimplemented_ideas_v72_pr.rs"]

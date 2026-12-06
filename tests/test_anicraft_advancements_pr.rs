@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Sovereign AniCraft Advancements PR Gateway & Integration
 
 #[path = "../src/creative/mod.rs"]

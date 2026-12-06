@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Independent Complete OS Engine
 // (`tests/test_sovereign_independent_complete_os_engine.rs`)
 

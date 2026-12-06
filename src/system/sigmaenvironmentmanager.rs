@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Environment Manager
 // Environment variable management inspired by SigmaOS environment and Linux env systems
 

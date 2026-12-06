@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS — Arch Linux Distro Gap Closure Advancements Suite V38 (PR Edition)
 // Synthesizes complete parity between SigmaOS & Arch Linux ecosystem innovations.
 

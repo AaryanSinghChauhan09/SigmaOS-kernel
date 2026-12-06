@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Missing Open Source Operating Systems Gap Closure Subsystem
 // (`src/open_source_os_gap_closure.rs`)
 //

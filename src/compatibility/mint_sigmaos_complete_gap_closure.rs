@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Complete Gap Closure Engine
 //! (`src/compatibility/mint_sigmaos_complete_gap_closure.rs`)
 //!

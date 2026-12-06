@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS klib::bitmap - Atomic Bitmap for Resource Tracking (zero external dependencies)
 // Inspired by Linux's bitmap.h and the POSIX bitset API
 // Uses only core atomics, no std or alloc required

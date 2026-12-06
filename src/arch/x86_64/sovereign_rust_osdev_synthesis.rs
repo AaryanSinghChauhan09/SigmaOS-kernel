@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS - Sovereign rust-osdev Ecosystem Synthesis & PR Gateway
 // Inspired by https://github.com/rust-osdev (`bootloader`, `x86_64`, `volatile`, `uart_16550`,
 // `linked_list_allocator`, `pic8259`, `acpi`, `uefi-rs`, `spin`, `pci_types`, `vga`, `raw-cpuid`,

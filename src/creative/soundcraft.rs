@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - SoundCraft (DAW & Audio Synthesis Module)
 // Inspired by ArtCraft SoundCraft, Pro Tools, Ableton Live, Logic Pro, FL Studio
 // Provides professional digital audio workstation, audio synthesis, 3D spatial mixing, and mastering capabilities in PR format

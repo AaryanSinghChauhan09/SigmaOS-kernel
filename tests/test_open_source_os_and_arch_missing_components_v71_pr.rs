@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Open Source OS Unimplemented Ideas & Arch Linux Missing Components V71 PR Engines
 
 #[path = "../src/distro/arch_linux_missing_components_v71_pr.rs"]

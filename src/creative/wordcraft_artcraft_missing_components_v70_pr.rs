@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - WordCraft & ArtCraft Missing Components Parity PR Gateway V70
 // (`src/creative/wordcraft_artcraft_missing_components_v70_pr.rs`)
 //

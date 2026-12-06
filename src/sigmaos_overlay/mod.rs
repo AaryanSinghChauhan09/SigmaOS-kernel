@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Overlay Components
 // SigmaOS Quickshell-inspired overlay panels for fullscreen interactions
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Garuda Linux & NomadBSD/GhostBSD Distro Innovations Engine
 // Parity implementations for Garuda Linux Zen Kernel & Auto-CPUFreq performance governors,
 // NomadBSD/GhostBSD live ZFS persistence overlays, and GNU Guix Shepherd service management.

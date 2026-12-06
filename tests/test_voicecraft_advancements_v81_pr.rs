@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - VoiceCraft V81 Zero-Shot Speech Synthesis & Audio DSP Advancements Integration Test
 // (`tests/test_voicecraft_advancements_v81_pr.rs`)
 

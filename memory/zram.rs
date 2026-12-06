@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - ZRAM Compressed RAM Swap
 // Inspired by Linux ZRAM (drivers/block/zram/zram_drv.c)
 // Provides compressed RAM-based swap device for improved performance

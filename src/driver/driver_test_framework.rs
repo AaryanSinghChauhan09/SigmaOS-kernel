@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Driver Testing Framework
 // Unified test harness for Phase 2 hardware drivers with QEMU simulation support
 

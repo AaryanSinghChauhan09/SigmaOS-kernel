@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Model3D (3D Modeling Framework)
 // Inspired by Blender, Maya, 3ds Max, Cinema 4D
 // Provides professional 3D modeling, sculpting, and rendering capabilities

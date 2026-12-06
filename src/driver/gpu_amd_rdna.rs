@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS AMD RDNA/AMDGPU Driver
 // Supports modern AMD discrete and integrated GPUs (RDNA, RDNA2, RDNA3, Vega)
 

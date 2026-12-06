@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS — Assembly Bootstrap Entry PR Suite
 // Implements bare-metal assembly bootstrap components inspired by Linux head_64.S, FreeBSD locore.S, and OpenBSD locore.s.
 

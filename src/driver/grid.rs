@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Peripheral Archive Grid (PeripheralArchiveGrid)
 // Provides simulated grid layouts for legacy hardware components with absolute zero overhead
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS HID Input Device Driver
 // Supports USB HID devices: keyboards, mice, touchpads
 

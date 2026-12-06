@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR GPL-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS ISO Architecture Module
 //! Inspired by: Linux Mint ISO, SigmaOS 4.0.6, Arch Linux archiso, Debian live-build,
 //!              FreeBSD bsdinstall, OpenBSD autoinstall, ReactOS, DragonFlyBSD

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Process Manager Architecture & Plan Verification Test Suite
 
 use std::collections::{HashMap, VecDeque};

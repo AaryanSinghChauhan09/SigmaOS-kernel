@@ -5,7 +5,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Pdfcraft & ArtCraft Missing Components Parity PR Gateway
 // (`src/creative/pdfcraft_missing_components_parity_pr.rs`)
 

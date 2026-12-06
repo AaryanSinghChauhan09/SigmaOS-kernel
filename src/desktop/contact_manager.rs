@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Contact Manager
 // Inspired by GNOME Contacts and KDE Kontact
 // Provides contact management

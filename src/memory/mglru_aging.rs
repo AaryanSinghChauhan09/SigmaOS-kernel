@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Multi-Generational LRU (MGLRU) Page Aging Subsystem for SigmaOS (`src/memory/mglru_aging.rs`)
 // Inspired by Linux MGLRU (mm/vmscan.c, CONFIG_LRU_GEN) and FreeBSD Page Daemon (sys/vm/vm_pageout.c)
 // Implements multi-generational page aging queues (Max 4 Generations), Page Table Access Bit scanning,

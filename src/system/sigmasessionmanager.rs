@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Session Manager
 // Session management inspired by SigmaOS uwsm session and Linux session systems
 

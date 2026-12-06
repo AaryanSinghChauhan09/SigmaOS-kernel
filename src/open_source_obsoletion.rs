@@ -1,5 +1,5 @@
 use std::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Open Source Obsoletion Subsystem (`src/open_source_obsoletion.rs`)
 // Comprehensive, zero-dependency, AI-native `#![no_std]` implementations designed
 // to surpass and make legacy open-source projects (Git, Systemd, WireGuard,

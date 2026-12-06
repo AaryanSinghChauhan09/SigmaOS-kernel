@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - PDFcraft (PDF Tools Framework)
 // Inspired by ArtCraft PdfCraft, Adobe Acrobat, PDFtk, LibreOffice Draw
 // Provides professional PDF editing, viewing, and manipulation capabilities

@@ -1,5 +1,5 @@
 //! SigmaOS — AArch64 Architecture Module
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux arch/arm64/ and FreeBSD sys/arm64/
 #![allow(dead_code, unused)]
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS QEMU Runtime Foundational Parity Suite
 //! (`src/kernel/qemu_runtime_foundational_parity_suite.rs`)
 //!

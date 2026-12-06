@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS ItsFOSS Productivity Applications Subsystem
 // Zero-dependency Rust desktop applications inspired by Linux Mint Hypnotix IPTV, Warpinator LAN sharing, Bulky batch renamer, and Sticky notes
 

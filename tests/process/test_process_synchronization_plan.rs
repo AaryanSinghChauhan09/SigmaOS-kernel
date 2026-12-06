@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Process Synchronization Architecture & Subsystem Contract Test Suite
 
 extern crate alloc;

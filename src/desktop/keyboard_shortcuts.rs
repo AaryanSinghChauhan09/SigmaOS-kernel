@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Keyboard Shortcuts
 // Inspired by GNOME Settings and system-config-keyboard
 // Provides keyboard shortcut management

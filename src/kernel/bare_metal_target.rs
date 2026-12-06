@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Bare-Metal x86_64 `#![no_std]` Target Boot & System Subsystem for SigmaOS (`src/kernel/bare_metal_target.rs`)
 // Inspired by Linux Limine / UEFI early boot protocols (`arch/x86/boot/`) and FreeBSD `sys/boot/`.
 // Provides `#![no_std]` compliant early boot initialization, GDT/IDT/TSS setup, CR0/CR4 CPU register setup,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Extended Tech Media Innovations Engine
 // Inspired by WindowsCentral, WindowsLatest, TechSpot, PCWorld, TechPowerUp, TheNewStack,
 // LinuxFoundation, InfoWorld, KDnuggets, MarkTechPost, HWBusters, Phoronix, ItsFOSS, 9to5Linux,

@@ -7,7 +7,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::f32::consts::PI;
 
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - 3DCraft Spatial Computing & Advanced 3D Rendering Advancements V74 PR Proposal Suite
 // (`src/creative/threedcraft_advancements_v74_pr.rs`)
 //

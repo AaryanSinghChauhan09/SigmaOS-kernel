@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - ArtCraft Advancements V86 PR Integration Test Suite
 // (`tests/test_artcraft_advancements_v86_pr.rs`)
 

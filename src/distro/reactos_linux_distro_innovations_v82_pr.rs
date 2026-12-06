@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign ReactOS & Linux Distribution Innovations V82 PR Gateway
 // (`src/distro/reactos_linux_distro_innovations_v82_pr.rs`)
 //

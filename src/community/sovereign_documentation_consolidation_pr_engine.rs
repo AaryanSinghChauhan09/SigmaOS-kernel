@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign OS Documentation & GitHub Wiki Consolidation Engine
 // Takes inspiration from Linux & BSD distributions (Arch Wiki, FreeBSD Handbook, Gentoo Docs, OpenBSD Man Pages, GNU Info)
 // to consolidate Man pages, Info pages, /usr/share/doc, and Wiki/Handbooks into GitHub Wiki PR format.

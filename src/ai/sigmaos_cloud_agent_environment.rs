@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS — SigmaOS Cloud Agent Environment Engine
 // Inspired by SigmaOS branch: cloud-agent-environment
 // Zero external dependencies, Safe Rust

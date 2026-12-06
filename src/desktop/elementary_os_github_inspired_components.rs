@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Elementary OS GitHub Inspired Components Suite
 // (`src/desktop/elementary_os_github_inspired_components.rs`)
 //

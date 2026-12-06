@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Apex Mastery Suite
 //!
 //! Inspired by Linux Mint (`muffin`, `nemo`, `xviewer`) and SigmaOS (`sigmaos-hyprland`, `sigmaos-ipc`, `sigmaos-handheld`):

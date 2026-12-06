@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Independent Complete Operating System Architecture Engine
 // (`src/distro/sovereign_independent_complete_os_engine.rs`)
 //

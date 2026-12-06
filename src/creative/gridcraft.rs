@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Gridcraft (Spreadsheet, Data Analytics & Visualization Engine)
 // Inspired by ArtCraft Gridcraft, Microsoft Excel, Google Sheets, LibreOffice Calc
 // Provides spreadsheet computation, formula evaluation, pivot tables, and data charts in PR format.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Virtual & Physical Address Translation Engine
 //
 // Inspired by Linux x86_64 5-level paging (P4D/PUD/PMD/PTE) & direct-map (PAGE_OFFSET),

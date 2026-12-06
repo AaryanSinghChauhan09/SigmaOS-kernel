@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Operating System — Standalone Workstation CLI & Runtime
 //
 // Follows all foundational principles:

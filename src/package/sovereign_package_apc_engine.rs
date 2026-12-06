@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Package Async Procedure Call (APC) & Asynchronous IPC Engine
 // Inspired by Linux POSIX cancellation, io_uring ASYNC_CANCEL & ring completions,
 // FreeBSD Capsicum descriptor rights RPCs, and Mach IPC port rights:

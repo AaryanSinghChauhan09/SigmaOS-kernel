@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Arch Linux Parity PR Suite (`src/distro/arch_linux_parity_pr_suite.rs`)
 //
 // Zero-dependency `#![no_std]` Rust implementations absorbing missing Arch Linux components in PR format:

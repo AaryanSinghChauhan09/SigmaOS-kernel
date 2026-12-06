@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Open Source OS Universal Parity Synthesis V81 PR Engine
 // (`tests/test_open_source_os_missing_components_v81_pr.rs`)
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Arch Linux Gap Closure Subsystem
 // Zero-dependency Rust implementations closing all remaining feature gaps between SigmaOS and Arch Linux:
 // pacman-key keyring trust chain, paccache archive pruning, ALPM hooks engine, sysusers/tmpfiles declarative provisioner, and archiso builder

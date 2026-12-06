@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Fedora Remote Subsystem
 // Native Rust implementation of Fedora-inspired remote administration features:
 // - Cockpit Web-based Remote Management Console (`FedoraCockpitRemoteBridge`)

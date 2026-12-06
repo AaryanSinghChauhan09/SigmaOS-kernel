@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Mint & SigmaOS-Inspired Features
 // Combines Linux Mint user experience with SigmaOS security innovations
 

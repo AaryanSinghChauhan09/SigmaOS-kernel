@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Debian Linux GitHub Repo Missing Components V78 PR Engine
 // (`src/distro/debian_github_repo_missing_components_v78_pr.rs`)
 

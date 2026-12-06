@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Realtek RTL8169 NIC Real Tx/Rx Ring Buffers on Live PCIe
 // Inspired by Linux r8169 driver (drivers/net/ethernet/realtek/r8169)
 // Provides real DMA ring buffer programming for PCIe NIC

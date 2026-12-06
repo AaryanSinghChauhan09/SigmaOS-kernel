@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR GPL-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS — Arch Linux pacman 7.0 JSON Bridge
 //!
 //! Implements pacman 7.0 `--json` output format for all query commands:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Syscall ABI Compatibility Engine for SigmaOS
 //
 // Provides multi-ABI execution emulation across Linux System V AMD64 ABI,

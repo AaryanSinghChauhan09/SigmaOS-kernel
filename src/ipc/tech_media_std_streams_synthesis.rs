@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Tech Media Inspired Standard Streams Subsystem
 // Zero-dependency Rust implementations for stream ANSI formatting, structured JSON logging, zero-copy splice/tee routing, and PQC stdio multiplexing
 

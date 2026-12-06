@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Driver Manager (inspired by Linux Mint Driver Manager)
 // Inspired by Linux Mint Driver Manager (https://github.com/linuxmint/mintdrivers)
 // Provides hardware driver management

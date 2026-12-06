@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Alias Manager
 // Alias management inspired by SigmaOS menu aliases and Linux alias systems
 

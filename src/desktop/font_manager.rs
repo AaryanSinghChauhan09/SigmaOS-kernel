@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Font Manager
 // Inspired by GNOME Fonts and Font Manager
 // Provides font installation and management

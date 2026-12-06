@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS FreeBSD Missing Components V65 PR Gateway Engine
 // (`src/distro/freebsd_missing_components_v65_pr.rs`)
 //

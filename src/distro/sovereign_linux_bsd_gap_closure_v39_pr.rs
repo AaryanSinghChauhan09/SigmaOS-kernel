@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux & BSD Distro Gap Closure PR Suite V39
 // (`src/distro/sovereign_linux_bsd_gap_closure_v39_pr.rs`)
 //

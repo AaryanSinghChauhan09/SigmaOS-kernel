@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS Arch Rolling Release Update & Snapshot Scheduler Engine
 //!
 //! Inspired by Arch Linux's `checkupdates` script and SigmaOS's system maintenance workflow.

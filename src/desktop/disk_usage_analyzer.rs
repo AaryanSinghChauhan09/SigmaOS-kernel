@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Disk Usage Analyzer
 // Inspired by Baobab and QDirStat
 // Provides disk usage analysis and visualization

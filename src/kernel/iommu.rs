@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS IOMMU (Input/Output Memory Management Unit) Subsystem
 // Device memory isolation and DMA remapping inspired by Linux IOMMU
 

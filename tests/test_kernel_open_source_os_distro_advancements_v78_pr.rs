@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Kernel Open Source OS & Distro Advancements V78 PR Gateway
 // (`tests/test_kernel_open_source_os_distro_advancements_v78_pr.rs`)
 

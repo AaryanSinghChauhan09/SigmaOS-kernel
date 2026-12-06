@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Elementary OS Ecosystem Expansion Suite V64
 // (`src/desktop/elementary_os_ecosystem_expansion_v64.rs`)
 

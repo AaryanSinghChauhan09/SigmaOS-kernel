@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - FontCraft V80 Typography Advancements Integration Test
 // (`tests/test_fontcraft_advancements_v80_pr.rs`)
 

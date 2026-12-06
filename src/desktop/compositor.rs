@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Desktop Environment Integration (Compositor/Window Manager)
 // Inspired by Wayland compositors (Weston, Mutter, KWin) and X11 window managers
 // Provides basic compositor and window manager functionality

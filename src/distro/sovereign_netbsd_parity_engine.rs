@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign NetBSD Parity Engine
 // (`src/distro/sovereign_netbsd_parity_engine.rs`)
 //

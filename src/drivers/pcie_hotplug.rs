@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - PCIe Hot-Plug Interrupt Re-initialization
 // Inspired by Linux PCIe hotplug support (drivers/pci/hotplug.c)
 // Provides PCIe device hot-plug detection and interrupt re-initialization

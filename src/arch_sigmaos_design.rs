@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Arch + SigmaOS Consolidated Design-Philosophy Module
 // (`src/arch_sigmaos_design.rs`)
 //

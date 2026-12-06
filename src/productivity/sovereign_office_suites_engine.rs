@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS Sovereign Office Suites Parity Engine
 //!
 //! Models and implements cohesive office productivity engines:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source Operating System Unimplemented Ideas PR Suite
 // (`src/distro/open_source_os_unimplemented_ideas_pr_suite.rs`)
 //

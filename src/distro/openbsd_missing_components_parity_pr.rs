@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OpenBSD Missing Components Parity PR Gateway Engine
 // (`src/distro/openbsd_missing_components_parity_pr.rs`)
 //

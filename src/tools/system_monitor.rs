@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Advanced System Monitor
 // Real implementation of system monitoring tools (btop, fastfetch, power diagnostics)
 

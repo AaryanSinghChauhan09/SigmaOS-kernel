@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Network Manager
 // Inspired by NetworkManager for Linux
 // Provides network connection management

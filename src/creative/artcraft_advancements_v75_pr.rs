@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Artcraft Advancements V75 PR Proposal Suite
 // (`src/creative/artcraft_advancements_v75_pr.rs`)
 //

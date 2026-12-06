@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Lutris Integration
 // Inspired by Lutris (https://github.com/lutris/lutris)
 // Provides Lutris game manager integration for Wine games

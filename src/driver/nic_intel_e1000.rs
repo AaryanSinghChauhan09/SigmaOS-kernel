@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Intel e1000/i210 Ethernet Driver
 // Supports Intel 1GB/10GB Ethernet controllers (82540, 82541, 82545, i210, i350, etc.)
 

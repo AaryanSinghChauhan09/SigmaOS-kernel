@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration tests for OpenBSD Missing Components V74 PR Suite
 // (`tests/test_openbsd_missing_components_v74_pr.rs`)
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Monitor Framework
 // Inspired by htop, iotop, nethogs, glances
 // Provides system monitoring capabilities

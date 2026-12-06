@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Filmcraft & ArtCraft Missing Components Parity PR Gateway V67
 // (`src/creative/filmcraft_artcraft_missing_components_v67_pr.rs`)
 //

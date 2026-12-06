@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Software Manager (inspired by Linux Mint Software Manager)
 // Inspired by Linux Mint Software Manager (https://github.com/linuxmint/mintinstall)
 // Provides software installation and management

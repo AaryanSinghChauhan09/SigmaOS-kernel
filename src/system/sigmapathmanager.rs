@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Path Manager
 // Path management inspired by SigmaOS $SIGMAOS_PATH and Linux path systems
 

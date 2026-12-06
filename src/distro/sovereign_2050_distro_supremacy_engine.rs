@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS 2050 Distro Supremacy Engine
 // (`src/distro/sovereign_2050_distro_supremacy_engine.rs`)
 //

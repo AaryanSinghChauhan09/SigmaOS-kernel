@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Archive Tools (tar/zip Inspiration)
 //! Archive manager, compression tools, and archive operations
 

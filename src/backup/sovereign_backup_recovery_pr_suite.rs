@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sovereign Linux & BSD Inspired Backup, Recovery, Snapshot & Live ISO PR Suite
 //! (`src/backup/sovereign_backup_recovery_pr_suite.rs`)
 //!

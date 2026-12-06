@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Text Editor
 // Inspired by VS Code, GNOME Builder, and Kate
 // Provides text and code editing capabilities

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - epoll/kqueue Event Notification Subsystem
 // Inspired by Linux epoll (fs/eventpoll.c) and FreeBSD kqueue (sys/kern/kqueue.c)
 // Provides scalable event notification for file descriptors

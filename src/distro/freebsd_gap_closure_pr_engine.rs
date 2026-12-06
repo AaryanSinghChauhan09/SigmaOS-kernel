@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - FreeBSD Complete Parity & Ecosystem Gap Closure Engine
 // (`src/distro/freebsd_gap_closure_pr_engine.rs`)
 

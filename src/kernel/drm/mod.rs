@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Native DRM/KMS Framebuffer & Atomic Modesetting Engine
 // Direct Rendering Manager (DRM) and Kernel Mode Setting (KMS) engine for display hardware
 

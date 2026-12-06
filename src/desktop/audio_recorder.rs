@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Audio Recorder
 // Inspired by Audacity and GNOME Sound Recorder
 // Provides audio recording functionality

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 /// SigmaOS: Process Scheduler (EEVDF - Earliest Eligible Virtual Deadline First)
 /// Implements fair, preemptible scheduling with time-slice management
 use super::manager::Priority;

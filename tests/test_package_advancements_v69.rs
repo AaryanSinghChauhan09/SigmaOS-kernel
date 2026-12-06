@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Distro Package Advancements V69 Engine & PR Gateway
 
 // The #[path]-included src files reference `crate::package::universal` in their

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Firewall Configuration Framework
 // Inspired by UFW (https://github.com/ufw-team/ufw), firewalld, iptables
 // Provides firewall management and configuration

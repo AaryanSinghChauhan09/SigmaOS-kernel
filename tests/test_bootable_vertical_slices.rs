@@ -1,5 +1,5 @@
 extern crate alloc;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Bootable Vertical Slices Missing Components PR Engine
 // (`tests/test_bootable_vertical_slices.rs`)
 

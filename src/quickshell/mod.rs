@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Quickshell-Inspired Desktop Shell
 // SigmaOS Quickshell-inspired unified desktop shell system
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Gamescope Performance Monitoring
 // Inspired by Gamescope (https://github.com/ValveSoftware/gamescope)
 // Provides performance monitoring and compositing for games

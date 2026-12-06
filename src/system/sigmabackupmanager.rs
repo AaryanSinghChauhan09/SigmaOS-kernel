@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Backup Manager
 // Backup management inspired by Arch (borg), Debian (restic), and CachyOS
 

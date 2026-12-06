@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Universal Parity Synthesis V83 PR Engine
 // (`src/distro/open_source_os_missing_components_v83_pr.rs`)
 //

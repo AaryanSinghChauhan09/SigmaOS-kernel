@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Figcraft & ArtCraft Missing Components Parity PR Gateway V69
 // (`src/creative/figcraft_artcraft_missing_components_v69_pr.rs`)
 //

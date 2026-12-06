@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Intel iwlwifi Wireless Driver
 // Inspired by Linux (drivers/net/wireless/intel/iwlwifi/) and FreeBSD (sys/dev/iwm/)
 

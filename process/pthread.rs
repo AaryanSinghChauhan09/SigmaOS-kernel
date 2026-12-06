@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - POSIX Threads (pthread) Library
 // Inspired by Linux pthread (NPTL) and BSD pthread implementation
 // Provides POSIX-compliant threading API

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux & BSD Inspired GTK Toolkit Engine
 // Features:
 // - Libadwaita & GNOME style AdwStyleManager (Dark/Light theme & accent color maps)

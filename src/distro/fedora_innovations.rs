@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux Fedora Parity & Signature Innovations Subsystem
 // (`src/distro/fedora_innovations.rs`)
 //

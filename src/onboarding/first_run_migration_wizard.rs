@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS First-Run Migration Wizard & Conversion Engine
 // (`src/onboarding/first_run_migration_wizard.rs`)
 //

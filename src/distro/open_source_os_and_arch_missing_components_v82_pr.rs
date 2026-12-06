@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS & Arch Linux Ecosystem Parity V82 Master Gateway
 // (`src/distro/open_source_os_and_arch_missing_components_v82_pr.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Designcraft (Design Tools Framework)
 // Inspired by ArtCraft DesignCraft, Figma, Canva, Adobe XD, Sketch
 // Provides professional design, layout, and prototyping capabilities

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Profile Manager
 // Profile management inspired by SigmaOS profiles and Linux profile systems
 

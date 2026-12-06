@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS Dynamic Power Profiles & Battery Optimization Engine
 //!
 //! Inspired by SigmaOS's battery optimization daemons and Arch Linux's

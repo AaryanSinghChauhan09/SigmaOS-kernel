@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Pinnacle Linux & BSD Distro Innovations Subsystem
 // (`src/distro/linux_bsd_pinnacle_synthesis.rs`)
 //

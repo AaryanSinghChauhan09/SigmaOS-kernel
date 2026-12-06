@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Pacman-inspired Package Manager
 // Arch Linux pacman-inspired package management system
 

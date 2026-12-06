@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS Sovereign Customized Editions Engine
 //!
 //! Provides specialized, verified, and pre-configured OS customized profiles/editions:

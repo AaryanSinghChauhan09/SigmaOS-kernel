@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for CachyOS Missing Components V73 PR Engine
 
 #[path = "../src/distro/cachy_linux_missing_components_v73_pr.rs"]

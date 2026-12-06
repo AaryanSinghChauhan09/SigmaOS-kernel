@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Integration Test Suite for Open Source OS Unimplemented Ideas
 // & Arch Linux GitHub Repo Missing Components V58 PR Suite
 

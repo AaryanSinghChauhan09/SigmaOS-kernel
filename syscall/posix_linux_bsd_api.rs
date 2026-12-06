@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Universal POSIX & Linux/BSD Application Programming Interface (API) Subsystem for SigmaOS (`src/syscall/posix_linux_bsd_api.rs`)
 // Inspired by Linux v6.8+ syscalls (pidfd_open, memfd_secret, io_uring_setup),
 // FreeBSD capsicum/procdesc (pdfork, cap_rights_limit), and OpenBSD pledge/unveil.

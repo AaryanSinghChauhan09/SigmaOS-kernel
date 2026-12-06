@@ -1,5 +1,5 @@
 //! SigmaOS — x86_64 Task Context Switch
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Provides `TaskContext` (register save area), `switch_context` (naked
 //! context-switcher following the System V AMD64 ABI callee-save convention),

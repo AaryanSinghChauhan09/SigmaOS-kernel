@@ -1,5 +1,5 @@
 //! SigmaOS — OverlayFS Union Filesystem
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux fs/overlayfs/
 //!
 //! Provides a union filesystem with:

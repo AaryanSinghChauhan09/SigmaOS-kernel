@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Direct Rendering Manager (DRM) and Kernel Mode Setting (KMS) Driver Subsystem
 // Inspired by Linux DRM (`/dev/dri/card0`, `/dev/dri/renderD128`) and FreeBSD `drm-kmod`
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Application Replacements PR Suite
 // (`src/productivity/sovereign_application_replacements_pr_suite.rs`)
 //

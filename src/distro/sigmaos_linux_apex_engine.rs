@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Linux Apex Engine (`src/distro/sigmaos_linux_apex_engine.rs`)
 //
 // Native `#![no_std]` compatible implementation of core SigmaOS Linux desktop components:

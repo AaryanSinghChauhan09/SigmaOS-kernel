@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Open Source OS & Arch Linux GitHub Unimplemented Ideas Parity Engine
 // Zero-dependency, `#![no_std]` compliant safe Rust implementation of 21 open source OS and Arch Linux components.
 

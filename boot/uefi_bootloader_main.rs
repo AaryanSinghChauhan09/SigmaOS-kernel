@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Bare-Metal Standalone UEFI Bootloader
 //! (`src/boot/uefi_bootloader_main.rs`)
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - OpenBSD Complete Subsystem Parity & Master PR Gateway Suite
 // (`src/distro/sovereign_openbsd_complete_gap_closure_pr_suite.rs`)
 //

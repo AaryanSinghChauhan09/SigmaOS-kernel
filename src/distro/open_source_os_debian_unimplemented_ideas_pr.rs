@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Open Source OS Unimplemented Ideas & Debian GitHub Repo PR Suite
 // (`src/distro/open_source_os_debian_unimplemented_ideas_pr.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Next-Gen SigmaOS Breakthrough Frontiers
 //! Implements SigmaQuantum, SigmaMesh, SigmaSentinel, SigmaPolyglot, SigmaNano,
 //! SigmaContinuum, SigmaVeritas, SigmaNeuro, SigmaCross, and SigmaEternity.

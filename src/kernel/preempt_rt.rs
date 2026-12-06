@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kernel PREEMPT_RT Deterministic Real-Time Lock & Scheduling Engine
 // (`src/kernel/preempt_rt.rs`)
 //

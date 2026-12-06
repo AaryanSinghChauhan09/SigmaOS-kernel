@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Distro Update Parity Subsystem (rpm-ostree A/B, freebsd-update, unattended-upgrades, Arch rolling updates & PQC signing)
 // Inspired by Fedora Silverblue / rpm-ostree, ChromeOS dual-slot A/B updates, FreeBSD freebsd-update, Debian unattended-upgrades, Arch pacman rolling releases, Topgrade, Timeshift/Snapper, and fwupd / LVFS
 

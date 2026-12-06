@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Terminal & GameMode Engine (`src/desktop/sigmaos_terminal_gamemode.rs`)
 //
 // Native implementation of SigmaOS Linux gaming and terminal enhancements:

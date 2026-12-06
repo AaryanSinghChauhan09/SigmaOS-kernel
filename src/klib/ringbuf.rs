@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 // SigmaOS klib::ringbuf - Lock-free Ring Buffer (zero external dependencies)
 // Inspired by Linux kernel's kfifo and FreeBSD's buf_ring
 // Uses only core atomic operations, no std or alloc required

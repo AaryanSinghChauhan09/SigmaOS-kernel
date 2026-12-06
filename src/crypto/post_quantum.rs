@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Post-Quantum Cryptography Module
 // Implements NIST PQC standards: Dilithium-5 (signing), Kyber-1024 (encryption)
 

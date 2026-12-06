@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Integration Test Suite for Sovereign Open Source OS & Debian GitHub Unimplemented Ideas V63 PR Engine
 
 #[path = "../src/distro/open_source_os_debian_unimplemented_ideas_v63_pr.rs"]

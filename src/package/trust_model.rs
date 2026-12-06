@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Package Signing & Repository Trust Model
 // (`src/package/trust_model.rs`)
 //

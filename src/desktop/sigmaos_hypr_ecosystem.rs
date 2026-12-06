@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Hypr Ecosystem Engine (`src/desktop/sigmaos_hypr_ecosystem.rs`)
 //
 // Native implementation of core SigmaOS Linux userland daemons:

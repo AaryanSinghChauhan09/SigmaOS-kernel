@@ -1,5 +1,5 @@
 //! SigmaOS — AArch64 MMU: 4KB Granule, 4-Level Paging
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Implements TTBR0/TTBR1, TCR_EL1, MAIR_EL1 setup and TLB management.
 //! Reference: ARM Architecture Reference Manual ARMv8-A, D5 (VMSAv8-64).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kernel Runtime Dynamic ELF Loader
 // (`src/kernel/elf_loader.rs`)
 //

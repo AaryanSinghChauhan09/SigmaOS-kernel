@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS SigmaOS Wallust Palette & PipeWire Audio Policy Engine
 //!
 //! Inspired by SigmaOS dynamic theme harmonizers (Wallust / Matugen) and

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux Mint & SigmaOS Apex Dominance Suite V30
 // (`src/distro/sovereign_mint_sigmaos_apex_dominance_v30.rs`)
 //

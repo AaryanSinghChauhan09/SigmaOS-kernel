@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Distro-Maintainer Operating Model PR Proposal Gateway Engine
 
 #[path = "../src/distro/distro_maintainer_operating_model_pr.rs"]

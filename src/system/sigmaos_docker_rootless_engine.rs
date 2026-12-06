@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS — SigmaOS Docker Rootless Engine
 // Inspired by SigmaOS branch: docker-no-group
 // Zero external dependencies, Safe Rust

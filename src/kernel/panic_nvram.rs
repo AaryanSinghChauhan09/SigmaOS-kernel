@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Persistent EFI NVRAM Panic Dump Engine
 // Persistent crash analytics and panic log dumper for bare-metal diagnostics
 

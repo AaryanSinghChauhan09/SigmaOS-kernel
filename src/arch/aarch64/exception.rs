@@ -1,5 +1,5 @@
 //! SigmaOS — AArch64 Exception Vector Table
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Implements ARM64 exception vectors (EL1), VBAR_EL1 setup,
 //! ESR_EL1/FAR_EL1/ELR_EL1 decode, and SVC #0 syscall dispatch.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - OpenBSD Ultimate Gap Closure V60 Subsystem Parity PR Engine
 // (`src/distro/openbsd_ultimate_gap_closure_v60_pr.rs`)
 //

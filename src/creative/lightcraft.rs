@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Lightcraft (Lighting and Photo Library Framework)
 // Inspired by ArtCraft LightCraft, Blender Cycles, Adobe Lightroom
 // Provides photo library, RAW development, lighting, and rendering capabilities

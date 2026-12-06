@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Notes Application
 // Inspired by GNOME Notes and Joplin
 // Provides note-taking and organization

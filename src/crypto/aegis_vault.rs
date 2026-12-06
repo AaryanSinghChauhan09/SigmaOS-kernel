@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Aegis Vault Data Protection & Compression Scheme
 // Combines Zstd/LZ4 dictionary compression (ZFS/Btrfs CoW) with Post-Quantum
 // Hybrid Cryptography (Kyber-1024 + AES-256-GCM + Argon2id KDF + Dilithium-5)

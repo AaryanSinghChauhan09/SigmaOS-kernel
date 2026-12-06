@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Advanced Technology Attachment (ATA / SATA / PATA / AHCI / ATAPI) Bus Controller Subsystem for SigmaOS (`src/drivers/ata_bus_controller.rs`)
 // Inspired by Linux libata (drivers/ata/) and FreeBSD ATA/CAM subsystem (sys/dev/ata/, sys/cam/ata/)
 // Supports ATA-1 through ATA-7 PATA channels, SATA III AHCI HBA Port NCQ Command Queues (32 tags),

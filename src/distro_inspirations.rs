@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Distributed Distro Inspiration Subsystem
 // (`src/distro_inspirations.rs`)
 //

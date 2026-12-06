@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Config Manager
 // Configuration management inspired by SigmaOS config structure and Linux config systems
 

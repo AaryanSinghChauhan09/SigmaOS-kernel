@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - MSI/MSI-X Interrupt Routing to LAPIC
 // Inspired by Linux MSI support (drivers/pci/msi.c) and Intel architectural specifications
 // Provides Message Signaled Interrupts support for PCIe devices

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Mint & SigmaOS Migration Bridge
 // (`src/compatibility/mint_sigmaos_migration_bridge.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Test Suite for Open Source OS Unimplemented Ideas PR Gateway
 // and Arch Linux GitHub Repo Missing Components PR Engine
 

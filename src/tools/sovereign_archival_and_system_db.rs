@@ -1,5 +1,5 @@
 #![allow(non_camel_case_types)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Archival Packer & POSIX System Database Parser
 // (`src/tools/sovereign_archival_and_system_db.rs`)
 //

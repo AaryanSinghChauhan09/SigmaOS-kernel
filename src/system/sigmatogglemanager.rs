@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Toggle Manager
 // Toggle management inspired by SigmaOS toggle-* commands and Linux feature toggles
 

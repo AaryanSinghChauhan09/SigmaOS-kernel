@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Helper Manager
 // Helper command management inspired by SigmaOS helper commands and Linux helper utilities
 

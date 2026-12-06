@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Swaylock Screen Locker
 // Inspired by Swaylock (https://github.com/swaywm/swaylock)
 // Provides screen locker for Wayland

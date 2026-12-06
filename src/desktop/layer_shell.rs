@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - wlr-layer-shell Protocol
 // Inspired by wlr-layer-shell (layer-shell-unstable-v1.xml)
 // Provides layer shell protocol for overlay rendering (HUD, bars, etc.)

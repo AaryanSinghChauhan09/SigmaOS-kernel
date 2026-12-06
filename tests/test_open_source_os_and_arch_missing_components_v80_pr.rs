@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Open Source OS & Arch Linux Missing Components V80 PR Gateway
 // (`tests/test_open_source_os_and_arch_missing_components_v80_pr.rs`)
 

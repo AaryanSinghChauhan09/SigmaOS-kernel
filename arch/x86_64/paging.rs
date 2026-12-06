@@ -1,5 +1,5 @@
 //! SigmaOS — x86_64 4-Level Paging (PML4 → PDPT → PD → PT)
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Provides the kernel's virtual memory management primitives:
 //! page-table entry construction, CR3 manipulation, TLB invalidation,

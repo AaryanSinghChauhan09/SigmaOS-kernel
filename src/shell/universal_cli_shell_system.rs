@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Universal CLI Shell System Engine
 // Complete Linux & BSD Distribution CLI Shell System Format Compatibility
 // Supports 13 distinct CLI shell system formats:

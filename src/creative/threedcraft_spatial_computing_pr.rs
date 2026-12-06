@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - 3DCraft Spatial Computing, Volumetric Path Tracing & Gaussian Splatting PR Engine
 // (`src/creative/threedcraft_spatial_computing_pr.rs`)
 //

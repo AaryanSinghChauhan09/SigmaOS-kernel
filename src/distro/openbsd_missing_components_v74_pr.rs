@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS OpenBSD Missing Components V74 PR Gateway Engine
 // (`src/distro/openbsd_missing_components_v74_pr.rs`)
 // Provides clean-room Pull Request (PR) proposal engines bridging key remaining gaps

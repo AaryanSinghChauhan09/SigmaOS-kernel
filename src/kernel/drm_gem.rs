@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kernel DRM/KMS GEM & TTM GPU Memory Manager Engine
 // (`src/kernel/drm_gem.rs`)
 //

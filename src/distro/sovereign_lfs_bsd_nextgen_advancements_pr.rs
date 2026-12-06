@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux From Scratch (LFS) & BSD Next-Gen Advancements PR Gateway Engine
 // (`src/distro/sovereign_lfs_bsd_nextgen_advancements_pr.rs`)
 //

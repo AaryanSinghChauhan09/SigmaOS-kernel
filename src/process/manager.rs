@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 use core::fmt;
 /// SigmaOS: Process Manager
 /// Manages process creation, termination, scheduling, and inter-process communication

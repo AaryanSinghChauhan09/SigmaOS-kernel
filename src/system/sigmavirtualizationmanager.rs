@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Virtualization Manager
 // Virtualization management inspired by Arch (KVM, QEMU), Debian (libvirt), and CachyOS
 

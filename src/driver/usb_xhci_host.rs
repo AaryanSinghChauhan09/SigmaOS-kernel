@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS USB xHCI Host Controller Driver
 // Supports USB 2.0/3.0/3.1 via xHCI specification
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign POSIX & Linux/BSD API Layer (Linux v6.8+ & FreeBSD/OpenBSD Syscalls)
 // Implements Linux pidfd_open, memfd_secret, io_uring, mseal,
 // FreeBSD capsicum/procdesc (pdfork, cap_rights_limit), and OpenBSD pledge/unveil.

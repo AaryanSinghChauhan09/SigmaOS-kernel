@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS GTK/Qt Theme & Font Management Engine
 //!
 //! Inspired by SigmaOS's seamless desktop theming and Arch Linux's fontconfig & GTK/Qt standards.

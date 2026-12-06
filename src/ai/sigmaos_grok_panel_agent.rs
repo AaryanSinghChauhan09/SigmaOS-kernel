@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS — SigmaOS Grok AI Panel Agent
 // Inspired by SigmaOS branch: agent-panel-grok
 // Zero external dependencies, Safe Rust

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Template Manager
 // Template management inspired by SigmaOS themed templates and Linux template systems
 

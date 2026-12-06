@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Timekeeping Component
 // Inspired by Linux timekeeping (kernel/time) and BSD timekeeping
 // Provides system time, timers, NTP synchronization, and clock sources

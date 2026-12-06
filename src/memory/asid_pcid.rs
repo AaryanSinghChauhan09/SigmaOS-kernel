@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Address Space Identifier (ASID & PCID) Subsystem for SigmaOS (`src/memory/asid_pcid.rs`)
 // Inspired by Linux (arch/x86/mm/tlb.c, KPTI pcid_descr) and FreeBSD (sys/amd64/amd64/pmap.c)
 // Implements x86_64 Process Context Identifiers (PCID 0..4095, CR4.PCIDE bit 17, CR3 bit 63 NOFLUSH)

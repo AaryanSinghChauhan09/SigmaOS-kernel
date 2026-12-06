@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Update Manager (inspired by Linux Mint Update Manager)
 // Inspired by Linux Mint Update Manager (https://github.com/linuxmint/mintupdate)
 // Provides system update management

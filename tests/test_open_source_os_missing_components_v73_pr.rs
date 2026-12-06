@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Open Source OS Missing Components V73 PR Suite
 
 #[path = "../src/distro/open_source_os_missing_components_v73_pr.rs"]

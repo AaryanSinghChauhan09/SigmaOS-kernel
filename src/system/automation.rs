@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Automation & Pure-Rust Build Runner Engine
 // Eliminates reliance on external shell scripts (.sh, .bash) by providing
 // native Rust automation for build verification, no_std checks, test orchestration, and release packaging.

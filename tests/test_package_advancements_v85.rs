@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign Distro Package Advancements Suite V85
 // (`tests/test_package_advancements_v85.rs`)
 

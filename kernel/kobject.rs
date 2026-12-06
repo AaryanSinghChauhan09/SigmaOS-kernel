@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Kobject Subsystem
 // Kernel object management inspired by Linux kobject and sysfs
 

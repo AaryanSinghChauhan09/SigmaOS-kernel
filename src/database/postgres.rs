@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - PostgreSQL-inspired Database System
 // Provides relational database capabilities with SQL support
 

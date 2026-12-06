@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Linux & BSD Ecosystem Advancements Suite V22
 // (`src/distro/sovereign_linux_bsd_ecosystem_advancements_v22.rs`)
 //

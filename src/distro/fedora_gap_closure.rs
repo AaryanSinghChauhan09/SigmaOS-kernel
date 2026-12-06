@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Fedora Linux Gap Closure Subsystem
 // Zero-dependency Rust implementations closing all remaining feature gaps between SigmaOS and Fedora Linux:
 // mock chroot RPM builder, Anaconda Kickstart installer engine, COPR user repository build queue,

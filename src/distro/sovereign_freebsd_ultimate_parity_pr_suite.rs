@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - FreeBSD Ultimate Parity & Core Subsystems PR Suite
 // Complete Pull Request proposal implementation covering FreeBSD 14.1/15.0+ core subsystems:
 // 1. FreeBsdBectlBootEnvironmentEngine (`bectl` ZFS boot environment management)

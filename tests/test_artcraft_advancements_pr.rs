@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Sovereign ArtCraft Creative Suite Advancements PR Proposal Engines
 // (`tests/test_artcraft_advancements_pr.rs`)
 

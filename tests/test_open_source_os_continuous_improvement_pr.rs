@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Continuous Open Source OS Improvement PR Engine
 
 #[path = "../src/distro/continuous_open_source_os_improvement_pr.rs"]

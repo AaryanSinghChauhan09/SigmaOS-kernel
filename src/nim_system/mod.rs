@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Nim-Inspired System Components
 // Nim programming language-inspired memory management and garbage collection
 

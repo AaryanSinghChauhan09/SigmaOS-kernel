@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Cgroups (Control Groups) Subsystem
 // Resource management and process grouping inspired by Linux cgroups v2
 

@@ -5,7 +5,7 @@
 #![allow(clippy::needless_range_loop)]
 #![allow(clippy::too_many_arguments)]
 #![allow(dead_code)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 // GPU Driver - Linux & BSD inspired GPU acceleration and display layer
 // Supports framebuffer management, 2D acceleration, DRM/KMS atomic plane compositing, Wayland SHM DMA-BUF zero-copy, and OpenBSD wsdisplay VT switching.

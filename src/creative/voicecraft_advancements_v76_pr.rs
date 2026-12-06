@@ -2,7 +2,7 @@
 extern crate alloc;
 use alloc::format;
 use alloc::vec;
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - VoiceCraft Zero-Shot Speech Synthesis & Audio DSP Advancements V76 PR Proposal Suite
 // (`src/creative/voicecraft_advancements_v76_pr.rs`)
 //

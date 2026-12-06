@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - SigmaOS Gaming Performance Suite
 // Inspired by SigmaOS (github.com/AaryanSinghChauhan09/sigmaos) gaming-focused Arch Linux configuration
 // Provides automated CPU/GPU governor switching, in-game HUD telemetry, and developer stack management

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Enhanced Gaming Performance Suite
 // Inspired by SigmaOS Linux gaming optimizations
 // Provides CPU/GPU governor switching, VRR, shader precaching, and gaming-specific optimizations

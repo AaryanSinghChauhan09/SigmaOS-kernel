@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Lightcraft Missing Components Parity PR Gateway
 // (`src/creative/lightcraft_missing_components_parity_pr.rs`)
 //

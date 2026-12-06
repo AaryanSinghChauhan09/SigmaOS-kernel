@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Bar Widgets
 // SigmaOS Quickshell-inspired bar widgets for status and control
 

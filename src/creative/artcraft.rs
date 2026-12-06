@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Artcraft (Creative Suite Integration)
 // Inspired by Adobe Creative Cloud, Serif Affinity Suite
 // Provides unified creative suite management and PR proposal engines

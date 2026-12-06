@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS V1 Default Application Bundle
 // (`src/system_apps/default_bundle.rs`)
 //

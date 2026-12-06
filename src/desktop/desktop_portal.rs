@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Desktop Portal Engine (XDG Desktop Portal Parity & Linux/BSD Sandbox Access Framework)
 // Inspired by Freedesktop xdg-desktop-portal, Flatpak bubblewrap portals, elementaryOS Contractor, PipeWire screen capture, and FreeBSD Capsicum capability gating
 

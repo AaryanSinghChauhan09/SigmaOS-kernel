@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Cleanup Framework
 // Inspired by BleachBit (https://www.bleachbit.org/)
 // Provides system cleanup and disk space recovery

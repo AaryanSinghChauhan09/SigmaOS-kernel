@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - MangoHUD Config Parser
 // Inspired by MangoHUD (https://github.com/flightlessmango/MangoHud)
 // Provides config parser for MangoHUD configuration

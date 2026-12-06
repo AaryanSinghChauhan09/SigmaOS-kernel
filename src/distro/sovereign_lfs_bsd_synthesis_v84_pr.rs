@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux From Scratch (LFS) & BSD Synthesis V84 PR Gateway Engine
 // (`src/distro/sovereign_lfs_bsd_synthesis_v84_pr.rs`)
 //

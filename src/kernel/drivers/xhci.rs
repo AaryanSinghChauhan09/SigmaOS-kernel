@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Native USB 3.x xHCI Controller & TRB Engine
 // Zero-dependency Host Controller Interface driver for USB 1.1, 2.0, 3.0, and 3.1 devices
 

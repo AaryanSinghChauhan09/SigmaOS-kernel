@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Artcraft Creative Suite PR Engine
 // (`src/creative/sovereign_artcraft_craftlibs_pr_engine.rs`)
 //

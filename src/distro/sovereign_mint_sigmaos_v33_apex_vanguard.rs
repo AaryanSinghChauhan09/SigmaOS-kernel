@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Linux Mint & SigmaOS Apex Vanguard Suite V33
 // (`src/distro/sovereign_mint_sigmaos_v33_apex_vanguard.rs`)
 //

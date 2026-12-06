@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Gaming Module
 // Gaming-related components including Steam, Wine, Proton integration
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Distro Package Innovations Suite
 // Inspired by OpenBSD Signify & Pledge/Unveil, Alpine APK v3 & LBU, Gentoo Portage EAPI 8,
 // FreeBSD Ports & VuXML & Poudriere, NixOS & GNU Guix CAS, Fedora DNF5 & RPM-OSTree,

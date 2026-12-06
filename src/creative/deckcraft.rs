@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Deckcraft (Presentation & Slide Deck Engine)
 // Inspired by Apple Keynote, Microsoft PowerPoint, Pitch, Google Slides, Marp
 // Provides professional presentation design, slide layouts, animations, transitions, and presenter view

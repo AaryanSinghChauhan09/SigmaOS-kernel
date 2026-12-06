@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Arch Linux Pacman Compatibility Engine
 // Inspired by Arch Linux package manager, ABS (Arch Build System), and AUR (Arch User Repository)
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Vectorcraft (Vector Graphics Framework)
 // Inspired by Inkscape (https://inkscape.org/), Adobe Illustrator, and ArtCraft VectorCraft
 // Provides vector graphics editing capabilities with hardware shaders and exact booleans

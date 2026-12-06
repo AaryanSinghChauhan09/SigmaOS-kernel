@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Figcraft to Artcraft Parity PR Proposal Engine
 // (`src/creative/figcraft_artcraft_parity_pr.rs`)
 //

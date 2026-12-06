@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sovereign Kali Linux Parity Components & Security Tools for SigmaOS
 //!
 //! Provides bare-metal, high-performance security auditing components inspired by Kali Linux:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Open Source OS Gap Closure & PR Gateway Suite V27
 // (`src/distro/sovereign_open_source_os_gap_closure_v27.rs`)
 //

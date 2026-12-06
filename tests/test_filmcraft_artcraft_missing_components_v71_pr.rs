@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Filmcraft ArtCraft Missing Components V71 PR Engine & Integration
 
 #[path = "../src/creative/filmcraft_artcraft_missing_components_v71_pr.rs"]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Slick Greeter Engine (Linux Mint Slick-Greeter Parity)
 // Inspired by https://github.com/linuxmint/slick-greeter
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Extended Linux & BSD Ecosystem Innovations Subsystem
 // (`src/distro/linux_bsd_ecosystem_innovations.rs`)
 //

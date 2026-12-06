@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Linux & BSD Ecosystem Parity PR Gateway Suite V42
 // (`src/distro/sovereign_linux_bsd_ecosystem_parity_v42_pr.rs`)
 //

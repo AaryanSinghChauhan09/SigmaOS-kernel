@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test for SigmaOS Elementary Linux Missing Components Suite V78
 // (`tests/test_elementary_os_missing_components_v78.rs`)
 

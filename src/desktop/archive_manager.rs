@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Archive Manager
 // Inspired by File Roller and Ark
 // Provides archive creation and extraction

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Zig-Inspired Memory Management
 // Zig-inspired memory management with low-level optimizations
 

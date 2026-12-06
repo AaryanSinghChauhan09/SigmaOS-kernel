@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Cachy Linux Missing Components V56 PR Gateway Engine
 // (`src/distro/cachy_linux_missing_components_v56_pr.rs`)
 //

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Update Manager 2
 // Update management inspired by SigmaOS update-* commands and Linux update systems
 

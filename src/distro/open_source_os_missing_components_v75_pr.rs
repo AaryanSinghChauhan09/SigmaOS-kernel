@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source OS Universal Parity Synthesis & Missing Components V75 PR Gateway Engine
 // (`src/distro/open_source_os_missing_components_v75_pr.rs`)
 //

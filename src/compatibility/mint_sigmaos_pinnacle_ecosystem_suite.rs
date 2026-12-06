@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Sovereign Mint & SigmaOS Pinnacle Ecosystem Suite
 //! (`src/compatibility/mint_sigmaos_pinnacle_ecosystem_suite.rs`)
 //!

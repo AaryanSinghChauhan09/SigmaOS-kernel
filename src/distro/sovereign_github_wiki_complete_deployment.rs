@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS GitHub Wiki Complete Deployment Engine
 // (`src/distro/sovereign_github_wiki_complete_deployment.rs`)
 //

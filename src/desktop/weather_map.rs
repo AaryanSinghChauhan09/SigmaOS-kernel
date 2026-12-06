@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Weather Map
 // Inspired by GNOME Weather and OpenWeatherMap
 // Provides weather map visualization

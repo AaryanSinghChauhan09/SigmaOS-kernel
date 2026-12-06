@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign OS - FreeBSD Advanced Subsystems & Ecosystem Parity PR Suite
 // (`src/distro/sovereign_freebsd_advanced_subsystems_pr.rs`)
 //

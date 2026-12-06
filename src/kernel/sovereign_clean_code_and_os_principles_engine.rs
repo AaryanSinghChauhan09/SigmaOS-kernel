@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Clean Code & Operating Systems Principles Engine
 // (`src/kernel/sovereign_clean_code_and_os_principles_engine.rs`)
 //

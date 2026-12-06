@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Linux Distro Gap Closure Pull Request Gateway Engine
 
 #[cfg(not(any(feature = "standalone_test", test)))]

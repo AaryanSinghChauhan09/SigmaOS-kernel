@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Open Source OS Pinnacle PR Suite V35
 // (`src/distro/sovereign_open_source_os_pinnacle_pr_v35.rs`)
 //

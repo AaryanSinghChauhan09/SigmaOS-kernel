@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Package Updates
 // Package update management inspired by Arch (pacman), Debian (apt), and CachyOS
 

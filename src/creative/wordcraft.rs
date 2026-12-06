@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Wordcraft (Word Processor & Document Engine Framework)
 // Inspired by ArtCraft WordCraft, Microsoft Word, Google Docs, Apple Pages, LibreOffice Writer
 // Provides professional word processing, typography, revision tracking, and multi-format document conversion

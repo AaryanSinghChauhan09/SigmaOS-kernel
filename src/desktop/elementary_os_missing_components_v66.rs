@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Elementary Linux Missing Components Suite V66
 // (`src/desktop/elementary_os_missing_components_v66.rs`)
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Tech Media Component Advancements & Optimizations Engine (V73 PR)
 // Synthesizes technical inspirations and deep functional component improvements from 28+ leading tech publications:
 // itsfoss.com, 9to5linux.com, geeky-gadgets.com, linux.com, kdnuggets.com, hwbusters.com,

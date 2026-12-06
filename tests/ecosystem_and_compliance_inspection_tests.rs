@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS Ecosystem, Multi-Role AI Agent & Global Compliance Inspection Test Suite
 //!
 //! Validates autonomous AI repository auditing, specialist sub-agent frameworks,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Integration tests for Sovereign Storage & Filesystem Advancements (v89 PR Suite)
 
 extern crate alloc;

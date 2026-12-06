@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Comprehensive Verification Test Suite for .MD Files & GitHub Wiki Unimplemented Ideas Parity
 
 extern crate alloc;

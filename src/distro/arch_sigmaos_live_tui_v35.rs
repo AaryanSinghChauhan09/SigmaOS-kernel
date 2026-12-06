@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 //! SigmaOS Live TUI Dashboard & Runtime Controller
 //!
 //! Inspired by archinstall's menu UI and SigmaOS's terminal status dashboards.

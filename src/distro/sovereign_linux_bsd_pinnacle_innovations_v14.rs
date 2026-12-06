@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Sovereign Linux & BSD Pinnacle Innovations Suite V14
 // Master Linux & BSD distro advancements:
 // 1. SAT Boolean Dependency Solver & Gentoo Portage Slotting Engine (`SatDependencySolverPortageSlottingEngine`)

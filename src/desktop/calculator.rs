@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Calculator
 // Inspired by GNOME Calculator and Windows Calculator
 // Provides basic, scientific, and programming calculator modes

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - System Tools (inspired by Linux Mint Tools)
 // Inspired by Linux Mint Tools (mintupdate, mintinstall, mintstick, etc.)
 // Provides system utility tools

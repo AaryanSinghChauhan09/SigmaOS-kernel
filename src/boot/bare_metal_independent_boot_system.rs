@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! # SigmaOS Bare-Metal Independent Boot & Hardware Bring-Up System
 //! (`src/boot/bare_metal_independent_boot_system.rs`)
 //!

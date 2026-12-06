@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Arch Linux Advancements PR Suite V37 (`src/distro/arch_linux_advancements_v37_pr.rs`)
 //
 // Implements missing components from Arch Linux in Pull Request (PR) format:

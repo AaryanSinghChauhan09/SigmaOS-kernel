@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Figcraft (UI/UX Vector Canvas & Interactive Prototyping Suite)
 // Inspired by Figma, FigJam, Penpot, Adobe XD
 // Provides professional UI/UX design, auto-layout flexbox engine, design tokens,

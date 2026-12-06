@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Nemo-Inspired File Manager
 // Linux Mint Nemo-inspired file manager with advanced features
 

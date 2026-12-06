@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test for SigmaOS Linux Missing Components V84 PR Gateway Engine
 // (`tests/test_sigmaos_linux_v84_pr.rs`)
 

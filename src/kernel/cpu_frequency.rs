@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - CPU Frequency Scaling
 // Inspired by Linux CPU frequency scaling (sysfs: /sys/devices/system/cpu/cpu0/cpufreq/)
 // Provides CPU frequency control with governors (performance, powersave, ondemand, schedutil)

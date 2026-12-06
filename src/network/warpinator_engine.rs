@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Warpinator Engine (Linux Mint Warpinator Parity)
 // Inspired by https://github.com/linuxmint/warpinator
 //

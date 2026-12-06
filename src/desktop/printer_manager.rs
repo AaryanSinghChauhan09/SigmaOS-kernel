@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Printer Manager
 // Inspired by system-config-printer and CUPS
 // Provides printer configuration and management

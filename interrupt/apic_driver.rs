@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS APIC & I/O APIC Driver Implementation
 // x86_64 Advanced Programmable Interrupt Controller (APIC) & I/O APIC hardware abstraction
 

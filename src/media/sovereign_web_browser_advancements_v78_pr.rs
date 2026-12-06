@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Web Browser Advancements V78 PR Engine
 // Inspired by Firefox, Chromium, LibreWolf, Mullvad, Brave Shields, Tor Browser, and Ladybird
 

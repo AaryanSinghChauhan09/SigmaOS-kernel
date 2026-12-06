@@ -1,5 +1,5 @@
 #![cfg_attr(not(test), no_std)]
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Security Rules Subsystem (`src/security/rules.rs`)
 // Linux & BSD Distribution-Inspired System Security, Audit, Sandboxing,
 // Kernel Immutability, and Network Packet Filtering Rules.

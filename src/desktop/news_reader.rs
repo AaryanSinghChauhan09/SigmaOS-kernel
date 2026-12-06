@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - News Reader
 // Inspired by GNOME News and Liferea
 // Provides RSS/Atom feed reading

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Linux & BSD Ecosystem Pinnacle Innovations Suite
 // Comprehensive integration of missing Linux & BSD distribution breakthroughs:
 // 1. Chimera Linux LLVM/FreeBSD Userland & dinit Service Tree Engine (`ChimeraLinuxDinitFreeBsdUserlandEngine`)

@@ -1,5 +1,5 @@
 //! SigmaOS — Landlock v4 Security Module
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Linux Landlock LSM (Mickaël Salaün)
 //! Syscalls: landlock_create_ruleset, landlock_add_rule, landlock_restrict_self
 

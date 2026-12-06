@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Refresh Manager
 // Config refresh management inspired by SigmaOS refresh-* commands and Linux config refresh
 

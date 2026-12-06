@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Capture Manager
 // Capture management inspired by SigmaOS capture-* commands and Linux capture tools
 

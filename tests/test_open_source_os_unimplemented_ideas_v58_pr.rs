@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration Test Suite for Open Source OS Unimplemented Ideas V58 PR Engine
 // (`tests/test_open_source_os_unimplemented_ideas_v58_pr.rs`)
 

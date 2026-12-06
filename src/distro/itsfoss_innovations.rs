@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS ItsFOSS Innovations Subsystem
 // User-friendly Linux desktop workflow & system tool innovations inspired by ItsFOSS articles
 // Parity with Linux Mint Timeshift, Pop!_OS Pop Shell auto-tiling, Zorin OS Appearance, Elementary OS AppCenter, antiX low-RAM init, and Tails OS amnesic privacy

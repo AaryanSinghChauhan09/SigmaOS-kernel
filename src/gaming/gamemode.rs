@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - GameMode (Performance Optimizer for Games)
 // Inspired by Linux GameMode (com.github.feralinteractive.GameMode)
 // Provides temporary system optimization for gaming

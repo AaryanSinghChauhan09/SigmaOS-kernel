@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS 2026 Distro Leap Subsystem
 // (`src/distro/sovereign_2026_distro_leap_engine.rs`)
 //

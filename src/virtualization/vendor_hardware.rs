@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Multi-Vendor Hardware Virtualization Subsystem for SigmaOS (`src/virtualization/vendor_hardware.rs`)
 // Inspired by Linux KVM (arch/x86/kvm/vmx/, arch/x86/kvm/svm/), FreeBSD bhyve (sys/amd64/vmm/), and OpenBSD vmm(4).
 // Supports Intel VT-x (VMCS execution & EPT 2D page tables), AMD-V (SVM VMCB & SEV-SNP encrypted state),

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Test Suite for Repeatable Agent Operating Loop PR Engine
 
 #[path = "../src/distro/repeatable_agent_operating_loop_pr.rs"]

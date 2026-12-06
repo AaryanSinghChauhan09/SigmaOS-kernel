@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Advanced Linux & BSD Distro Innovations Subsystem
 // (`src/distro/linux_bsd_advanced_synthesis.rs`)
 //

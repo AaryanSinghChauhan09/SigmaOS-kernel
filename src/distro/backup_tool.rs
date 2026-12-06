@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Backup Tool (inspired by Linux Mint Timeshift)
 // Inspired by Linux Mint Timeshift (https://github.com/linuxmint/timeshift)
 // Provides system backup and restore functionality

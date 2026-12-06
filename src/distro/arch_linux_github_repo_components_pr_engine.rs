@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Arch Linux GitHub Repo Missing Components PR Engine Module
 // (`src/distro/arch_linux_github_repo_components_pr_engine.rs`)
 //

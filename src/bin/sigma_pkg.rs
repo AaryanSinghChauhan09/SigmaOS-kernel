@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaPkg — Sovereign Universal Package Manager CLI (`sigma-pkg`)
 // Implements the `sigma-pkg` commands documented in docs/PACKAGE_MANAGEMENT.md,
 // driving the no_std `sigmaos_kernel::sigpkg` library APIs from a std host binary.

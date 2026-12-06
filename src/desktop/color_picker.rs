@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Color Picker
 // Inspired by Gpick and KColorChooser
 // Provides color selection and palette management

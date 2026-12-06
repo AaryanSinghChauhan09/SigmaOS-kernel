@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Device Integration Roadmap Subsystem
 // Native zero-dependency Rust implementation of Short-, Mid-, and Long-Term device support architecture
 

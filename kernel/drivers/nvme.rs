@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Native PCIe NVMe Controller Driver Engine
 // Zero-dependency, zero-allocation-ready NVMe Host Controller Interface (NVM Express 1.4/2.0)
 

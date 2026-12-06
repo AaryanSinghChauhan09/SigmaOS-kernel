@@ -1,5 +1,5 @@
 //! SigmaOS — RISC-V 64-bit Trap Handling (M-mode + S-mode)
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! Implements CSR accessors for trap management, mcause/mepc/mtval decode,
 //! and the trap dispatcher called from the raw asm trap entry.

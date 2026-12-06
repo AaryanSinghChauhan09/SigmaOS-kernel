@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - GPU Frequency Scaling
 // Inspired by Linux GPU frequency scaling (sysfs: /sys/class/drm/card0/device/)
 // Provides GPU frequency control for AMDGPU, NVIDIA, and Intel Xe

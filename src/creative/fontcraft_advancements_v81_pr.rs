@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - FontCraft & Sovereign Typography Advancements V81 PR Suite
 // (`src/creative/fontcraft_advancements_v81_pr.rs`)
 //

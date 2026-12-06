@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Sovereign Open Source Operating System Gap Closure PR Suite V36
 // (`src/distro/sovereign_open_source_os_gap_closure_v36_pr.rs`)
 //

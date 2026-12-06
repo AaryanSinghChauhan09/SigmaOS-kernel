@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Sovereign Kernel Pull Request Gateway Engine
 //
 // Inspired by Linux kernel LKML patch workflows (git send-email) and BSD driver/sysctl/module submissions.

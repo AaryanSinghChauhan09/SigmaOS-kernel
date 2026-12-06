@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Integration tests for DragonFly BSD Missing Components V71 PR Suite
 // (`tests/test_dragonflybsd_missing_components_v71_pr.rs`)
 

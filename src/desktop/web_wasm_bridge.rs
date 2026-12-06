@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Native WebAssembly Desktop Bridge Module
 // Replaces JavaScript UI event routing and DOM manipulation with native Rust/WASM abstractions
 

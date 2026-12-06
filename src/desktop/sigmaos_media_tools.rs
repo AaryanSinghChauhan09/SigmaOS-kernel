@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS SigmaOS Media & Capture Tools Engine (`src/desktop/sigmaos_media_tools.rs`)
 //
 // Native implementation of SigmaOS Linux desktop media and screencopy tools:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Log Rotation Framework
 // Inspired by logrotate (https://github.com/logrotate/logrotate)
 // Provides automatic log rotation and management

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Linux Mint Inspiration Subsystem (`src/linuxmint_inspirations.rs`)
 // Sovereign `#![no_std]` reimplementations of the most distinctive ideas drawn
 // from the entire set of https://github.com/orgs/linuxmint/repositories.
