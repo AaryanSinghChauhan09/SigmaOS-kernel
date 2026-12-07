@@ -487,8 +487,9 @@ impl AcpiUtility {
             let xsdt = Xsdt::parse(&[0u8; 0]);  // Would need actual data
             &xsdt.entries
         } else {
-            // Use RSDT (32-bit addresses)
-            unimplemented!()
+            // RSDT (32-bit) path needs physical table reads that are not
+            // wired up yet — report "no DSDT" rather than panicking.
+            return None;
         };
         
         // Find DSDT entry (signature "DSDT")
