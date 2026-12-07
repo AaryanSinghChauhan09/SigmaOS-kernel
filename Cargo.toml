@@ -14,3 +14,7 @@ thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
 libc = "0.2"
 ed25519-dalek = { version = "2", features = ["rand_core"] }
+getrandom = "0.2"
+sha2 = "0.10"
+pbkdf2 = "0.12"
+chacha20poly1305 = "0.10"

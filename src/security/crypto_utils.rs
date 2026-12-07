@@ -14,10 +14,12 @@ pub enum CryptoError {
     InvalidNonce,
 }
 
-/// Simple cryptographic random number generator
+/// Cryptographically secure random number generator.
 ///
-/// WARNING: This is a basic implementation for development/testing purposes.
-/// In production, use hardware RNG (RDRAND/ARM) or a vetted CSPRNG (e.g. ChaCha20/AES-CTR).
+/// Uses the OS CSPRNG (`getrandom`) on hosted targets; only bare-metal
+/// (`target_os = "none"`) builds fall back to the LCG below, which is
+/// NOT cryptographically secure and exists solely so `no_std` kernels
+/// can compile before an entropy source is wired up.
 pub struct SecureRandom {
     seed: u64,
 }
@@ -37,13 +39,26 @@ impl SecureRandom {
         Self { seed: initial_seed }
     }
 
-    /// Fill a buffer with random bytes using a Linear Congruential Generator.
+    /// Fill a buffer with random bytes from the OS CSPRNG.
+    ///
+    /// On `target_os = "none"` (no OS entropy source) this falls back to
+    /// the internal LCG, which must not be used for secrets.
     pub fn fill_bytes(&mut self, buffer: &mut [u8]) -> Result<(), CryptoError> {
-        for byte in buffer.iter_mut() {
-            self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-            *byte = (self.seed >> 32) as u8;
+        #[cfg(not(target_os = "none"))]
+        {
+            getrandom::getrandom(buffer).map_err(|_| CryptoError::RandomGenerationFailed)
         }
-        Ok(())
+        #[cfg(target_os = "none")]
+        {
+            for byte in buffer.iter_mut() {
+                self.seed = self
+                    .seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1);
+                *byte = (self.seed >> 32) as u8;
+            }
+            Ok(())
+        }
     }
 
     /// Generate a random key of specified length
@@ -101,25 +116,21 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     core::hint::black_box(result) == 0
 }
 
-/// Password hashing placeholder using zero-allocation iterator cycles
+/// Salted password hash: PBKDF2-HMAC-SHA256, 100k iterations.
+///
+/// The name is kept for API compatibility; this is a real KDF, not a
+/// placeholder — callers (e.g. PAM token verification) get
+/// brute-force-resistant digests.
 pub fn hash_password_placeholder(password: &str, salt: &[u8; 16]) -> [u8; 32] {
-    let mut hash = [0u8; 32];
-    let password_bytes = password.as_bytes();
-
-    if password_bytes.is_empty() {
-        return hash;
-    }
-
-    let mut pwd_cycle = password_bytes.iter().cycle();
-    let mut salt_cycle = salt.iter().cycle();
-
-    for h_byte in hash.iter_mut() {
-        if let (Some(&p_b), Some(&s_b)) = (pwd_cycle.next(), salt_cycle.next()) {
-            *h_byte = p_b ^ s_b;
-        }
-    }
-
-    hash
+    const ITERATIONS: u32 = 100_000;
+    let mut out = [0u8; 32];
+    pbkdf2::pbkdf2_hmac::<sha2::Sha256>(
+        password.as_bytes(),
+        salt,
+        ITERATIONS,
+        &mut out,
+    );
+    out
 }
 
 #[cfg(test)]

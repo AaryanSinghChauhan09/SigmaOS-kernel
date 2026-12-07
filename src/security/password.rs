@@ -408,36 +408,50 @@ impl PasswordManager {
         }
     }
 
-    /// Encrypt password
+    /// Encrypt password with ChaCha20-Poly1305 (random nonce per call).
+    /// Output layout: 12-byte nonce || ciphertext || 16-byte tag.
     fn encrypt_password(&self, password: &[u8]) -> Result<Vec<u8>, PasswordError> {
-        if self.master_key.is_empty() {
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
+        if self.master_key.len() != 32 {
             return Err(PasswordError::EncryptionError(
-                "Master key cannot be empty".to_string(),
+                "Master key must be exactly 32 bytes".to_string(),
             ));
         }
-        // Optimize: Use single-pass cycle + zip iterator chain to eliminate repeated modulo index divisions and bounds checks
-        let encrypted: Vec<u8> = password
-            .iter()
-            .zip(self.master_key.iter().cycle())
-            .map(|(&p, &k)| p ^ k)
-            .collect();
-        Ok(encrypted)
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.master_key));
+        let mut nonce_bytes = [0u8; 12];
+        getrandom::getrandom(&mut nonce_bytes)
+            .map_err(|_| PasswordError::EncryptionError("CSPRNG unavailable".into()))?;
+        let nonce = Nonce::from_slice(&nonce_bytes);
+        let ct = cipher
+            .encrypt(nonce, password)
+            .map_err(|_| PasswordError::EncryptionError("AEAD encrypt failed".into()))?;
+        let mut out = Vec::with_capacity(12 + ct.len());
+        out.extend_from_slice(&nonce_bytes);
+        out.extend_from_slice(&ct);
+        Ok(out)
     }
 
-    /// Decrypt password
+    /// Decrypt a `nonce || ciphertext || tag` blob produced by
+    /// [`Self::encrypt_password`]. Authentication failure is an error.
     fn decrypt_password(&self, encrypted: &[u8]) -> Result<Vec<u8>, PasswordError> {
-        if self.master_key.is_empty() {
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
+        if self.master_key.len() != 32 {
             return Err(PasswordError::DecryptionError(
-                "Master key cannot be empty".to_string(),
+                "Master key must be exactly 32 bytes".to_string(),
             ));
         }
-        // Optimize: Use single-pass cycle + zip iterator chain to eliminate repeated modulo index divisions and bounds checks
-        let decrypted: Vec<u8> = encrypted
-            .iter()
-            .zip(self.master_key.iter().cycle())
-            .map(|(&e, &k)| e ^ k)
-            .collect();
-        Ok(decrypted)
+        if encrypted.len() < 12 + 16 {
+            return Err(PasswordError::DecryptionError("blob too short".into()));
+        }
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.master_key));
+        let nonce = Nonce::from_slice(&encrypted[..12]);
+        cipher
+            .decrypt(nonce, &encrypted[12..])
+            .map_err(|_| PasswordError::DecryptionError("AEAD auth failed".into()))
     }
 
     /// Generate strong password
@@ -456,15 +470,15 @@ impl PasswordManager {
             charset.extend_from_slice(SYMBOLS);
         }
 
-        let mut password = String::new();
-        // Simple, zero-dependency, safe LCG pseudo-random generator using nanosecond seed
-        let mut seed = 123456789u64;
+        let mut rng = crate::security::crypto_utils::SecureRandom::new();
+        let mut password = String::with_capacity(length);
+        let mut buf = [0u8; 4];
 
         for _ in 0..length {
-            seed = seed
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            let index = (seed as usize) % charset.len();
+            if rng.fill_bytes(&mut buf).is_err() {
+                break;
+            }
+            let index = (u32::from_le_bytes(buf) as usize) % charset.len();
             password.push(charset[index] as char);
         }
 
@@ -475,14 +489,9 @@ impl PasswordManager {
 impl Default for PasswordManager {
     fn default() -> Self {
         let mut key = vec![0u8; 32];
-        // Generate a non-hardcoded key dynamically using system time entropy
-        let mut seed = 0x5a5a5a5a5a5a5a5au64;
-        for byte in key.iter_mut() {
-            seed = seed
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            *byte = (seed >> 32) as u8;
-        }
+        crate::security::crypto_utils::SecureRandom::new()
+            .fill_bytes(&mut key)
+            .expect("OS CSPRNG unavailable");
         Self::new("/home/user/.sigmaos/passwords".to_string(), key)
     }
 }
