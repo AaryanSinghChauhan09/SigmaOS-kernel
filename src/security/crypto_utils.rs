@@ -51,10 +51,7 @@ impl SecureRandom {
         #[cfg(target_os = "none")]
         {
             for byte in buffer.iter_mut() {
-                self.seed = self
-                    .seed
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1);
+                self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
                 *byte = (self.seed >> 32) as u8;
             }
             Ok(())
@@ -124,12 +121,7 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 pub fn hash_password_placeholder(password: &str, salt: &[u8; 16]) -> [u8; 32] {
     const ITERATIONS: u32 = 100_000;
     let mut out = [0u8; 32];
-    pbkdf2::pbkdf2_hmac::<sha2::Sha256>(
-        password.as_bytes(),
-        salt,
-        ITERATIONS,
-        &mut out,
-    );
+    pbkdf2::pbkdf2_hmac::<sha2::Sha256>(password.as_bytes(), salt, ITERATIONS, &mut out);
     out
 }
 
