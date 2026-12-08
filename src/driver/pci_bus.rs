@@ -314,6 +314,43 @@ impl PciHardwareAccess for SimulatedPciHardwareAccess {
     }
 }
 
+/// Real PCI configuration-space access via Linux sysfs
+/// (`/sys/bus/pci/devices/<addr>/config`). Reads/writes use positioned I/O
+/// at the register offset; absent devices report `0xFFFF_FFFF` like real
+/// hardware.
+pub struct SysfsPciHardwareAccess;
+
+impl SysfsPciHardwareAccess {
+    fn config_path(addr: &PciAddress) -> String {
+        format!("/sys/bus/pci/devices/{}/config", addr.sysfs_format())
+    }
+}
+
+impl PciHardwareAccess for SysfsPciHardwareAccess {
+    fn read_config_u32(&self, addr: PciAddress, reg: u16) -> u32 {
+        use std::os::unix::fs::FileExt;
+        let Ok(file) = std::fs::File::open(Self::config_path(&addr)) else {
+            return 0xFFFF_FFFF;
+        };
+        let mut buf = [0u8; 4];
+        match file.read_exact_at(&mut buf, reg as u64) {
+            Ok(()) => u32::from_le_bytes(buf),
+            Err(_) => 0xFFFF_FFFF,
+        }
+    }
+
+    fn write_config_u32(&self, addr: PciAddress, reg: u16, value: u32) {
+        use std::os::unix::fs::FileExt;
+        let Ok(file) = std::fs::OpenOptions::new()
+            .write(true)
+            .open(Self::config_path(&addr))
+        else {
+            return;
+        };
+        let _ = file.write_all_at(&value.to_le_bytes(), reg as u64);
+    }
+}
+
 // ============================================================================
 // 4. Main PCI / PCIe Bus Manager Engine
 // ============================================================================
@@ -739,6 +776,37 @@ mod tests {
         assert_eq!(dev.bound_driver.as_deref(), Some("e1000e"));
         assert_eq!(dev.bars.len(), 1);
         assert_eq!(dev.bars[0].base_address, 0xFE00_0000);
+    }
+
+    #[test]
+    fn test_sysfs_pci_hardware_access() {
+        let hw = SysfsPciHardwareAccess;
+        // A device that cannot exist reports the all-ones signature.
+        let bogus = PciAddress::new(0xFFFF, 0xFF, 0x1F, 7);
+        assert_eq!(hw.read_config_u32(bogus, 0x00), 0xFFFF_FFFF);
+
+        // If the host has PCI devices, the first one's vendor/device IDs
+        // must be readable and non-0xFFFF.
+        if let Ok(entries) = std::fs::read_dir("/sys/bus/pci/devices") {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let parts: Vec<&str> = name.split([':', '.']).collect();
+                if parts.len() < 4 {
+                    continue;
+                }
+                let addr = PciAddress::new(
+                    u16::from_str_radix(parts[0], 16).unwrap_or(0),
+                    u8::from_str_radix(parts[1], 16).unwrap_or(0),
+                    u8::from_str_radix(parts[2], 16).unwrap_or(0),
+                    u8::from_str_radix(parts[3], 16).unwrap_or(0),
+                );
+                let ids = hw.read_config_u32(addr, 0x00);
+                assert_ne!(ids, 0xFFFF_FFFF, "config read failed for {name}");
+                assert_ne!(ids & 0xFFFF, 0xFFFF, "invalid vendor for {name}");
+                return;
+            }
+        }
+        // No PCI devices on this host — nothing more to verify.
     }
 
     #[test]

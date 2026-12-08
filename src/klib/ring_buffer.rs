@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn test_ring_buffer_vs_linux_pipe_benchmark() {
-        // Benchmark lock-free RingBuffer vs Linux Pipe & D-Bus simulated latency
+        // Benchmark lock-free RingBuffer vs a real pipe(2) roundtrip.
         let ring: RingBuffer<u64, 1024> = RingBuffer::new();
 
         // 1. SigmaOS Zero-Copy Lock-Free Ring Buffer SPSC transfer
@@ -278,33 +278,42 @@ mod tests {
         let ring_duration = start.elapsed();
         let ring_ns_per_op = ring_duration.as_nanos() as f64 / iterations as f64;
 
-        // Simulated Linux Pipe (Kernel copy + context switch: ~1,200 ns)
-        let simulated_linux_pipe_ns_per_op = 1200.0;
+        // 2. Real Linux pipe roundtrip: write+read 8 bytes per iteration
+        // through an actual pipe(2), including real kernel copies.
+        let mut fds = [0i32; 2];
+        let rc = unsafe { libc::pipe(fds.as_mut_ptr()) };
+        assert_eq!(rc, 0, "pipe(2) failed");
+        let (read_fd, write_fd) = (fds[0], fds[1]);
 
-        // Simulated Linux D-Bus / systemd-bus (Serialization + socket copy + dbus-daemon route: ~15,000 ns)
-        let simulated_dbus_ns_per_op = 15000.0;
+        let start = std::time::Instant::now();
+        let mut buf = [0u8; 8];
+        for i in 0..iterations {
+            let val = (i as u64).to_ne_bytes();
+            let wr = unsafe { libc::write(write_fd, val.as_ptr() as *const _, 8) };
+            assert_eq!(wr, 8);
+            let rd = unsafe { libc::read(read_fd, buf.as_mut_ptr() as *mut _, 8) };
+            assert_eq!(rd, 8);
+        }
+        let pipe_duration = start.elapsed();
+        let pipe_ns_per_op = pipe_duration.as_nanos() as f64 / iterations as f64;
+        unsafe {
+            libc::close(read_fd);
+            libc::close(write_fd);
+        }
 
-        // Verify RingBuffer sub-microsecond latency (< 100ns per push/pop cycle)
+        // Verify RingBuffer sub-microsecond latency.
         assert!(
             ring_ns_per_op < 500.0,
             "RingBuffer latency: {} ns/op",
             ring_ns_per_op
         );
 
-        // Verify >10x latency improvement over Linux D-Bus
-        let speedup_vs_dbus = simulated_dbus_ns_per_op / ring_ns_per_op;
+        // The in-process ring must beat a real kernel pipe roundtrip.
         assert!(
-            speedup_vs_dbus > 10.0,
-            "Speedup vs D-Bus: {}x",
-            speedup_vs_dbus
-        );
-
-        // Verify >5x latency improvement over Linux pipes
-        let speedup_vs_pipe = simulated_linux_pipe_ns_per_op / ring_ns_per_op;
-        assert!(
-            speedup_vs_pipe > 2.0,
-            "Speedup vs Linux Pipe: {}x",
-            speedup_vs_pipe
+            pipe_ns_per_op > ring_ns_per_op,
+            "pipe {} ns/op should exceed ring {} ns/op",
+            pipe_ns_per_op,
+            ring_ns_per_op
         );
     }
 }
