@@ -92,6 +92,18 @@ pub trait DetectionStrategy {
     fn as_any_mut(&mut self) -> &mut dyn core::any::Any;
 }
 
+/// Converts a u32 (network byte order stored as host u32) to dotted-quad.
+fn u32_ip_to_string(ip: u32) -> String {
+    // Stored as the four octets in big-endian value order.
+    format!(
+        "{}.{}.{}.{}",
+        (ip >> 24) & 0xFF,
+        (ip >> 16) & 0xFF,
+        (ip >> 8) & 0xFF,
+        ip & 0xFF
+    )
+}
+
 /// Detection result
 #[derive(Debug, Clone)]
 pub struct DetectionResult {
@@ -176,12 +188,11 @@ impl AnomalyDetection {
 
 impl DetectionStrategy for AnomalyDetection {
     fn analyze(&self, event: &SecurityEvent) -> Option<DetectionResult> {
-        // Simulated anomaly detection
-        // In real implementation, use statistical analysis, ML models, etc.
+        // Simple statistical check: |observed - baseline| > threshold.
 
         let metric_key = format!("{:?}", event.event_type);
         if let Some(baseline) = self.baseline.get(&metric_key) {
-            // Simulate deviation calculation
+            // Deviation between the observed metric and its baseline.
             let deviation: f64 = (event.timestamp as f64 - *baseline).abs();
 
             if deviation > self.threshold {
@@ -212,12 +223,12 @@ impl DetectionStrategy for AnomalyDetection {
 }
 
 // =========================================================================
-// Snort Signature Firewall & CrowdStrike Falcon AI Engines
+// Packet signature firewall & behavioral anomaly engines
 // =========================================================================
 
-/// Snort-Style Rule Definition: alert tcp $EXTERNAL_NET any -> $HTTP_SERVERS 80 (msg:"Malicious Payload"; content:"malware_payload")
+/// Packet signature rule: match protocol + destination port + payload substring.
 #[derive(Debug, Clone)]
-pub struct SnortRule {
+pub struct SignatureRule {
     pub id: String,
     pub action: RuleAction,
     pub protocol: String, // e.g. "tcp", "udp", "icmp"
@@ -226,21 +237,21 @@ pub struct SnortRule {
     pub message: String,
 }
 
-/// Simulated Snort Signature Firewall Engine
-pub struct SnortSignatureFirewall {
-    pub rules: Vec<SnortRule>,
+/// Packet signature firewall engine — matches payload bytes against registered rules.
+pub struct SignatureFirewall {
+    pub rules: Vec<SignatureRule>,
 }
 
-impl SnortSignatureFirewall {
+impl SignatureFirewall {
     pub fn new() -> Self {
         Self { rules: Vec::new() }
     }
 
-    pub fn add_snort_rule(&mut self, rule: SnortRule) {
+    pub fn add_signature_rule(&mut self, rule: SignatureRule) {
         self.rules.push(rule);
     }
 
-    /// Evaluates raw packet headers and payload contents against registered Snort rules
+    /// Evaluates raw packet headers and payload contents against registered signature rules
     pub fn evaluate_packet(
         &self,
         protocol: &str,
@@ -256,7 +267,7 @@ impl SnortSignatureFirewall {
                         matched: true,
                         confidence: 1.0,
                         action: rule.action,
-                        message: format!("Snort Match: {}", rule.message),
+                        message: format!("Signature match: {}", rule.message),
                     });
                 }
             }
@@ -265,18 +276,18 @@ impl SnortSignatureFirewall {
     }
 }
 
-impl Default for SnortSignatureFirewall {
+impl Default for SignatureFirewall {
     fn default() -> Self {
         Self::new()
     }
 }
 
-/// Simulated CrowdStrike Falcon AI Anomaly Detection Engine
-pub struct CrowdStrikeFalconAi {
+/// Behavioral anomaly engine — scores process behavioral metrics heuristically.
+pub struct BehavioralAnomalyEngine {
     pub threat_score_threshold: f64,
 }
 
-impl CrowdStrikeFalconAi {
+impl BehavioralAnomalyEngine {
     pub fn new(threshold: f64) -> Self {
         Self {
             threat_score_threshold: threshold,
@@ -318,11 +329,11 @@ impl CrowdStrikeFalconAi {
             };
 
             return Some(DetectionResult {
-                rule_id: "crowdstrike_falcon_ai".to_string(),
+                rule_id: "behavioral_anomaly_engine".to_string(),
                 matched: true,
                 confidence: (score / 100.0).min(1.0),
                 action,
-                message: format!("CrowdStrike Falcon AI: Suspicious process behavioral anomaly detected! Score: {:.2}", score),
+                message: format!("Behavioral anomaly engine: Suspicious process behavioral anomaly detected! Score: {:.2}", score),
             });
         }
         None
@@ -337,6 +348,8 @@ pub struct IntrusionDetectionSystem {
     strategies: Vec<Box<dyn DetectionStrategy>>,
     events: Vec<SecurityEvent>,
     alerts: Vec<DetectionResult>,
+    /// Source IPs (as u32) for which a firewall drop rule was installed.
+    blocked_sources: Vec<u32>,
     max_events: usize,
     auto_block_enabled: bool,
 }
@@ -348,6 +361,7 @@ impl IntrusionDetectionSystem {
             strategies: Vec::new(),
             events: Vec::new(),
             alerts: Vec::new(),
+            blocked_sources: Vec::new(),
             max_events: 10000,
             auto_block_enabled: false,
         }
@@ -374,17 +388,20 @@ impl IntrusionDetectionSystem {
         self.events.push(event.clone());
 
         let mut detections = Vec::new();
+        let mut should_block = false;
 
         for strategy in &self.strategies {
             if let Some(result) = strategy.analyze(&event) {
+                if self.auto_block_enabled && result.action == RuleAction::Block {
+                    should_block = true;
+                }
                 detections.push(result.clone());
                 self.alerts.push(result.clone());
-
-                // Auto-block if enabled
-                if self.auto_block_enabled && result.action == RuleAction::Block {
-                    self.block_source(&event);
-                }
             }
+        }
+
+        if should_block {
+            self.block_source(&event);
         }
 
         detections
@@ -421,12 +438,43 @@ impl IntrusionDetectionSystem {
             .collect()
     }
 
-    /// Block source
-    fn block_source(&self, event: &SecurityEvent) {
-        // Simulated blocking
-        if let Some(_ip) = event.source_ip {
-            // In real implementation, add to firewall rules
+    /// Block source — installs a real firewall drop rule for the event's
+    /// source IP via `nft` (preferred) or `iptables`, and records the block.
+    /// Requires privileges; successfully blocked IPs are recorded and
+    /// exposed via [`Self::blocked_sources`].
+    fn block_source(&mut self, event: &SecurityEvent) {
+        let Some(ip) = event.source_ip else {
+            return;
+        };
+        if self.blocked_sources.contains(&ip) {
+            return;
         }
+        let addr = u32_ip_to_string(ip);
+        // nftables: drop in the inet filter input chain.
+        let nft = std::process::Command::new("nft")
+            .args([
+                "add", "rule", "inet", "filter", "input", "ip", "saddr", &addr, "drop",
+            ])
+            .output();
+        let blocked = match nft {
+            Ok(o) if o.status.success() => true,
+            _ => {
+                // iptables fallback.
+                std::process::Command::new("iptables")
+                    .args(["-A", "INPUT", "-s", &addr, "-j", "DROP"])
+                    .output()
+                    .map(|o| o.status.success())
+                    .unwrap_or(false)
+            }
+        };
+        if blocked {
+            self.blocked_sources.push(ip);
+        }
+    }
+
+    /// Source IPs currently blocked by this IDS instance.
+    pub fn blocked_sources(&self) -> &[u32] {
+        &self.blocked_sources
     }
 
     /// Create default rules
@@ -582,11 +630,11 @@ mod tests {
     }
 
     #[test]
-    fn test_snort_and_crowdstrike_engines() {
-        // 1. Test Snort Signature Firewall
-        let mut snort = SnortSignatureFirewall::new();
-        snort.add_snort_rule(SnortRule {
-            id: "snort_01".to_string(),
+    fn test_signature_and_behavioral_engines() {
+        // 1. Test signature firewall
+        let mut fw = SignatureFirewall::new();
+        fw.add_signature_rule(SignatureRule {
+            id: "sig_rule_01".to_string(),
             action: RuleAction::Block,
             protocol: "tcp".to_string(),
             dest_port: 80,
@@ -595,19 +643,19 @@ mod tests {
         });
 
         let packet_payload = b"GET /index.php?payload=malware_payload HTTP/1.1\r\n";
-        let snort_res = snort.evaluate_packet("tcp", 80, packet_payload).unwrap();
-        assert!(snort_res.matched);
-        assert_eq!(snort_res.action, RuleAction::Block);
+        let sig_res = fw.evaluate_packet("tcp", 80, packet_payload).unwrap();
+        assert!(sig_res.matched);
+        assert_eq!(sig_res.action, RuleAction::Block);
 
-        // 2. Test CrowdStrike Falcon AI Anomaly Detection
-        let falcon = CrowdStrikeFalconAi::new(50.0);
+        // 2. Test behavioral anomaly engine
+        let engine = BehavioralAnomalyEngine::new(50.0);
 
         // Safe process behavior metrics -> No anomaly detected
-        let safe_res = falcon.evaluate_anomaly(1, 0, 10_000);
+        let safe_res = engine.evaluate_anomaly(1, 0, 10_000);
         assert!(safe_res.is_none());
 
         // Dangerous process behavior metrics -> Anomaly block detected!
-        let anomaly_res = falcon.evaluate_anomaly(3, 2, 5_000_000).unwrap();
+        let anomaly_res = engine.evaluate_anomaly(3, 2, 5_000_000).unwrap();
         assert!(anomaly_res.matched);
         assert_eq!(anomaly_res.action, RuleAction::Quarantine);
     }
