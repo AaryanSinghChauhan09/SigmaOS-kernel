@@ -40,6 +40,7 @@ pub enum SettingsError {
     Success = 0,
     NotFound = 1,
     InvalidType = 2,
+    Io = 3,
 }
 
 pub trait Setting {
@@ -133,6 +134,43 @@ impl SimpleSettingsManager {
             next_id: AtomicUsize::new(1),
         }
     }
+
+    /// Default persistence path: `$XDG_CONFIG_HOME/sigmaos/settings.conf`
+    /// falling back to `~/.config/sigmaos/settings.conf`.
+    pub fn settings_path() -> std::path::PathBuf {
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config"))
+            })
+            .unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
+        base.join("sigmaos").join("settings.conf")
+    }
+
+    /// Load settings previously written by [`SettingsManager::save_settings`].
+    /// Lines are `key<TAB>type<TAB>value`; malformed lines are skipped.
+    pub fn load_settings(&mut self) -> Result<(), SettingsError> {
+        let path = Self::settings_path();
+        let data = std::fs::read_to_string(&path).map_err(|_| SettingsError::NotFound)?;
+        for line in data.lines() {
+            let mut parts = line.splitn(3, '\t');
+            let (Some(key), Some(ty), Some(value)) = (parts.next(), parts.next(), parts.next())
+            else {
+                continue;
+            };
+            let setting_type = match ty {
+                "String" => SettingType::String,
+                "Integer" => SettingType::Integer,
+                "Boolean" => SettingType::Boolean,
+                "Color" => SettingType::Color,
+                _ => continue,
+            };
+            let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+            let s = SimpleSetting::new(id, key.as_bytes(), setting_type, value.as_bytes());
+            self.settings.push(Some(Box::new(s)));
+        }
+        Ok(())
+    }
 }
 
 impl SettingsManager for SimpleSettingsManager {
@@ -171,8 +209,23 @@ impl SettingsManager for SimpleSettingsManager {
         Err(SettingsError::NotFound)
     }
 
+    /// Persist all settings to [`SimpleSettingsManager::settings_path`]
+    /// as `key<TAB>type<TAB>value` lines.
     fn save_settings(&self) -> Result<(), SettingsError> {
-        Ok(())
+        let path = SimpleSettingsManager::settings_path();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|_| SettingsError::Io)?;
+        }
+        let mut out = String::new();
+        for setting in self.settings.iter().flatten() {
+            out.push_str(&format!(
+                "{}\t{:?}\t{}\n",
+                String::from_utf8_lossy(setting.key()),
+                setting.setting_type(),
+                String::from_utf8_lossy(setting.value())
+            ));
+        }
+        std::fs::write(&path, out).map_err(|_| SettingsError::Io)
     }
 }
 
@@ -199,7 +252,7 @@ impl SimpleSettingsCategory {
 impl SettingsCategory for SimpleSettingsCategory {
     fn get_category(&self, category: &[u8]) -> Vec<&dyn Setting> {
         let mut results = Vec::new();
-        for &(ref cat, ref ids) in &self.categories {
+        for (cat, ids) in &self.categories {
             let cat_len = cat.iter().position(|&b| b == 0).unwrap_or(64);
             if &cat[..cat_len] == category {
                 for &_id in ids {
@@ -236,9 +289,7 @@ impl SettingsCategory for SimpleSettingsCategory {
             }
         }
         if !found {
-            let mut ids = Vec::new();
-            ids.push(id);
-            self.categories.push((cat_array, ids));
+            self.categories.push((cat_array, vec![id]));
         }
     }
 }

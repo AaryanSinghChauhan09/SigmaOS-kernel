@@ -30,8 +30,8 @@ pub mod creative;
 pub use creative::anicraft::*;
 pub use creative::anicraft_advancements_pr::*;
 pub use creative::artcraft_advancements_pr::*;
-pub use creative::designcraft::*;
 pub use creative::deckcraft::*;
+pub use creative::designcraft::*;
 pub use creative::fontcraft::*;
 pub use creative::printcraft::*;
 pub use creative::threedcraft_spatial_computing_pr::*;
@@ -91,7 +91,6 @@ pub use package::{
     SovereignDistroPackageAdvancementsSuiteV50, SovereignDistroPackageAdvancementsSuiteV64,
     SovereignDistroPackageAdvancementsSuiteV66, SovereignDistroPackageAdvancementsSuiteV67,
     SovereignDistroPackageAdvancementsSuiteV68, SovereignDistroPackageAdvancementsSuiteV86,
-    SovereignDistroPackagePrGatewayV68, SovereignDistroPackagePrGatewayV86,
     SovereignUniversalPackageVerifier, UniversalDistroPackageOrchestrator,
     UniversalForeignPackageFormat, UniversalForeignPackageFormatConverter, UniversalPackageFormat,
     UniversalPackageImporter, UniversalPackageTriggerEngine, UniversalPackageTriggerType,
@@ -136,13 +135,9 @@ pub use desktop::{
 };
 pub use kernel::{
     CfiFunctionSignature, KptrRestrictLevel, SovereignHardenedSecurityMitigationsEngine,
-    SovereignKernelDistroParityPrGateway, SovereignKernelNextGenDistroInnovationsPrGateway,
+    SovereignKernelNextGenDistroInnovationsPrGateway,
     SovereignKernelOpenSourceInnovationsPrGateway,
-    SovereignKernelOpenSourceOsDistroAdvancementsV65PrGateway,
-    SovereignKernelOpenSourceOsDistroAdvancementsV68PrGateway,
-    SovereignKernelOpenSourceOsDistroAdvancementsV75PrGateway,
     SovereignKernelOpenSourceOsDistroBreakthroughsPrGateway,
-    SovereignKernelOpenSourceOsDistroInnovationsV72PrGateway,
     SovereignLinuxBsdKernelInnovationsPrGateway,
 };
 pub use process::{
@@ -284,20 +279,20 @@ pub use distro::{
     CommunityConference, ComplianceAuditor, ComponentType, ConferenceTalk, ConfigHook,
     CpuArchitecture, CpuCapabilities, CrossBuildPipeline, CrossbowVnic, DaxMemoryRegion,
     DebianPolicyEnforcer, DebianSocialContract, DevTool, DeveloperToolkit, DirectoryService,
-    DirectoryUser, DllLoader, DllModule, DpkgMultiArch,
-    DragonFlyBsdMissingComponentsParityPrGateway, DragonFlyHammerFs, EcuController, EduChallenge,
-    EduPlayground, ForumChannel, ForumPost, FreezeBasedStabilization, GNUGuixShepherdSupervisor,
-    GdiObjectType, GentooPortageUseFlagsEngine, GuixDerivation, GuixFunctionalStore, HalError,
-    Hammer2MultiMasterPfsReplication, Hammer2Snapshot, Hammer2TxgRecord, HardwareAbstractionLayer,
-    HardwareCertificate, HardwareCertificationProgram, HardwareProfile, HardwareRegressionSuite,
-    HelpSystem, HookAction, HookWhen, HowToGuide, HpcClusterJob, HpcJobState, ImeCandidate,
-    InputMethodEngine, InstallationTarget, InstallerError, InstallerStep, IntegrityState,
-    KernelTrace, LanguagePack, LinuxSyscall, LiveDebugger, LiveInstaller, LivepatchManager,
-    LivepatchPatch, LocaleManager, ManPage, MicroArchLevel, MpiCommunicator, NetBsdRumpKernel,
-    NetplanConfig, NetplanInterface, NetplanManager, NetplanYamlRenderer, NixOSFlakeEngine,
-    OstreeDeployment, OstreeDeploymentEngine, P2pNode, PackageBuildService, PacmanHook,
-    PacmanSyncManager, PacmanSyncPackage, PfRuleAction, PfStateEntry, PfStateSynchronizationEngine,
-    PfSyncMessage, PfSyncMsgType, PfsClusterNode, PortagePackage, PosixTranslation, PqcSelfHealing,
+    DirectoryUser, DllLoader, DllModule, DpkgMultiArch, DragonFlyHammerFs, EcuController,
+    EduChallenge, EduPlayground, ForumChannel, ForumPost, FreezeBasedStabilization,
+    GNUGuixShepherdSupervisor, GdiObjectType, GentooPortageUseFlagsEngine, GuixDerivation,
+    GuixFunctionalStore, HalError, Hammer2MultiMasterPfsReplication, Hammer2Snapshot,
+    Hammer2TxgRecord, HardwareAbstractionLayer, HardwareCertificate, HardwareCertificationProgram,
+    HardwareProfile, HardwareRegressionSuite, HelpSystem, HookAction, HookWhen, HowToGuide,
+    HpcClusterJob, HpcJobState, ImeCandidate, InputMethodEngine, InstallationTarget,
+    InstallerError, InstallerStep, IntegrityState, KernelTrace, LanguagePack, LinuxSyscall,
+    LiveDebugger, LiveInstaller, LivepatchManager, LivepatchPatch, LocaleManager, ManPage,
+    MicroArchLevel, MpiCommunicator, NetBsdRumpKernel, NetplanConfig, NetplanInterface,
+    NetplanManager, NetplanYamlRenderer, NixOSFlakeEngine, OstreeDeployment,
+    OstreeDeploymentEngine, P2pNode, PackageBuildService, PacmanHook, PacmanSyncManager,
+    PacmanSyncPackage, PfRuleAction, PfStateEntry, PfStateSynchronizationEngine, PfSyncMessage,
+    PfSyncMsgType, PfsClusterNode, PortagePackage, PosixTranslation, PqcSelfHealing,
     QAStagedRelease, RegionalSettings, RegistryType, RegistryValue, ReleaseStage, RescueISO,
     RescueISOManager, RumpKernelServer, RunitService, RunitServiceState, ServiceState,
     ShepherdService, ShepherdServiceState, SigmaAppBundle, SlackBuildCompiler, SlackPackage,
@@ -383,22 +378,9 @@ pub use resilience::{
 };
 pub use security::hardening;
 pub use security::{
-    AnonSurfShunt, AntivirusAndCryptoEngineV80Engine, AntivirusAndCryptoEngineV89Engine,
-    AntivirusAndCryptoEngineV90Engine, AppSandboxEngine, ArithmeticSubstitutionDeobfuscator,
-    AuditAndIntrusionPreventionV80Engine, AuditAndIntrusionPreventionV89Engine,
-    AuditAndIntrusionPreventionV90Engine, BsdHardeningAndIsolationV80Engine,
-    BsdHardeningAndIsolationV89Engine, BsdHardeningAndIsolationV90Engine, CapabilityGate,
-    CapabilityToken, ForensicStorageFilter, IdentityAndEnterpriseAuthV80Engine,
-    IdentityAndEnterpriseAuthV89Engine, IdentityAndEnterpriseAuthV90Engine,
-    LinuxAccessControlAndSandboxingV80Engine, LinuxAccessControlAndSandboxingV89Engine,
-    LinuxAccessControlAndSandboxingV90Engine, Permission, PledgeManager, PledgePromise,
-    RoutingMode, SandboxPolicy, SecurityV80PrProposalManifest, SecurityV89PrProposalManifest,
-    SecurityV90PrProposalManifest, SovereignSecurityAndHardeningParityPrGateway,
-    SovereignSecurityAndHardeningParityV61Gateway, SovereignSecurityAndHardeningParityV64Gateway,
-    SovereignSecurityAndHardeningParityV68Gateway, SovereignSecurityAndHardeningParityV70Gateway,
-    SovereignSecurityAndHardeningParityV76Gateway, SovereignSecurityAndHardeningParityV77Gateway,
-    SovereignSecurityAndHardeningParityV80Gateway, SovereignSecurityAndHardeningParityV89Gateway,
-    SovereignSecurityAndHardeningParityV90Gateway,
+    AnonSurfShunt, AppSandboxEngine, ArithmeticSubstitutionDeobfuscator, CapabilityGate,
+    CapabilityToken, ForensicStorageFilter, Permission, PledgeManager, PledgePromise, RoutingMode,
+    SandboxPolicy, SovereignSecurityAndHardeningParityPrGateway,
 };
 pub use shell::sovereign_command_interpreter::*;
 pub use shell::{
@@ -407,14 +389,8 @@ pub use shell::{
     ShellCommand, ShellManager as ShellProfileManager, ShellPledgeUnveilGuard, ShellProfile,
     ShellStatistics, ShellSyntaxHighlighter, ShellType,
     ShellsTerminalsSupervisorsPrProposalManifest, SimpleShellSession as ShellRepl,
-    SovereignShellsTerminalsSupervisorsParityPrGateway,
-    SovereignShellsTerminalsSupervisorsParityV78Gateway,
-    SovereignShellsTerminalsSupervisorsParityV83Gateway,
-    SovereignShellsTerminalsSupervisorsParityV89Gateway,
-    SovereignShellsTerminalsSupervisorsParityV90Gateway,
-    SovereignShellsTerminalsSupervisorsV78PrSuite, SovereignShellsTerminalsSupervisorsV83PrSuite,
-    SovereignShellsTerminalsSupervisorsV89PrSuite, SovereignShellsTerminalsSupervisorsV90PrSuite,
-    TerminalMultiplexersAndEmulatorsPrEngine, ZshPromptFormatter,
+    SovereignShellsTerminalsSupervisorsParityPrGateway, TerminalMultiplexersAndEmulatorsPrEngine,
+    ZshPromptFormatter,
 };
 pub use sigpkg::{
     AdapterError, BuildSystem, ContentAddressedStore, CryptoVerifier, DebAdapter,
@@ -434,32 +410,8 @@ pub use userland::shell::{
 };
 pub use userland::system_utilities::*;
 pub use virtualization::{
-    Container, FirecrackerCloudHypervisorV61Engine, FirecrackerCloudHypervisorV63Engine,
-    FirecrackerCloudHypervisorV67Engine, FirecrackerCloudHypervisorV68Engine,
-    FirecrackerCloudHypervisorV80Engine, FreeBsdJailsZonesV61Engine, FreeBsdJailsZonesV63Engine,
-    FreeBsdJailsZonesV67Engine, FreeBsdJailsZonesV68Engine, FreeBsdJailsZonesV80Engine,
-    GvisorKataAppleHvV61Engine, GvisorKataAppleHvV63Engine, GvisorKataAppleHvV67Engine,
-    GvisorKataAppleHvV68Engine, GvisorKataAppleHvV80Engine, KubernetesK3sRancherV61Engine,
-    KubernetesK3sRancherV63Engine, KubernetesK3sRancherV67Engine, KubernetesK3sRancherV68Engine,
-    KubernetesK3sRancherV80Engine, KubernetesPod, KvmQemuV61Engine, KvmQemuV63Engine,
-    KvmQemuV67Engine, KvmQemuV68Engine, KvmQemuV80Engine, LibvirtDomainV61Engine,
-    LibvirtDomainV63Engine, LibvirtDomainV67Engine, LibvirtDomainV68Engine, LibvirtDomainV80Engine,
-    LxcLxdNspawnV61Engine, LxcLxdNspawnV63Engine, LxcLxdNspawnV67Engine, LxcLxdNspawnV68Engine,
-    LxcLxdNspawnV80Engine, OciDockerPodmanRuncV61Engine, OciDockerPodmanRuncV63Engine,
-    OciDockerPodmanRuncV67Engine, OciDockerPodmanRuncV68Engine, OciDockerPodmanRuncV80Engine,
-    ResourcePool, SovereignVirtualizationAndContainersParityV61Gateway,
-    SovereignVirtualizationAndContainersParityV63Gateway,
-    SovereignVirtualizationAndContainersParityV67Gateway,
-    SovereignVirtualizationAndContainersParityV68Gateway,
-    SovereignVirtualizationAndContainersParityV80Gateway,
-    SovereignVirtualizationAndContainersParityV81Gateway,
-    SovereignVirtualizationAndContainersParityV88Gateway,
-    SovereignVirtualizationAndContainersV80PrGatewayEngine,
-    SovereignVirtualizationAndContainersV81PrGatewayEngine, VirtualBoxBhyveVmmV61Engine,
-    VirtualBoxBhyveVmmV63Engine, VirtualBoxBhyveVmmV67Engine, VirtualBoxBhyveVmmV68Engine,
-    VirtualBoxBhyveVmmV80Engine, VirtualMachine, VirtualizationError, VirtualizationOrchestrator,
-    VirtualizationTech, VmState, XenHypervisorV61Engine, XenHypervisorV63Engine,
-    XenHypervisorV67Engine, XenHypervisorV68Engine, XenHypervisorV80Engine,
+    Container, KubernetesPod, ResourcePool, VirtualMachine, VirtualizationError,
+    VirtualizationOrchestrator, VirtualizationTech, VmState,
 };
 
 pub use thread::{Mutex as ThreadMutex, Thread, ThreadError};
