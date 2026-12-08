@@ -48,8 +48,8 @@ pub use ahci::{
     AhciReceivedFis, SataDevice, SataDeviceType,
 };
 pub use driver_test_framework::{
-    DriverTestRunner, GpuTestSuite, GuestOs, MockMmioSpace, MockPciDevice, NicTestSuite,
-    QemuSimulator, StorageTestSuite, TestResult, TestStatus, TestSummary, WifiTestSuite,
+    DriverTestRunner, GpuTestSuite, MockMmioSpace, MockPciDevice, NicTestSuite, StorageTestSuite,
+    TestResult, TestStatus, TestSummary, WifiTestSuite,
 };
 pub use gpu_amd_rdna::{
     AmdGpuDriver, AmdGpuMemoryManager, AmdGpuPciDriver, DisplayConfiguration, GpxCommandQueue,

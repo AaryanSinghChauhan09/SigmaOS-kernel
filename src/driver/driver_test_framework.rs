@@ -499,65 +499,6 @@ impl TestSummary {
 }
 
 // ============================================================================
-// QEMU Simulation Support
-// ============================================================================
-
-pub struct QemuSimulator {
-    is_running: bool,
-    guest_os_type: GuestOs,
-    emulated_devices: Vec<String>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GuestOs {
-    Linux,
-    FreeBsd,
-    Windows,
-}
-
-impl QemuSimulator {
-    pub fn new(os: GuestOs) -> Self {
-        QemuSimulator {
-            is_running: false,
-            guest_os_type: os,
-            emulated_devices: Vec::new(),
-        }
-    }
-
-    pub fn start(&mut self) -> Result<(), &'static str> {
-        self.is_running = true;
-        Ok(())
-    }
-
-    pub fn stop(&mut self) -> Result<(), &'static str> {
-        self.is_running = false;
-        Ok(())
-    }
-
-    pub fn attach_device(&mut self, device_name: &str) {
-        self.emulated_devices.push(device_name.to_string());
-    }
-
-    pub fn is_running(&self) -> bool {
-        self.is_running
-    }
-
-    pub fn get_device_count(&self) -> usize {
-        self.emulated_devices.len()
-    }
-
-    pub fn run_driver_test(&mut self, driver_name: &str) -> Result<TestResult, &'static str> {
-        if !self.is_running {
-            return Err("QEMU not running");
-        }
-
-        // Simulate test execution
-        let result = TestResult::new(driver_name, TestStatus::Passed, 25);
-        Ok(result)
-    }
-}
-
-// ============================================================================
 // Tests
 // ============================================================================
 
@@ -650,20 +591,5 @@ mod tests {
         assert_eq!(value, 0x12345678);
 
         assert!(mmio.get_access_count() >= 2);
-    }
-
-    #[test]
-    fn test_qemu_simulator() {
-        let mut qemu = QemuSimulator::new(GuestOs::Linux);
-        assert!(!qemu.is_running());
-
-        assert!(qemu.start().is_ok());
-        assert!(qemu.is_running());
-
-        qemu.attach_device("intel_i915");
-        assert_eq!(qemu.get_device_count(), 1);
-
-        assert!(qemu.stop().is_ok());
-        assert!(!qemu.is_running());
     }
 }

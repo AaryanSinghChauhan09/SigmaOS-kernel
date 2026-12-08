@@ -282,17 +282,10 @@ impl TextProcessor {
         Ok(())
     }
 
-    /// LaTeX math rendering engine representation
+    /// LaTeX math rendering: translates the common LaTeX command subset
+    /// into Unicode mathematical text.
     pub fn add_latex_math(&mut self, latex: &str) -> Result<()> {
-        // Simple mock compiler that maps LaTeX equations to standard mathematical symbols
-        let rendered_symbol = match latex {
-            "\\sum" => "∑".to_string(),
-            "\\alpha" => "α".to_string(),
-            "\\beta" => "β".to_string(),
-            "\\int" => "∫".to_string(),
-            "\\sqrt" => "√".to_string(),
-            _ => format!("Rendered({})", latex),
-        };
+        let rendered_symbol = latex_to_unicode(latex);
         let node = DocumentNode::LatexMath {
             latex_code: latex.to_string(),
             rendered_symbol,
@@ -300,7 +293,8 @@ impl TextProcessor {
         self.document.add_node(node)
     }
 
-    /// Simulates real-time peer-to-peer tree synchronization over SigmaNet mesh (CRDT parity)
+    /// Merges peer document nodes received over the SigmaNet mesh
+    /// (CRDT-style union of the semantic tree).
     pub fn sync_session_with_mesh(&mut self, incoming_nodes: Vec<DocumentNode>) -> Result<()> {
         for node in incoming_nodes {
             self.document.add_node(node)?;
@@ -373,7 +367,7 @@ impl SpreadsheetProcessor {
         self.dirty_cells.insert((row, col), true);
         self.evaluated_cache.remove(&(row, col));
 
-        // Find dependent formula cells referencing this coordinate (simulated graph mapping)
+        // Find dependent formula cells whose expressions reference this coordinate
         let cell_ref = format!("({},{})", row, col);
         let mut dependents = Vec::new();
         for (&(f_row, f_col), formula) in &self.formulas {
@@ -508,20 +502,182 @@ impl SpreadsheetProcessor {
         Ok(())
     }
 
-    /// Native Microsoft Excel (.xlsx) mock package builder
+    /// Native Microsoft Excel (.xlsx) package: a real OOXML ZIP archive
+    /// with workbook, worksheet, relationships and content types.
     pub fn export_to_excel(&self) -> Vec<u8> {
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(b"EXCEL-NATIVE-OOXML");
-        bytes.extend_from_slice(&self.cells.len().to_le_bytes());
-        bytes
+        let sheet_xml = self.build_xlsx_sheet_xml();
+        let content_types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+            <Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\
+            <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\
+            <Default Extension=\"xml\" ContentType=\"application/xml\"/>\
+            <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
+            <Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>\
+            </Types>";
+        let rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+            <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+            <Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>\
+            </Relationships>";
+        let workbook_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+            <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+            <Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>\
+            </Relationships>";
+        let workbook = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+            <workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" \
+                      xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">\
+            <sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>";
+        write_zip_archive(&[
+            ("[Content_Types].xml", content_types.as_bytes()),
+            ("_rels/.rels", rels.as_bytes()),
+            ("xl/workbook.xml", workbook.as_bytes()),
+            ("xl/_rels/workbook.xml.rels", workbook_rels.as_bytes()),
+            ("xl/worksheets/sheet1.xml", sheet_xml.as_bytes()),
+        ])
     }
 
-    /// OpenOffice/LibreOffice Spreadsheet (.ods) mock package builder
+    fn build_xlsx_sheet_xml(&self) -> String {
+        let mut rows: std::collections::BTreeMap<u32, Vec<(u32, &CellValue)>> =
+            std::collections::BTreeMap::new();
+        for (&(r, c), v) in &self.cells {
+            if !matches!(v, CellValue::Empty) {
+                rows.entry(r).or_default().push((c, v));
+            }
+        }
+        for cells in rows.values_mut() {
+            cells.sort_by_key(|(c, _)| *c);
+        }
+        let mut xml = String::from(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+             <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>",
+        );
+        for (r, cells) in rows {
+            xml.push_str(&format!("<row r=\"{}\">", r + 1));
+            for (c, v) in cells {
+                let cell_ref = format!("{}{}", xlsx_col_letter(c), r + 1);
+                match v {
+                    CellValue::Number(n) => {
+                        xml.push_str(&format!("<c r=\"{}\"><v>{}</v></c>", cell_ref, n))
+                    }
+                    CellValue::Boolean(b) => xml.push_str(&format!(
+                        "<c r=\"{}\" t=\"b\"><v>{}</v></c>",
+                        cell_ref,
+                        if *b { 1 } else { 0 }
+                    )),
+                    CellValue::Text(s) => xml.push_str(&format!(
+                        "<c r=\"{}\" t=\"inlineStr\"><is><t>{}</t></is></c>",
+                        cell_ref,
+                        xml_escape(s)
+                    )),
+                    CellValue::Formula(f) => {
+                        let expr = f.strip_prefix('=').unwrap_or(f);
+                        xml.push_str(&format!(
+                            "<c r=\"{}\"><f>{}</f></c>",
+                            cell_ref,
+                            xml_escape(expr)
+                        ))
+                    }
+                    CellValue::Empty => {}
+                }
+            }
+            xml.push_str("</row>");
+        }
+        xml.push_str("</sheetData></worksheet>");
+        xml
+    }
+
+    /// OpenDocument Spreadsheet (.ods): a real ODF package with a
+    /// table:table representation of the cell grid.
     pub fn export_to_ods(&self) -> Vec<u8> {
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(b"ODF-SPREADSHEET-XML");
-        bytes.extend_from_slice(&self.cells.len().to_le_bytes());
-        bytes
+        let mut rows: std::collections::BTreeMap<u32, Vec<(u32, &CellValue)>> =
+            std::collections::BTreeMap::new();
+        for (&(r, c), v) in &self.cells {
+            if !matches!(v, CellValue::Empty) {
+                rows.entry(r).or_default().push((c, v));
+            }
+        }
+        for cells in rows.values_mut() {
+            cells.sort_by_key(|(c, _)| *c);
+        }
+        let mut table = String::new();
+        let mut prev_row: Option<u32> = None;
+        for (r, cells) in rows {
+            // Preserve sparse row positions with repeated empty rows.
+            if let Some(pr) = prev_row {
+                let gap = r.saturating_sub(pr + 1);
+                if gap > 0 {
+                    table.push_str(&format!(
+                        "<table:table-row table:number-rows-repeated=\"{}\"/>",
+                        gap
+                    ));
+                }
+            }
+            prev_row = Some(r);
+            table.push_str("<table:table-row>");
+            let mut col = 0u32;
+            for (c, v) in cells {
+                // Emit empty cells for gaps so column positions stay correct.
+                while col < c {
+                    table.push_str("<table:table-cell/>");
+                    col += 1;
+                }
+                let (value_type, value_attr, text) = match v {
+                    CellValue::Number(n) => {
+                        ("float", format!(" office:value=\"{}\"", n), n.to_string())
+                    }
+                    CellValue::Boolean(b) => (
+                        "boolean",
+                        format!(" office:boolean-value=\"{}\"", b),
+                        b.to_string(),
+                    ),
+                    CellValue::Text(s) => ("string", String::new(), xml_escape(s)),
+                    CellValue::Formula(f) => (
+                        "string",
+                        format!(" table:formula=\"{}\"", xml_escape(f)),
+                        xml_escape(f),
+                    ),
+                    CellValue::Empty => unreachable!(),
+                };
+                table.push_str(&format!(
+                    "<table:table-cell office:value-type=\"{}\"{}><text:p>{}</text:p></table:table-cell>",
+                    value_type, value_attr, text
+                ));
+                col += 1;
+            }
+            table.push_str("</table:table-row>");
+        }
+        let content_xml = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+             <office:document-content \
+               xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" \
+               xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" \
+               xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" \
+               office:version=\"1.2\"><office:body><office:spreadsheet>\
+             <table:table table:name=\"Sheet1\">{}</table:table>\
+             </office:spreadsheet></office:body></office:document-content>",
+            table
+        );
+        let styles_xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+            <office:document-styles xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" office:version=\"1.2\"/>";
+        let meta_xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+            <office:document-meta xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" \
+             xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\" office:version=\"1.2\">\
+             <meta:generator>SigmaOS Office</meta:generator></office:document-meta>";
+        let manifest_xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+            <manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">\
+            <manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/>\
+            <manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>\
+            <manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>\
+            <manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/>\
+            </manifest:manifest>";
+        write_zip_archive(&[
+            (
+                "mimetype",
+                b"application/vnd.oasis.opendocument.spreadsheet".as_slice(),
+            ),
+            ("content.xml", content_xml.as_bytes()),
+            ("styles.xml", styles_xml.as_bytes()),
+            ("meta.xml", meta_xml.as_bytes()),
+            ("META-INF/manifest.xml", manifest_xml.as_bytes()),
+        ])
     }
 
     /// Get cell value
@@ -3442,6 +3598,263 @@ pub struct OdfManifestEntry {
     pub full_path: String,
 }
 
+/// CRC-32 (IEEE 802.3) checksum used by ZIP local/central headers.
+fn crc32_ieee(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+/// 0-based column index → spreadsheet column letters (0→A, 26→AA).
+fn xlsx_col_letter(mut col: u32) -> String {
+    let mut s = Vec::new();
+    loop {
+        s.push(b'A' + (col % 26) as u8);
+        if col < 26 {
+            break;
+        }
+        col = col / 26 - 1;
+    }
+    s.reverse();
+    String::from_utf8(s).unwrap()
+}
+
+/// Writes a valid ZIP archive (stored method, UTF-8 names) — the container
+/// format used by .xlsx/.ods/.odt packages.
+fn write_zip_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut central = Vec::new();
+
+    for (name, data) in entries {
+        let name_bytes = name.as_bytes();
+        let crc = crc32_ieee(data);
+        let offset = out.len() as u32;
+        let size = data.len() as u32;
+
+        // Local file header
+        out.extend_from_slice(&0x0403_4B50u32.to_le_bytes());
+        out.extend_from_slice(&20u16.to_le_bytes()); // version needed
+        out.extend_from_slice(&0x0800u16.to_le_bytes()); // UTF-8 names
+        out.extend_from_slice(&0u16.to_le_bytes()); // stored
+        out.extend_from_slice(&0u16.to_le_bytes()); // mod time
+        out.extend_from_slice(&0u16.to_le_bytes()); // mod date
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes()); // extra len
+        out.extend_from_slice(name_bytes);
+        out.extend_from_slice(data);
+
+        // Central directory record
+        central.extend_from_slice(&0x0201_4B50u32.to_le_bytes());
+        central.extend_from_slice(&20u16.to_le_bytes()); // version made by
+        central.extend_from_slice(&20u16.to_le_bytes()); // version needed
+        central.extend_from_slice(&0x0800u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&crc.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes()); // extra
+        central.extend_from_slice(&0u16.to_le_bytes()); // comment
+        central.extend_from_slice(&0u16.to_le_bytes()); // disk
+        central.extend_from_slice(&0u16.to_le_bytes()); // int attrs
+        central.extend_from_slice(&0u32.to_le_bytes()); // ext attrs
+        central.extend_from_slice(&offset.to_le_bytes());
+        central.extend_from_slice(name_bytes);
+    }
+
+    let cd_offset = out.len() as u32;
+    let cd_size = central.len() as u32;
+    out.extend_from_slice(&central);
+
+    // End of central directory
+    out.extend_from_slice(&0x0605_4B50u32.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    out.extend_from_slice(&cd_size.to_le_bytes());
+    out.extend_from_slice(&cd_offset.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes()); // comment len
+    out
+}
+
+/// Translates a LaTeX math expression (common command subset) into Unicode
+/// mathematical text for display. Unknown commands are preserved verbatim
+/// inside the rendered string rather than silently dropped.
+fn latex_to_unicode(latex: &str) -> String {
+    const COMMANDS: &[(&str, &str)] = &[
+        ("\\alpha", "α"),
+        ("\\beta", "β"),
+        ("\\gamma", "γ"),
+        ("\\delta", "δ"),
+        ("\\epsilon", "ε"),
+        ("\\varepsilon", "ε"),
+        ("\\zeta", "ζ"),
+        ("\\eta", "η"),
+        ("\\theta", "θ"),
+        ("\\vartheta", "ϑ"),
+        ("\\iota", "ι"),
+        ("\\kappa", "κ"),
+        ("\\lambda", "λ"),
+        ("\\mu", "μ"),
+        ("\\nu", "ν"),
+        ("\\xi", "ξ"),
+        ("\\pi", "π"),
+        ("\\varpi", "ϖ"),
+        ("\\rho", "ρ"),
+        ("\\varrho", "ϱ"),
+        ("\\sigma", "σ"),
+        ("\\varsigma", "ς"),
+        ("\\tau", "τ"),
+        ("\\upsilon", "υ"),
+        ("\\phi", "φ"),
+        ("\\varphi", "φ"),
+        ("\\chi", "χ"),
+        ("\\psi", "ψ"),
+        ("\\omega", "ω"),
+        ("\\Gamma", "Γ"),
+        ("\\Delta", "Δ"),
+        ("\\Theta", "Θ"),
+        ("\\Lambda", "Λ"),
+        ("\\Xi", "Ξ"),
+        ("\\Pi", "Π"),
+        ("\\Sigma", "Σ"),
+        ("\\Upsilon", "Υ"),
+        ("\\Phi", "Φ"),
+        ("\\Psi", "Ψ"),
+        ("\\Omega", "Ω"),
+        ("\\sum", "∑"),
+        ("\\prod", "∏"),
+        ("\\int", "∫"),
+        ("\\iint", "∬"),
+        ("\\iiint", "∭"),
+        ("\\oint", "∮"),
+        ("\\sqrt", "√"),
+        ("\\partial", "∂"),
+        ("\\nabla", "∇"),
+        ("\\infty", "∞"),
+        ("\\pm", "±"),
+        ("\\mp", "∓"),
+        ("\\times", "×"),
+        ("\\div", "÷"),
+        ("\\cdot", "·"),
+        ("\\ast", "∗"),
+        ("\\leq", "≤"),
+        ("\\le", "≤"),
+        ("\\geq", "≥"),
+        ("\\ge", "≥"),
+        ("\\neq", "≠"),
+        ("\\ne", "≠"),
+        ("\\approx", "≈"),
+        ("\\equiv", "≡"),
+        ("\\sim", "∼"),
+        ("\\propto", "∝"),
+        ("\\in", "∈"),
+        ("\\notin", "∉"),
+        ("\\subset", "⊂"),
+        ("\\supset", "⊃"),
+        ("\\subseteq", "⊆"),
+        ("\\supseteq", "⊇"),
+        ("\\cup", "∪"),
+        ("\\cap", "∩"),
+        ("\\forall", "∀"),
+        ("\\exists", "∃"),
+        ("\\neg", "¬"),
+        ("\\land", "∧"),
+        ("\\lor", "∨"),
+        ("\\to", "→"),
+        ("\\rightarrow", "→"),
+        ("\\leftarrow", "←"),
+        ("\\leftrightarrow", "↔"),
+        ("\\Rightarrow", "⇒"),
+        ("\\Leftarrow", "⇐"),
+        ("\\Leftrightarrow", "⇔"),
+        ("\\mapsto", "↦"),
+        ("\\ldots", "…"),
+        ("\\cdots", "⋯"),
+        ("\\dots", "…"),
+        ("\\prime", "′"),
+        ("\\angle", "∠"),
+        ("\\perp", "⊥"),
+        ("\\parallel", "∥"),
+        ("\\mid", "∣"),
+        ("\\emptyset", "∅"),
+        ("\\aleph", "ℵ"),
+        ("\\hbar", "ℏ"),
+        ("\\ell", "ℓ"),
+        ("\\Re", "ℜ"),
+        ("\\Im", "ℑ"),
+        ("\\wp", "℘"),
+        ("\\degree", "°"),
+        ("\\circ", "∘"),
+        ("\\bullet", "•"),
+        ("\\star", "⋆"),
+        ("\\oplus", "⊕"),
+        ("\\otimes", "⊗"),
+        ("\\wedge", "∧"),
+        ("\\vee", "∨"),
+        ("\\neg", "¬"),
+    ];
+
+    let mut out = latex.to_string();
+    // Longest-first so \\varepsilon wins over \\epsilon etc.
+    let mut sorted: Vec<(&str, &str)> = COMMANDS.to_vec();
+    sorted.sort_by_key(|(k, _)| std::cmp::Reverse(k.len()));
+    for (cmd, unicode) in sorted {
+        out = out.replace(cmd, unicode);
+    }
+    // Structural commands: drop the command token, keep group contents.
+    for wrapper in [
+        "\\frac",
+        "\\sqrt",
+        "\\text",
+        "\\mathrm",
+        "\\mathbf",
+        "\\mathit",
+        "\\operatorname",
+        "\\overline",
+        "\\underline",
+        "\\bar",
+        "\\hat",
+        "\\tilde",
+        "\\vec",
+        "\\dot",
+        "\\ddot",
+    ] {
+        out = out.replace(wrapper, "");
+    }
+    out.replace(['{', '}'], "")
+        .replace("\\left", "")
+        .replace("\\right", "")
+        .replace("\\!", "")
+        .replace("\\,", " ")
+        .replace("\\;", " ")
+        .replace("\\:", " ")
+        .replace("\\ ", " ")
+}
+
 /// LibreOffice/OpenOffice ODF XML Container Packager
 pub struct SigmaOdfPackageEngine {
     pub kind: OdfDocumentKind,
@@ -3485,18 +3898,45 @@ impl SigmaOdfPackageEngine {
         );
     }
 
+    /// Assembles a real ODF package: ZIP container whose first entry is the
+    /// uncompressed `mimetype` file (required by the ODF spec), followed by
+    /// content/styles/meta XML and META-INF/manifest.xml.
     pub fn assemble_odf_archive_bytes(&self) -> Vec<u8> {
-        let mut bytes = Vec::new();
-        bytes.extend_from_slice(b"PK\x03\x04"); // Standard Zip Header
-        bytes.extend_from_slice(b"mimetype");
-        let mime: &[u8] = match self.kind {
-            OdfDocumentKind::TextOdt => b"application/vnd.oasis.opendocument.text",
-            OdfDocumentKind::SpreadsheetOds => b"application/vnd.oasis.opendocument.spreadsheet",
-            OdfDocumentKind::PresentationOdp => b"application/vnd.oasis.opendocument.presentation",
+        let mime: &str = match self.kind {
+            OdfDocumentKind::TextOdt => "application/vnd.oasis.opendocument.text",
+            OdfDocumentKind::SpreadsheetOds => "application/vnd.oasis.opendocument.spreadsheet",
+            OdfDocumentKind::PresentationOdp => "application/vnd.oasis.opendocument.presentation",
         };
-        bytes.extend_from_slice(mime);
-        bytes.extend_from_slice(self.content_xml.as_bytes());
-        bytes
+        let manifest_xml = self.build_manifest_xml();
+        write_zip_archive(&[
+            ("mimetype", mime.as_bytes()),
+            ("content.xml", self.content_xml.as_bytes()),
+            ("styles.xml", self.styles_xml.as_bytes()),
+            ("meta.xml", self.meta_xml.as_bytes()),
+            ("META-INF/manifest.xml", manifest_xml.as_bytes()),
+        ])
+    }
+
+    fn build_manifest_xml(&self) -> String {
+        let mut entries = String::new();
+        for e in &self.manifest {
+            entries.push_str(&format!(
+                "<manifest:file-entry manifest:full-path=\"{}\" manifest:media-type=\"{}\"/>",
+                xml_escape(&e.full_path),
+                xml_escape(&e.media_type)
+            ));
+        }
+        for path in ["content.xml", "styles.xml", "meta.xml"] {
+            entries.push_str(&format!(
+                "<manifest:file-entry manifest:full-path=\"{}\" manifest:media-type=\"text/xml\"/>",
+                path
+            ));
+        }
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+             <manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">{}</manifest:manifest>",
+            entries
+        )
     }
 }
 
@@ -11694,11 +12134,27 @@ mod tests {
         let csv_out = sheet_proc.export_to_csv();
         assert!(csv_out.contains("10,50"));
 
+        // Real OOXML/ODF ZIP packages: PK signature, EOCD trailer, and
+        // the expected member names must all be present.
         let excel_out = sheet_proc.export_to_excel();
-        assert!(excel_out.starts_with(b"EXCEL-NATIVE-OOXML"));
+        assert!(excel_out.starts_with(b"PK\x03\x04"));
+        assert!(excel_out.windows(4).any(|w| w == b"PK\x05\x06"));
+        assert!(excel_out
+            .windows(b"xl/workbook.xml".len())
+            .any(|w| w == b"xl/workbook.xml"));
+        assert!(excel_out
+            .windows(b"xl/worksheets/sheet1.xml".len())
+            .any(|w| w == b"xl/worksheets/sheet1.xml"));
 
         let ods_out = sheet_proc.export_to_ods();
-        assert!(ods_out.starts_with(b"ODF-SPREADSHEET-XML"));
+        assert!(ods_out.starts_with(b"PK\x03\x04"));
+        assert!(ods_out.windows(4).any(|w| w == b"PK\x05\x06"));
+        assert!(ods_out
+            .windows(b"META-INF/manifest.xml".len())
+            .any(|w| w == b"META-INF/manifest.xml"));
+        assert!(ods_out
+            .windows(b"application/vnd.oasis.opendocument.spreadsheet".len())
+            .any(|w| w == b"application/vnd.oasis.opendocument.spreadsheet"));
     }
 
     #[test]
@@ -11706,7 +12162,14 @@ mod tests {
         let mut odf = SigmaOdfPackageEngine::new(OdfDocumentKind::TextOdt);
         odf.set_content_body_xml("<text:p>Hello Sovereign ODF</text:p>");
         let archive = odf.assemble_odf_archive_bytes();
-        assert!(archive.starts_with(b"PK\x03\x04mimetypeapplication/vnd.oasis.opendocument.text"));
+        assert!(archive.starts_with(b"PK\x03\x04"));
+        assert!(archive.windows(4).any(|w| w == b"PK\x05\x06"));
+        assert!(archive
+            .windows(b"META-INF/manifest.xml".len())
+            .any(|w| w == b"META-INF/manifest.xml"));
+        assert!(archive
+            .windows(b"application/vnd.oasis.opendocument.text".len())
+            .any(|w| w == b"application/vnd.oasis.opendocument.text"));
         assert!(odf.content_xml.contains("Hello Sovereign ODF"));
     }
 
