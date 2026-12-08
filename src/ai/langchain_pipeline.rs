@@ -111,15 +111,35 @@ pub enum LangChainTool {
     CodeExec { code: String, lang: String },
     DbQuery { sql: String },
 }
+/// Backend that actually performs tool side effects (network, fs, exec,
+/// database). Injected by the host — the kernel build ships none.
+pub trait ToolExecutor {
+    fn execute(&self, tool: &LangChainTool) -> Result<String, String>;
+}
+
+/// Default executor: every tool fails honestly because no OS backend
+/// (HTTP client, VFS, process spawner, SQL engine) is attached.
+pub struct UnavailableToolExecutor;
+impl ToolExecutor for UnavailableToolExecutor {
+    fn execute(&self, tool: &LangChainTool) -> Result<String, String> {
+        let name = match tool {
+            LangChainTool::WebSearch { .. } => "WebSearch",
+            LangChainTool::FileRead { .. } => "FileRead",
+            LangChainTool::FileWrite { .. } => "FileWrite",
+            LangChainTool::CodeExec { .. } => "CodeExec",
+            LangChainTool::DbQuery { .. } => "DbQuery",
+        };
+        Err(alloc::format!(
+            "LangChainTool::{} has no backend attached",
+            name
+        ))
+    }
+}
+
 impl LangChainTool {
-    pub fn execute_stub(&self) -> String {
-        match self {
-            Self::WebSearch { query } => alloc::format!("search results for: {}", query),
-            Self::FileRead { path } => alloc::format!("contents of {}", path),
-            Self::FileWrite { path, .. } => alloc::format!("wrote to {}", path),
-            Self::CodeExec { .. } => String::from("execution output"),
-            Self::DbQuery { sql } => alloc::format!("results of: {}", sql),
-        }
+    /// Dispatch through an injected executor. Never fabricates results.
+    pub fn execute(&self, executor: &dyn ToolExecutor) -> Result<String, String> {
+        executor.execute(self)
     }
 }
 pub struct RagPipeline {
@@ -164,15 +184,27 @@ pub struct ConversationChain {
     pub history: Vec<(String, String)>,
     pub tools: Vec<ToolDefinition>,
     pub max_history: usize,
+    executor: Box<dyn ToolExecutor>,
 }
 impl ConversationChain {
     pub fn new(memory: Memory) -> Self {
+        Self::with_executor(memory, Box::new(UnavailableToolExecutor))
+    }
+
+    /// Chain with a host-provided tool backend.
+    pub fn with_executor(memory: Memory, executor: Box<dyn ToolExecutor>) -> Self {
         Self {
             memory,
             history: Vec::new(),
             tools: Vec::new(),
             max_history: 20,
+            executor,
         }
+    }
+
+    /// Replace the tool backend (dependency inversion).
+    pub fn set_executor(&mut self, executor: Box<dyn ToolExecutor>) {
+        self.executor = executor;
     }
     pub fn add_turn(&mut self, user: &str, assistant: &str) {
         if self.history.len() >= self.max_history {
@@ -201,8 +233,12 @@ Assistant: {}
     pub fn register_tool(&mut self, tool: ToolDefinition) {
         self.tools.push(tool);
     }
-    pub fn invoke_tool(&self, tool: &LangChainTool) -> String {
-        tool.execute_stub()
+    /// Execute a tool through the configured backend.
+    ///
+    /// Returns `Err` honestly when no backend is attached — tool calls
+    /// are never answered with fabricated output.
+    pub fn invoke_tool(&self, tool: &LangChainTool) -> Result<String, String> {
+        tool.execute(self.executor.as_ref())
     }
     pub fn turn_count(&self) -> usize {
         self.history.len()
@@ -251,9 +287,34 @@ mod tests {
     #[test]
     fn test_tool_invocation() {
         let chain = ConversationChain::new(Memory::Buffer { max_tokens: 1024 });
+        // No backend attached → honest error, no fabricated results.
         let result = chain.invoke_tool(&LangChainTool::WebSearch {
             query: String::from("rust async"),
         });
+        assert!(result.is_err());
+    }
+
+    struct EchoExecutor;
+    impl ToolExecutor for EchoExecutor {
+        fn execute(&self, tool: &LangChainTool) -> Result<String, String> {
+            match tool {
+                LangChainTool::WebSearch { query } => Ok(alloc::format!("results for: {}", query)),
+                _ => Err("unsupported".into()),
+            }
+        }
+    }
+
+    #[test]
+    fn test_tool_invocation_with_backend() {
+        let mut chain = ConversationChain::with_executor(
+            Memory::Buffer { max_tokens: 1024 },
+            Box::new(EchoExecutor),
+        );
+        let result = chain
+            .invoke_tool(&LangChainTool::WebSearch {
+                query: String::from("rust async"),
+            })
+            .unwrap();
         assert!(result.contains("rust async"));
     }
 }
