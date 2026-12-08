@@ -99,9 +99,13 @@ fn json_string_field(json: &str, key: &str) -> Option<String> {
 fn json_string_array(json: &str, key: &str) -> Vec<String> {
     let mut out = Vec::new();
     let pat = format!("\"{key}\"");
-    let Some(pos) = json.find(&pat) else { return out };
+    let Some(pos) = json.find(&pat) else {
+        return out;
+    };
     let rest = &json[pos + pat.len()..];
-    let Some(bracket) = rest.find('[') else { return out };
+    let Some(bracket) = rest.find('[') else {
+        return out;
+    };
     let inner = &rest[bracket + 1..];
     let end = inner.find(']').unwrap_or(inner.len());
     let mut cur = String::new();

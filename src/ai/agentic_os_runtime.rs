@@ -161,6 +161,9 @@ pub struct LocalLlmDaemon {
     pub model_name: String, // e.g., "Llama-3-8B-Instruct" or "Mistral-7B"
     pub backend: GpuBackend,
     pub is_system_service: bool, // Treated like systemd
+    /// Path to a GGUF model file. Inference only runs when this is
+    /// set and a llama.cpp CLI is on PATH.
+    pub model_path: Option<String>,
     pub tokens_processed: u64,
 }
 
@@ -176,27 +179,90 @@ impl LocalLlmSystemDaemon {
         }
     }
 
-    /// Deploys a fine-tuned local model as a background system daemon.
+    /// Deploys a fine-tuned local model as a background system daemon
+    /// without a bound model file — `infer` will fail honestly until
+    /// `deploy_daemon_with_model` (or a manual `model_path` assignment)
+    /// provides one.
     pub fn deploy_daemon(&mut self, model: &str, gpu: GpuBackend) {
         self.daemons.push(LocalLlmDaemon {
             model_name: model.to_string(),
             backend: gpu,
             is_system_service: true,
+            model_path: None,
             tokens_processed: 0,
         });
     }
 
-    /// Invokes the system LLM daemon for structured inference.
-    pub fn infer(&mut self, model: &str, prompt: &str) -> Result<String, &'static str> {
-        if let Some(daemon) = self.daemons.iter_mut().find(|d| d.model_name == model) {
-            daemon.tokens_processed += (prompt.len() as u64) / 4 + 16;
-            Ok(format!(
-                "Inference result from [{}] via {:?}: Executed prompt task successfully",
-                model, daemon.backend
-            ))
-        } else {
-            Err("LocalLlmSystemDaemon: System daemon for model not found")
+    /// Deploys a daemon bound to a real GGUF model file on disk.
+    pub fn deploy_daemon_with_model(&mut self, model: &str, gpu: GpuBackend, path: &str) {
+        self.daemons.push(LocalLlmDaemon {
+            model_name: model.to_string(),
+            backend: gpu,
+            is_system_service: true,
+            model_path: Some(path.to_string()),
+            tokens_processed: 0,
+        });
+    }
+
+    /// Runs real inference through a llama.cpp CLI
+    /// (`llama-cli`/`llama-completion`/`llama-simple`) against the
+    /// daemon's bound model file. Fails honestly when no model path is
+    /// bound, the file is missing, or no llama.cpp binary exists.
+    pub fn infer(&mut self, model: &str, prompt: &str) -> Result<String, String> {
+        let idx = self
+            .daemons
+            .iter()
+            .position(|d| d.model_name == model)
+            .ok_or_else(|| format!("LocalLlmSystemDaemon: daemon for model '{model}' not found"))?;
+        let daemon = &mut self.daemons[idx];
+        let model_path = daemon
+            .model_path
+            .clone()
+            .ok_or_else(|| format!("daemon '{model}' has no model file bound"))?;
+        if !std::path::Path::new(&model_path).is_file() {
+            return Err(format!("model file not found: {model_path}"));
         }
+        let cli =
+            crate::ai::local_llm::find_binary(&["llama-cli", "llama-completion", "llama-simple"])
+                .ok_or_else(|| "llama.cpp CLI not found on PATH".to_string())?;
+        let out = std::process::Command::new(cli)
+            .arg("-m")
+            .arg(&model_path)
+            .arg("-p")
+            .arg(prompt)
+            .arg("-n")
+            .arg("256")
+            .arg("--no-display-prompt")
+            .output()
+            .map_err(|e| format!("failed to spawn llama.cpp CLI: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "llama.cpp exited {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err("llama.cpp returned empty completion".to_string());
+        }
+        // Token accounting from the llama.cpp perf line when present,
+        // else a whitespace estimate.
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let tokens = stderr
+            .lines()
+            .find_map(|l| {
+                let idx = l.rfind("/ ")?;
+                l[idx + 2..]
+                    .trim()
+                    .strip_suffix(" tokens")?
+                    .trim()
+                    .parse::<u64>()
+                    .ok()
+            })
+            .unwrap_or_else(|| text.split_whitespace().count() as u64);
+        daemon.tokens_processed += tokens;
+        Ok(text)
     }
 }
 
@@ -210,18 +276,31 @@ impl Default for LocalLlmSystemDaemon {
 pub struct OmniAutomatorStudioApi;
 
 impl OmniAutomatorStudioApi {
+    /// Write `content` to `path`, refusing privileged system paths.
+    /// Performs a real filesystem write — errors propagate.
     pub fn safe_fs_write(path: &str, content: &[u8]) -> Result<usize, &'static str> {
-        if path.starts_with("/etc/") || path.starts_with("/boot/") {
+        if path.starts_with("/etc/") || path.starts_with("/boot/") || path.starts_with("/sys/") {
             return Err("OmniAutomatorApi: EACCES Restricted system path write");
         }
+        std::fs::write(path, content).map_err(|_| "OmniAutomatorApi: filesystem write failed")?;
         Ok(content.len())
     }
 
+    /// Fetch `url` over HTTP(S) via the system `curl` binary.
+    /// Returns the raw response body; transport failures are errors —
+    /// never a canned payload.
     pub fn localized_net_request(url: &str) -> Result<Vec<u8>, &'static str> {
         if !url.starts_with("http://") && !url.starts_with("https://") {
             return Err("OmniAutomatorApi: Invalid protocol URI");
         }
-        Ok(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<html><body>Agent Scraped Payload</body></html>".to_vec())
+        let out = std::process::Command::new("curl")
+            .args(["-sS", "-m", "30", "-f", url])
+            .output()
+            .map_err(|_| "OmniAutomatorApi: curl unavailable")?;
+        if !out.status.success() {
+            return Err("OmniAutomatorApi: HTTP request failed");
+        }
+        Ok(out.stdout)
     }
 }
 
@@ -229,41 +308,62 @@ impl OmniAutomatorStudioApi {
 // STEP 3: ZERO-TRUST & SOVEREIGN AUDITING
 // ============================================================================
 
-pub struct TpmHardwareVault {
+/// Software key vault using real ChaCha20-Poly1305 AEAD.
+///
+/// The data-encryption key is random per vault and lives in process
+/// memory — this is *not* hardware TPM sealing (no TPM 2.0 backend is
+/// attached). It replaces the previous XOR "seal" which provided no
+/// confidentiality at all.
+pub struct SovereignKeyVault {
     pub key_store: BTreeMap<String, Vec<u8>>,
-    pub tpm_sealed: bool,
+    /// 32-byte random data key (nonce || ciphertext+tag per item).
+    data_key: [u8; 32],
 }
 
-impl TpmHardwareVault {
+impl SovereignKeyVault {
     pub fn new() -> Self {
+        let mut data_key = [0u8; 32];
+        let _ = getrandom::getrandom(&mut data_key);
         Self {
             key_store: BTreeMap::new(),
-            tpm_sealed: true,
+            data_key,
         }
     }
 
+    /// Encrypt `secret` under the vault data key. Stored format:
+    /// 12-byte nonce || ChaCha20-Poly1305 ciphertext+tag.
     pub fn seal_key(&mut self, key_id: &str, secret: &[u8]) {
-        let mut encrypted = secret.to_vec();
-        for byte in &mut encrypted {
-            *byte ^= 0xA5; // Hardware TPM 2.0 PCR seal simulation
-        }
-        self.key_store.insert(key_id.to_string(), encrypted);
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.data_key));
+        let mut nonce_bytes = [0u8; 12];
+        let _ = getrandom::getrandom(&mut nonce_bytes);
+        let sealed = cipher
+            .encrypt(Nonce::from_slice(&nonce_bytes), secret)
+            .unwrap_or_default();
+        let mut stored = nonce_bytes.to_vec();
+        stored.extend_from_slice(&sealed);
+        self.key_store.insert(key_id.to_string(), stored);
     }
 
     pub fn unseal_key(&self, key_id: &str) -> Option<Vec<u8>> {
-        if let Some(enc) = self.key_store.get(key_id) {
-            let mut decrypted = enc.clone();
-            for byte in &mut decrypted {
-                *byte ^= 0xA5;
-            }
-            Some(decrypted)
-        } else {
-            None
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
+        let stored = self.key_store.get(key_id)?;
+        if stored.len() < 12 + 16 {
+            return None;
         }
+        let (nonce_bytes, ciphertext) = stored.split_at(12);
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.data_key));
+        cipher
+            .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
+            .ok()
     }
 }
 
-impl Default for TpmHardwareVault {
+impl Default for SovereignKeyVault {
     fn default() -> Self {
         Self::new()
     }
@@ -284,15 +384,28 @@ impl EphemeralAgentSandbox {
         }
     }
 
+    /// Execute `script` with the system `python3` in isolated mode
+    /// (`-I`: no user site, no PYTHON* env). This is a best-effort
+    /// guard, NOT a security boundary — filesystem and network access
+    /// are not restricted; use a container/VM for untrusted code.
+    /// Dangerous-pattern strings are still refused up front.
     pub fn execute_python_block(&mut self, script: &str) -> Result<String, &'static str> {
-        if script.contains("import os; os.remove") || script.contains("shutil.rmtree") {
-            return Err("EphemeralSandbox: Security Violation - Unauthorized filesystem mutation");
+        if script.contains("import os; os.remove")
+            || script.contains("shutil.rmtree")
+            || script.contains("os.system")
+            || script.contains("subprocess")
+        {
+            return Err("EphemeralSandbox: Security Violation - Unauthorized execution primitive");
+        }
+        let out = std::process::Command::new("timeout")
+            .args(["10", "python3", "-I", "-c", script])
+            .output()
+            .map_err(|_| "EphemeralSandbox: python3/timeout unavailable")?;
+        if !out.status.success() {
+            return Err("EphemeralSandbox: script exited non-zero");
         }
         self.execution_count += 1;
-        Ok(format!(
-            "Executed in read-only sandbox ({} KB memory): Success",
-            self.memory_space_kb
-        ))
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     }
 }
 
@@ -331,10 +444,14 @@ impl TamperProofActionAuditLog {
         action: &str,
         tokens: u32,
     ) -> String {
-        let hash = format!(
-            "hash_{:x}",
-            tick * 17 + tokens as u64 * 31 + self.logs.len() as u64
-        );
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(self.prev_hash.as_bytes());
+        h.update(agent_id.as_bytes());
+        h.update(action.as_bytes());
+        h.update(tick.to_le_bytes());
+        h.update(tokens.to_le_bytes());
+        let hash = format!("sha256:{:x}", h.finalize());
         let event = AgentAuditEvent {
             timestamp_tick: tick,
             agent_id: agent_id.to_string(),
@@ -347,8 +464,26 @@ impl TamperProofActionAuditLog {
         hash
     }
 
+    /// Recompute the hash chain and verify every link. An empty log
+    /// verifies trivially (genesis only); any tampered field breaks
+    /// the chain.
     pub fn verify_integrity(&self) -> bool {
-        !self.logs.is_empty()
+        use sha2::{Digest, Sha256};
+        let mut prev = "GENESIS_MERKLE_ROOT_000".to_string();
+        for ev in &self.logs {
+            let mut h = Sha256::new();
+            h.update(prev.as_bytes());
+            h.update(ev.agent_id.as_bytes());
+            h.update(ev.action_type.as_bytes());
+            h.update(ev.timestamp_tick.to_le_bytes());
+            h.update(ev.tokens_spent.to_le_bytes());
+            let expected = format!("sha256:{:x}", h.finalize());
+            if ev.merkle_hash != expected {
+                return false;
+            }
+            prev = ev.merkle_hash.clone();
+        }
+        true
     }
 }
 
@@ -398,36 +533,59 @@ mod tests {
         let mut daemon_mgr = LocalLlmSystemDaemon::new();
         daemon_mgr.deploy_daemon("Llama-3-8B", GpuBackend::Cuda);
 
-        let res = daemon_mgr
+        // No model file bound → honest error, never canned text.
+        assert!(daemon_mgr
             .infer("Llama-3-8B", "Write a system script")
-            .unwrap();
-        assert!(res.contains("Inference result"));
-        assert_eq!(daemon_mgr.daemons[0].tokens_processed, 21);
+            .is_err());
+        // Unknown model → honest error.
+        assert!(daemon_mgr.infer("NoSuchModel", "hi").is_err());
     }
 
     #[test]
     fn test_omni_automator_studio_api() {
-        assert!(OmniAutomatorStudioApi::safe_fs_write("/home/user/output.txt", b"hello").is_ok());
+        let tmp = std::env::temp_dir().join(format!("sigmaos-fswrite-{}", std::process::id()));
+        let path = tmp.join("output.txt");
+        std::fs::create_dir_all(&tmp).unwrap();
+        assert!(OmniAutomatorStudioApi::safe_fs_write(path.to_str().unwrap(), b"hello").is_ok());
+        assert_eq!(std::fs::read(&path).unwrap(), b"hello");
         assert!(OmniAutomatorStudioApi::safe_fs_write("/etc/shadow", b"malicious").is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
 
-        let net_res = OmniAutomatorStudioApi::localized_net_request("https://sigmaos.org").unwrap();
-        assert!(net_res.len() > 0);
+        // Invalid scheme rejected; real fetch attempted for https —
+        // offline hosts get an honest error, never canned bytes.
+        assert!(OmniAutomatorStudioApi::localized_net_request("ftp://x").is_err());
+        match OmniAutomatorStudioApi::localized_net_request("https://sigmaos.org") {
+            Ok(body) => assert!(!body.is_empty()),
+            Err(_) => {} // transport failure is an honest error
+        }
     }
 
     #[test]
-    fn test_tpm_hardware_vault() {
-        let mut vault = TpmHardwareVault::new();
-        let mock_test_api_key = b"mock_sk_test_key_123_for_unit_testing";
-        vault.seal_key("OPENAI_API_KEY", mock_test_api_key);
+    fn test_sovereign_key_vault() {
+        let mut vault = SovereignKeyVault::new();
+        let api_key = b"sk_test_key_123_for_unit_testing";
+        vault.seal_key("OPENAI_API_KEY", api_key);
 
+        // Real AEAD roundtrip.
         let unsealed = vault.unseal_key("OPENAI_API_KEY").unwrap();
-        assert_eq!(unsealed, mock_test_api_key.to_vec());
+        assert_eq!(unsealed, api_key.to_vec());
+        assert!(vault.unseal_key("MISSING").is_none());
+        // Stored bytes are ciphertext, not the plaintext secret.
+        assert_ne!(vault.key_store["OPENAI_API_KEY"], api_key.to_vec());
     }
 
     #[test]
     fn test_ephemeral_agent_sandbox() {
         let mut sandbox = EphemeralAgentSandbox::new(32_768);
-        assert!(sandbox.execute_python_block("print('hello world')").is_ok());
+        // Real python3 execution (requires python3 on PATH).
+        if std::process::Command::new("python3")
+            .arg("--version")
+            .output()
+            .is_ok()
+        {
+            let out = sandbox.execute_python_block("print(6*7)").unwrap();
+            assert!(out.contains("42"));
+        }
         assert!(sandbox
             .execute_python_block("import os; os.remove('/etc/passwd')")
             .is_err());
@@ -437,7 +595,10 @@ mod tests {
     fn test_tamper_proof_audit_log() {
         let mut audit = TamperProofActionAuditLog::new();
         let hash = audit.log_agent_action(101, "AgentAlpha", "TOOL_CALL", 250);
-        assert!(hash.starts_with("hash_"));
+        assert!(hash.starts_with("sha256:"));
         assert!(audit.verify_integrity());
+        // Tampering breaks the chain.
+        audit.logs[0].tokens_spent = 999;
+        assert!(!audit.verify_integrity());
     }
 }

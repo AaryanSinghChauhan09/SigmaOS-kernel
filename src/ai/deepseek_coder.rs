@@ -77,7 +77,10 @@ impl core::fmt::Display for GgufError {
             Self::UnsupportedVersion(v) => write!(f, "gguf: unsupported version {v}"),
             Self::Malformed(m) => write!(f, "gguf: malformed data: {m}"),
             Self::InferenceUnavailable => {
-                write!(f, "inference backend not available (attach llama.cpp or similar)")
+                write!(
+                    f,
+                    "inference backend not available (attach llama.cpp or similar)"
+                )
             }
         }
     }
@@ -409,30 +412,25 @@ impl DeepSeekCoder {
 
     /// Generate code. Requires `backend_ready` — set by an attached
     /// inference backend (llama.cpp/llama-cpp-2 style bindings).
-    pub fn synthesize_code(
-        &self,
-        _req: &CodeSynthesisRequest,
-    ) -> Result<String, GgufError> {
+    pub fn synthesize_code(&self, _req: &CodeSynthesisRequest) -> Result<String, GgufError> {
         if self.metadata.is_none() {
             return Err(GgufError::InferenceUnavailable);
         }
         if !self.backend_ready {
             return Err(GgufError::InferenceUnavailable);
         }
-        unreachable!("backend attachment API not yet implemented")
+        // No backend binding is attached yet — fail honestly rather
+        // than panicking if a caller marks backend_ready prematurely.
+        Err(GgufError::InferenceUnavailable)
     }
 
     /// Fill-in-the-middle completion. Same backend requirement as
     /// `synthesize_code`.
-    pub fn fill_in_middle(
-        &self,
-        _prefix: &str,
-        _suffix: &str,
-    ) -> Result<String, GgufError> {
+    pub fn fill_in_middle(&self, _prefix: &str, _suffix: &str) -> Result<String, GgufError> {
         if self.metadata.is_none() || !self.backend_ready {
             return Err(GgufError::InferenceUnavailable);
         }
-        unreachable!("backend attachment API not yet implemented")
+        Err(GgufError::InferenceUnavailable)
     }
 
     /// Heuristic code review — real lint rules, no model required.

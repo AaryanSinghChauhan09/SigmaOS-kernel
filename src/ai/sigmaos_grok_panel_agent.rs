@@ -152,12 +152,22 @@ impl SigmaOSGrokPanelAgent {
 
     #[cfg(any(feature = "standalone_test", test))]
     fn call_provider_api(&self) -> Result<String, String> {
-        panel_http::complete(self.provider, &self.model, &self.system_prompt, &self.history)
+        panel_http::complete(
+            self.provider,
+            &self.model,
+            &self.system_prompt,
+            &self.history,
+        )
     }
 
     #[cfg(not(any(feature = "standalone_test", test)))]
     fn call_provider_api(&self) -> Result<String, String> {
-        let _ = (self.provider, &self.model, &self.system_prompt, &self.history);
+        let _ = (
+            self.provider,
+            &self.model,
+            &self.system_prompt,
+            &self.history,
+        );
         Err(String::from(
             "panel agent API calls require a std build (no process/HTTP facility in no_std)",
         ))
@@ -255,11 +265,7 @@ mod panel_http {
         Err(format!("no API key found (set {})", envs.join(" or ")))
     }
 
-    fn curl_post(
-        url: &str,
-        headers: &[&str],
-        body: &str,
-    ) -> Result<String, String> {
+    fn curl_post(url: &str, headers: &[&str], body: &str) -> Result<String, String> {
         let mut cmd = Command::new("curl");
         cmd.args(["-sS", "-f", "-m", "60", "-X", "POST"]);
         for h in headers {
@@ -379,7 +385,11 @@ mod panel_http {
             if i > 0 {
                 contents.push(',');
             }
-            let role = if m.role == "assistant" { "model" } else { "user" };
+            let role = if m.role == "assistant" {
+                "model"
+            } else {
+                "user"
+            };
             contents.push_str(&format!(
                 "{{\"role\":\"{}\",\"parts\":[{{\"text\":{}}}]}}",
                 role,

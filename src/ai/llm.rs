@@ -204,9 +204,7 @@ impl LocalLlmEngine {
         if !self.loaded {
             return Err("Model not loaded".to_string());
         }
-        let prompt = format!(
-            "Return only a JSON object matching this schema: {schema_desc}"
-        );
+        let prompt = format!("Return only a JSON object matching this schema: {schema_desc}");
         let request = InferenceRequest::new(prompt).with_format(InferenceFormat::Json);
         Ok(self.infer(&request)?.text)
     }
@@ -227,10 +225,7 @@ impl LocalLlmEngine {
     /// fast instead of discovering it mid-generation.
     pub fn load(&mut self) -> Result<(), String> {
         if !Path::new(&self.config.model_name).exists() {
-            return Err(format!(
-                "model file not found: {}",
-                self.config.model_name
-            ));
+            return Err(format!("model file not found: {}", self.config.model_name));
         }
         self.loaded = true;
         Ok(())
@@ -259,15 +254,12 @@ impl LocalLlmEngine {
             return Err("Model not loaded".to_string());
         }
 
-        let cli = crate::ai::local_llm::find_binary(&[
-            "llama-cli",
-            "llama-completion",
-            "llama-simple",
-        ])
-        .ok_or_else(|| {
-            "llama.cpp CLI not found on PATH (install llama.cpp to enable local inference)"
-                .to_string()
-        })?;
+        let cli =
+            crate::ai::local_llm::find_binary(&["llama-cli", "llama-completion", "llama-simple"])
+                .ok_or_else(|| {
+                "llama.cpp CLI not found on PATH (install llama.cpp to enable local inference)"
+                    .to_string()
+            })?;
 
         let mut cmd = Command::new(cli);
         cmd.arg("-m")

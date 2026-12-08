@@ -51,13 +51,10 @@ impl LocalLlmWrapper {
     /// does not exist — callers must handle the failure honestly.
     pub fn generate_response(&self, prompt: &str) -> Result<String, String> {
         if !Path::new(&self.model_path).exists() {
-            return Err(format!(
-                "model file not found: {}",
-                self.model_path
-            ));
+            return Err(format!("model file not found: {}", self.model_path));
         }
-        let cli = find_binary(&["llama-cli", "llama-completion", "llama-simple"])
-            .ok_or_else(|| {
+        let cli =
+            find_binary(&["llama-cli", "llama-completion", "llama-simple"]).ok_or_else(|| {
                 "llama.cpp CLI not found on PATH (install llama.cpp to enable local inference)"
                     .to_string()
             })?;
@@ -92,7 +89,11 @@ pub struct WhisperSpeechToText {
 }
 
 /// Encode mono f32 PCM samples as a 16-bit WAV file in `dir`.
-pub(crate) fn write_wav(pcm: &[f32], sample_rate: u32, path: &std::path::Path) -> Result<(), String> {
+pub(crate) fn write_wav(
+    pcm: &[f32],
+    sample_rate: u32,
+    path: &std::path::Path,
+) -> Result<(), String> {
     use std::io::Write;
     let data_len = (pcm.len() * 2) as u32;
     let mut w = std::io::BufWriter::new(
@@ -102,15 +103,20 @@ pub(crate) fn write_wav(pcm: &[f32], sample_rate: u32, path: &std::path::Path) -
     w.write_all(&(36 + data_len).to_le_bytes())
         .map_err(|e| e.to_string())?;
     w.write_all(b"WAVEfmt ").map_err(|e| e.to_string())?;
-    w.write_all(&16u32.to_le_bytes()).map_err(|e| e.to_string())?;
-    w.write_all(&1u16.to_le_bytes()).map_err(|e| e.to_string())?; // PCM
-    w.write_all(&1u16.to_le_bytes()).map_err(|e| e.to_string())?; // mono
+    w.write_all(&16u32.to_le_bytes())
+        .map_err(|e| e.to_string())?;
+    w.write_all(&1u16.to_le_bytes())
+        .map_err(|e| e.to_string())?; // PCM
+    w.write_all(&1u16.to_le_bytes())
+        .map_err(|e| e.to_string())?; // mono
     w.write_all(&sample_rate.to_le_bytes())
         .map_err(|e| e.to_string())?;
     w.write_all(&(sample_rate * 2).to_le_bytes())
         .map_err(|e| e.to_string())?; // byte rate
-    w.write_all(&2u16.to_le_bytes()).map_err(|e| e.to_string())?; // block align
-    w.write_all(&16u16.to_le_bytes()).map_err(|e| e.to_string())?; // bits
+    w.write_all(&2u16.to_le_bytes())
+        .map_err(|e| e.to_string())?; // block align
+    w.write_all(&16u16.to_le_bytes())
+        .map_err(|e| e.to_string())?; // bits
     w.write_all(b"data").map_err(|e| e.to_string())?;
     w.write_all(&data_len.to_le_bytes())
         .map_err(|e| e.to_string())?;
@@ -131,25 +137,18 @@ impl WhisperSpeechToText {
 
     /// Transcribe raw PCM audio samples into text by invoking a local
     /// whisper.cpp CLI (`whisper-cli`, older `main`) on a temporary WAV.
-    pub fn transcribe_audio_pcm(
-        &self,
-        audio_pcm: &[f32],
-    ) -> Result<String, String> {
+    pub fn transcribe_audio_pcm(&self, audio_pcm: &[f32]) -> Result<String, String> {
         if audio_pcm.is_empty() {
             return Err("Empty audio buffer".to_string());
         }
         if !Path::new(&self.gguf_path).exists() {
             return Err(format!("model file not found: {}", self.gguf_path));
         }
-        let cli = find_binary(&["whisper-cli", "whisper-cpp", "main"])
-            .ok_or_else(|| {
-                "whisper.cpp CLI not found on PATH (install whisper.cpp to enable voice input)"
-                    .to_string()
-            })?;
-        let wav = std::env::temp_dir().join(format!(
-            "sigmaos-whisper-{}.wav",
-            std::process::id()
-        ));
+        let cli = find_binary(&["whisper-cli", "whisper-cpp", "main"]).ok_or_else(|| {
+            "whisper.cpp CLI not found on PATH (install whisper.cpp to enable voice input)"
+                .to_string()
+        })?;
+        let wav = std::env::temp_dir().join(format!("sigmaos-whisper-{}.wav", std::process::id()));
         write_wav(audio_pcm, self.sample_rate_hz, &wav)?;
         let result = Command::new(cli)
             .arg("-m")

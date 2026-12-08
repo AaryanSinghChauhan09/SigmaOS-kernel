@@ -113,10 +113,7 @@ impl ClawVoiceTranscriber {
 
     /// Transcribe a PCM audio frame via a local whisper.cpp CLI.
     /// Returns `Err` when no model is configured or the backend is absent.
-    pub fn transcribe_audio_frame(
-        &mut self,
-        audio_frame: &[f32],
-    ) -> Result<String, String> {
+    pub fn transcribe_audio_frame(&mut self, audio_frame: &[f32]) -> Result<String, String> {
         if audio_frame.is_empty() {
             return Err("Empty audio vector payload".to_string());
         }
@@ -137,13 +134,9 @@ impl ClawVoiceTranscriber {
                     .status()
                     .is_ok()
             })
-            .ok_or_else(|| {
-                "whisper.cpp CLI not found on PATH".to_string()
-            })?;
-        let wav = std::env::temp_dir().join(format!(
-            "sigmaos-claw-voice-{}.wav",
-            std::process::id()
-        ));
+            .ok_or_else(|| "whisper.cpp CLI not found on PATH".to_string())?;
+        let wav =
+            std::env::temp_dir().join(format!("sigmaos-claw-voice-{}.wav", std::process::id()));
         crate::ai::local_llm::write_wav(audio_frame, self.sample_rate_hz, &wav)?;
         let out = Command::new(cli)
             .arg("-m")
@@ -214,9 +207,7 @@ impl ClawChatIntegrator {
         let url = self
             .webhook_endpoints
             .get(&platform)
-            .ok_or_else(|| {
-                "No registered webhook for alert platform target".to_string()
-            })?
+            .ok_or_else(|| "No registered webhook for alert platform target".to_string())?
             .clone();
         let body = platform_alert_body(platform, message);
         let out = Command::new("curl")
@@ -241,14 +232,8 @@ impl ClawChatIntegrator {
         Ok(format!("Alert delivered to {:?}: {}", platform, resp))
     }
 
-    pub fn triage_github_ci_failure(
-        &mut self,
-        job_name: &str,
-    ) -> Result<String, String> {
-        self.transmit_alert(
-            AlertPlatform::GitHub,
-            &format!("CI FAIL: {job_name}"),
-        )?;
+    pub fn triage_github_ci_failure(&mut self, job_name: &str) -> Result<String, String> {
+        self.transmit_alert(AlertPlatform::GitHub, &format!("CI FAIL: {job_name}"))?;
         Ok(format!(
             "CI failure alert for '{job_name}' dispatched to GitHub webhook"
         ))
@@ -331,9 +316,7 @@ mod tests {
 
         // A configured-but-missing model must fail honestly too.
         transcriber.set_whisper_model("/nonexistent/model.gguf");
-        let cmd = transcriber
-            .transcribe_audio_frame(&[0.1, 0.2])
-            .unwrap_err();
+        let cmd = transcriber.transcribe_audio_frame(&[0.1, 0.2]).unwrap_err();
         assert!(cmd.contains("whisper model not found"));
         assert_eq!(transcriber.recognized_phrases_count, 0);
     }

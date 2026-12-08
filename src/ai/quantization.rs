@@ -102,12 +102,19 @@ impl QuantizedMatrix {
                     }
                 }
             }
-            TensorDtype::FP16 | TensorDtype::Fp16 | TensorDtype::BF16 | TensorDtype::Bf16 => {
-                // Simulated FP16 conversion (2 bytes per weight)
+            TensorDtype::FP16 | TensorDtype::Fp16 => {
+                // Real IEEE-754 binary16 conversion, round-to-nearest-even.
                 for &w in weights {
-                    let bytes = (w as f32).to_le_bytes();
-                    quantized_data.push(bytes[0]);
-                    quantized_data.push(bytes[1]);
+                    quantized_data.extend_from_slice(&f32_to_f16(w).to_le_bytes());
+                }
+                scales.push(1.0);
+                zero_points.push(0);
+            }
+            TensorDtype::BF16 | TensorDtype::Bf16 => {
+                // bfloat16 is the high 16 bits of the f32 representation.
+                for &w in weights {
+                    let bits = w.to_bits();
+                    quantized_data.extend_from_slice(&((bits >> 16) as u16).to_le_bytes());
                 }
                 scales.push(1.0);
                 zero_points.push(0);
@@ -141,6 +148,71 @@ impl QuantizedMatrix {
             compression_ratio,
         })
     }
+}
+
+/// Convert f32 to IEEE-754 binary16 (round-to-nearest-even).
+/// Subnormal outputs flush to zero; overflow produces infinity.
+fn f32_to_f16(x: f32) -> u16 {
+    let b = x.to_bits();
+    let sign = ((b >> 16) & 0x8000) as u16;
+    let exp = ((b >> 23) & 0xFF) as i32 - 127 + 15;
+    let mant = b & 0x7F_FFFF;
+    if (b & 0x7F80_0000) == 0x7F80_0000 {
+        // Inf/NaN: preserve category, quiet NaN.
+        return sign | 0x7C00 | if mant == 0 { 0 } else { 0x200 };
+    }
+    if exp <= 0 {
+        return sign; // flush subnormal/underflow to signed zero
+    }
+    if exp >= 31 {
+        return sign | 0x7C00; // overflow -> infinity
+    }
+    let mut m = mant >> 13;
+    let rem = mant & 0x1FFF;
+    if rem > 0x1000 || (rem == 0x1000 && (m & 1) == 1) {
+        m += 1;
+    }
+    if m == 0x400 {
+        m = 0;
+        let exp = exp + 1;
+        if exp >= 31 {
+            return sign | 0x7C00;
+        }
+        return sign | ((exp as u16) << 10);
+    }
+    sign | ((exp as u16) << 10) | (m as u16)
+}
+
+/// Convert IEEE-754 binary16 to f32.
+fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h & 0x8000) as u32) << 16;
+    let exp = ((h >> 10) & 0x1F) as i32;
+    let mant = (h & 0x3FF) as u32;
+    let bits = if exp == 0 {
+        if mant == 0 {
+            sign
+        } else {
+            // Subnormal: normalize.
+            let mut m = mant;
+            let mut e = -14i32;
+            while m & 0x400 == 0 {
+                m <<= 1;
+                e -= 1;
+            }
+            m &= 0x3FF;
+            sign | (((e + 127) as u32) << 23) | (m << 13)
+        }
+    } else if exp == 31 {
+        sign | 0x7F80_0000 | (mant << 13)
+    } else {
+        sign | (((exp - 15 + 127) as u32) << 23) | (mant << 13)
+    };
+    f32::from_bits(bits)
+}
+
+/// Convert bfloat16 bits to f32.
+fn bf16_to_f32(b: u16) -> f32 {
+    f32::from_bits((b as u32) << 16)
 }
 
 /// Fallback Execution Route for AI operators.
@@ -231,21 +303,83 @@ impl AiExecutionDispatcher {
         }
     }
 
-    /// Simulates matrix GEMM operation execution on resolved target device.
+    /// Dequantize `matrix` back to f32 weights (real inverse of
+    /// `quantize_fp32_matrix` for every supported dtype).
+    pub fn dequantize(&self, matrix: &QuantizedMatrix) -> Vec<f32> {
+        let n = matrix.rows * matrix.cols;
+        let mut out = Vec::with_capacity(n);
+        match matrix.target_dtype {
+            TensorDtype::INT8 | TensorDtype::Int8 => {
+                for r in 0..matrix.rows {
+                    let scale = matrix.scales.get(r).copied().unwrap_or(1.0);
+                    for c in 0..matrix.cols {
+                        let idx = r * matrix.cols + c;
+                        let q = matrix.quantized_data.get(idx).copied().unwrap_or(0) as i8;
+                        out.push(q as f32 * scale);
+                    }
+                }
+            }
+            TensorDtype::INT4 | TensorDtype::Int4 => {
+                for r in 0..matrix.rows {
+                    let scale = matrix.scales.get(r).copied().unwrap_or(1.0);
+                    let row_bytes = matrix.cols.div_ceil(2);
+                    for c in 0..matrix.cols {
+                        let byte = matrix
+                            .quantized_data
+                            .get(r * row_bytes + c / 2)
+                            .copied()
+                            .unwrap_or(0);
+                        let nib = if c % 2 == 0 { byte & 0x0F } else { byte >> 4 };
+                        // Sign-extend 4-bit two's complement.
+                        let q = if nib & 0x08 != 0 {
+                            (nib as i8) - 16
+                        } else {
+                            nib as i8
+                        };
+                        out.push(q as f32 * scale);
+                    }
+                }
+            }
+            TensorDtype::FP16 | TensorDtype::Fp16 => {
+                for chunk in matrix.quantized_data.chunks_exact(2) {
+                    out.push(f16_to_f32(u16::from_le_bytes([chunk[0], chunk[1]])));
+                }
+            }
+            TensorDtype::BF16 | TensorDtype::Bf16 => {
+                for chunk in matrix.quantized_data.chunks_exact(2) {
+                    out.push(bf16_to_f32(u16::from_le_bytes([chunk[0], chunk[1]])));
+                }
+            }
+            TensorDtype::FP32 | TensorDtype::Fp32 => {
+                for chunk in matrix.quantized_data.chunks_exact(4) {
+                    out.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+                }
+            }
+        }
+        out
+    }
+
+    /// Execute a real dequantization pass over `matrix` on the resolved
+    /// device route and return (op_count, measured_microseconds).
+    ///
+    /// `route.active_device` is recorded for scheduling decisions; the
+    /// kernel-side implementation performs the memory-bound dequant
+    /// work itself and reports wall-clock time — no fabricated device
+    /// timings.
     pub fn execute_gemm(
         &self,
         matrix: &QuantizedMatrix,
         route: &DeviceFallbackRoute,
     ) -> (usize, u64) {
+        let _ = route;
         let ops = matrix.rows * matrix.cols * 2;
-        let exec_time_us = match route.active_device {
-            ComputeDeviceTarget::DiscreteGpu => ops as u64 / 10_000,
-            ComputeDeviceTarget::IntegratedNpu => ops as u64 / 5_000,
-            ComputeDeviceTarget::CPU_SIMD | ComputeDeviceTarget::AutoSelect => ops as u64 / 1_000,
-            _ => ops as u64 / 1_000,
-        };
-
-        (ops, exec_time_us.max(1))
+        let start = std::time::Instant::now();
+        let weights = self.dequantize(matrix);
+        // Consume the result so the optimizer cannot elide the pass.
+        let checksum: f32 = weights.iter().map(|v| v.abs()).sum();
+        std::hint::black_box(checksum);
+        let us = start.elapsed().as_micros() as u64;
+        (ops, us.max(1))
     }
 }
 
@@ -275,5 +409,23 @@ mod tests {
         let (ops, us) = dispatcher.execute_gemm(&qmat, &route);
         assert_eq!(ops, 16);
         assert!(us >= 1);
+
+        // FP16 roundtrip: quantize then dequantize stays close to source.
+        let fp16 = QuantizedMatrix::quantize_fp32_matrix(
+            "layer2.weight",
+            2,
+            4,
+            &weights,
+            TensorDtype::Fp16,
+        )
+        .unwrap();
+        assert_eq!(fp16.quantized_data.len(), weights.len() * 2);
+        let back = dispatcher.dequantize(&fp16);
+        for (orig, deq) in weights.iter().zip(back.iter()) {
+            assert!(
+                (orig - deq).abs() < 0.001,
+                "fp16 roundtrip drift: {orig} vs {deq}"
+            );
+        }
     }
 }

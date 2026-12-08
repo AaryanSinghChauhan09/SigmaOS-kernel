@@ -139,12 +139,15 @@ impl Default for AgentA11yInterface {
 /// Elevates the terminal's "black box" into a legible, cooperative workspace.
 pub struct HumanInTheLoopController {
     pub pending_queries: Vec<(String, String)>, // query_id to query_text
+    /// Real answers supplied by `answer_query`, keyed by query_id.
+    answers: std::collections::BTreeMap<String, String>,
 }
 
 impl HumanInTheLoopController {
     pub fn new() -> Self {
         Self {
             pending_queries: Vec::new(),
+            answers: std::collections::BTreeMap::new(),
         }
     }
 
@@ -154,18 +157,26 @@ impl HumanInTheLoopController {
             .push((query_id.to_string(), question.to_string()));
     }
 
-    /// Simulates user answering the agent's query in real-time
+    /// Record a real answer supplied by the user/interface layer.
+    pub fn answer_query(&mut self, query_id: &str, answer: &str) {
+        self.answers
+            .insert(query_id.to_string(), answer.to_string());
+    }
+
+    /// Return the recorded answer for `query_id` and clear the pending
+    /// query. Returns `None` when no real answer has been supplied —
+    /// there is no interactive user channel inside the kernel, so an
+    /// unanswered query resolves to nothing rather than a canned reply.
     pub fn resolve_query(&mut self, query_id: &str) -> Option<String> {
-        let pos = self
+        let answer = self.answers.remove(query_id)?;
+        if let Some(pos) = self
             .pending_queries
             .iter()
-            .position(|(id, _)| id == query_id);
-        if let Some(idx) = pos {
-            let (_, query) = self.pending_queries.remove(idx);
-            Some(format!("User response to: '{}' -> Done", query))
-        } else {
-            None
+            .position(|(id, _)| id == query_id)
+        {
+            self.pending_queries.remove(pos);
         }
+        Some(answer)
     }
 }
 
@@ -271,8 +282,13 @@ mod tests {
         controller.ask_user("q1", "What category should I classify this CSV?");
         assert_eq!(controller.pending_queries.len(), 1);
 
-        let answer = controller.resolve_query("q1");
-        assert!(answer.is_some());
+        // Unanswered query resolves to nothing — no fabricated reply.
+        assert!(controller.resolve_query("q1").is_none());
+        assert_eq!(controller.pending_queries.len(), 1);
+
+        // A real supplied answer resolves and clears the query.
+        controller.answer_query("q1", "finance");
+        assert_eq!(controller.resolve_query("q1").as_deref(), Some("finance"));
         assert_eq!(controller.pending_queries.len(), 0);
     }
 

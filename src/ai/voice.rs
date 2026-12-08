@@ -143,9 +143,10 @@ impl VoiceRecognizer {
         if audio_data.is_empty() {
             return Err("Empty audio buffer".to_string());
         }
-        let model = self.whisper_gguf.as_deref().ok_or_else(|| {
-            "no whisper model configured (call set_whisper_model)".to_string()
-        })?;
+        let model = self
+            .whisper_gguf
+            .as_deref()
+            .ok_or_else(|| "no whisper model configured (call set_whisper_model)".to_string())?;
         if !Path::new(model).exists() {
             return Err(format!("whisper model not found: {model}"));
         }
@@ -163,19 +164,14 @@ impl VoiceRecognizer {
                 .collect(),
             AudioFormat::Pcm32 => audio_data
                 .chunks_exact(4)
-                .map(|c| {
-                    i32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f32
-                        / i32::MAX as f32
-                })
+                .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f32 / i32::MAX as f32)
                 .collect(),
             _ => unreachable!(),
         };
         let duration_ms = (pcm.len() as u64 * 1000 / self.sample_rate as u64) as u32;
 
-        let wav = std::env::temp_dir().join(format!(
-            "sigmaos-voice-rec-{}.wav",
-            std::process::id()
-        ));
+        let wav =
+            std::env::temp_dir().join(format!("sigmaos-voice-rec-{}.wav", std::process::id()));
         crate::ai::local_llm::write_wav(&pcm, self.sample_rate, &wav)?;
         let out = Command::new(cli)
             .arg("-m")
@@ -313,8 +309,8 @@ impl VoiceSynthesizer {
                 String::from_utf8_lossy(&out.stderr).trim()
             ));
         }
-        let audio_data = std::fs::read(&wav)
-            .map_err(|e| format!("failed to read synthesized WAV: {e}"))?;
+        let audio_data =
+            std::fs::read(&wav).map_err(|e| format!("failed to read synthesized WAV: {e}"))?;
         let _ = std::fs::remove_file(&wav);
         if audio_data.is_empty() {
             return Err("TTS backend produced empty audio".to_string());
@@ -453,7 +449,7 @@ mod tests {
     fn test_voice_recognizer_recognize() {
         let recognizer = VoiceRecognizer::default();
         let audio_data = vec![0u8; 32000]; // 1 second of 16kHz PCM16
-        // No whisper model configured → honest error, never fake text.
+                                           // No whisper model configured → honest error, never fake text.
         let result = recognizer.recognize(&audio_data, AudioFormat::Pcm16);
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("no whisper model"));
@@ -571,8 +567,8 @@ fn wav_rate_and_duration(wav: &[u8]) -> (Option<u32>, Option<u32>) {
     let mut data_size = 0u32;
     while pos + 8 <= wav.len() {
         let id = &wav[pos..pos + 4];
-        let size = u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]])
-            as usize;
+        let size =
+            u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
         let body = pos + 8;
         if body + size > wav.len() {
             break;
@@ -658,10 +654,8 @@ impl WhisperGgufDecoder {
             .chunks_exact(2)
             .map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / i16::MAX as f32)
             .collect();
-        let wav = std::env::temp_dir().join(format!(
-            "sigmaos-whisper-dec-{}.wav",
-            std::process::id()
-        ));
+        let wav =
+            std::env::temp_dir().join(format!("sigmaos-whisper-dec-{}.wav", std::process::id()));
         crate::ai::local_llm::write_wav(&pcm, 16000, &wav)?;
         let out = Command::new(cli)
             .arg("-m")

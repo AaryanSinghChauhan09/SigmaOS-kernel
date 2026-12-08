@@ -273,16 +273,97 @@ impl ResourceManagementService {
         }
     }
 
-    /// Predict resource usage
-    pub fn predict_usage(&self, _resource_type: &str) -> Result<f32, String> {
+    /// Report current resource usage as a fraction in `[0, 1]`.
+    ///
+    /// Reads real kernel counters (`/proc/stat`, `/proc/meminfo`,
+    /// `/proc/diskstats`). This is instantaneous usage, not a
+    /// forecast — genuine prediction requires a trained model that is
+    /// not part of the kernel.
+    pub fn predict_usage(&self, resource_type: &str) -> Result<f32, String> {
         if self.service.state() != AiServiceState::Running {
             return Err("Service not running".to_string());
         }
+        match resource_type.to_ascii_lowercase().as_str() {
+            "cpu" => Self::cpu_usage_frac(),
+            "memory" | "mem" => Self::mem_usage_frac(),
+            "disk" => Self::disk_usage_frac(),
+            other => Err(format!("unsupported resource type: {other}")),
+        }
+    }
 
-        // In a real implementation, this would use ML models to predict
-        // CPU, memory, disk, network usage based on historical data
+    fn cpu_usage_frac() -> Result<f32, String> {
+        let stat = std::fs::read_to_string("/proc/stat")
+            .map_err(|e| format!("/proc/stat unreadable: {e}"))?;
+        let line = stat
+            .lines()
+            .find(|l| l.starts_with("cpu "))
+            .ok_or("no aggregate cpu line in /proc/stat")?;
+        let vals: Vec<u64> = line
+            .split_whitespace()
+            .skip(1)
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        if vals.len() < 4 {
+            return Err("malformed /proc/stat cpu line".to_string());
+        }
+        let idle = vals[3] + vals.get(4).copied().unwrap_or(0);
+        let total: u64 = vals.iter().sum();
+        if total == 0 {
+            return Err("zero cpu time in /proc/stat".to_string());
+        }
+        Ok(((total - idle) as f32 / total as f32).clamp(0.0, 1.0))
+    }
 
-        Ok(0.75) // Placeholder: 75% predicted usage
+    fn mem_usage_frac() -> Result<f32, String> {
+        let meminfo = std::fs::read_to_string("/proc/meminfo")
+            .map_err(|e| format!("/proc/meminfo unreadable: {e}"))?;
+        let mut mem_total = None;
+        let mut mem_avail = None;
+        for line in meminfo.lines() {
+            if let Some(rest) = line.strip_prefix("MemTotal:") {
+                mem_total = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse::<u64>().ok());
+            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                mem_avail = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse::<u64>().ok());
+            }
+        }
+        match (mem_total, mem_avail) {
+            (Some(t), Some(a)) if t > 0 => Ok(((t - a.min(t)) as f32 / t as f32).clamp(0.0, 1.0)),
+            _ => Err("MemTotal/MemAvailable missing from /proc/meminfo".to_string()),
+        }
+    }
+
+    fn disk_usage_frac() -> Result<f32, String> {
+        // Root filesystem usage via `df -P /` (POSIX output).
+        let out = std::process::Command::new("df")
+            .args(["-P", "/"])
+            .output()
+            .map_err(|e| format!("df unavailable: {e}"))?;
+        if !out.status.success() {
+            return Err("df -P / failed".to_string());
+        }
+        let text = String::from_utf8_lossy(&out.stdout);
+        let line = text.lines().nth(1).ok_or("unexpected df output")?;
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        // Filesystem 1024-blocks Used Available Capacity Mounted
+        let used: u64 = fields
+            .get(2)
+            .and_then(|v| v.parse().ok())
+            .ok_or("bad df columns")?;
+        let avail: u64 = fields
+            .get(3)
+            .and_then(|v| v.parse().ok())
+            .ok_or("bad df columns")?;
+        let total = used + avail;
+        if total == 0 {
+            return Err("zero-size filesystem".to_string());
+        }
+        Ok((used as f32 / total as f32).clamp(0.0, 1.0))
     }
 
     /// Get underlying service
@@ -319,13 +400,10 @@ impl PredictiveMaintenanceService {
             return Err("Service not running".to_string());
         }
 
-        // In a real implementation, this would analyze:
-        // - Hardware telemetry (temperature, voltage, error rates)
-        // - System logs and error patterns
-        // - Historical failure data
-        // - Usage patterns
-
-        Ok(0.15) // Placeholder: 15% failure probability
+        // No predictive model or telemetry history is attached to the
+        // kernel service — a fixed probability would be fabricated, so
+        // fail honestly until a real backend is wired in.
+        Err("predictive maintenance backend not available".to_string())
     }
 
     /// Get underlying service

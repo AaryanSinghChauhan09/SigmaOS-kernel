@@ -386,6 +386,9 @@ pub struct LocalModel {
     pub size: ModelSize,
     pub loaded: bool,
     pub quantization: u8, // bits
+    /// Path to the model file on disk. `load` fails honestly until a
+    /// real file is bound via `with_model_path`.
+    pub model_path: Option<String>,
 }
 
 impl LocalModel {
@@ -395,11 +398,23 @@ impl LocalModel {
             size,
             loaded: false,
             quantization,
+            model_path: None,
         }
     }
 
+    /// Bind the model to a file on disk.
+    pub fn with_model_path(mut self, path: &str) -> Self {
+        self.model_path = Some(path.to_string());
+        self
+    }
+
+    /// Mark the model loaded. Requires a bound `model_path` pointing at
+    /// an existing file — there is no model payload to load without it.
     pub fn load(&mut self) -> Result<(), AiError> {
-        // Simulated model loading
+        let path = self.model_path.as_deref().ok_or(AiError::InvalidInput)?;
+        if !std::path::Path::new(path).is_file() {
+            return Err(AiError::ModelNotFound);
+        }
         self.loaded = true;
         Ok(())
     }
@@ -835,9 +850,19 @@ mod tests {
 
     #[test]
     fn test_local_model() {
+        // No model file bound → honest error, not a fake load.
         let mut model = LocalModel::new("llama-7b".to_string(), ModelSize::Small, 8);
+        assert!(model.load().is_err());
+        assert!(!model.is_loaded());
+
+        // Bound to a real file → loads.
+        let tmp = std::env::temp_dir().join(format!("sigmaos-model-{}", std::process::id()));
+        std::fs::write(&tmp, b"GGUF").unwrap();
+        let mut model = LocalModel::new("llama-7b".to_string(), ModelSize::Small, 8)
+            .with_model_path(tmp.to_str().unwrap());
         model.load().unwrap();
         assert!(model.is_loaded());
+        let _ = std::fs::remove_file(&tmp);
     }
 
     #[test]
@@ -845,10 +870,11 @@ mod tests {
         let mut engine = SaiEngine::new();
 
         engine.register_model("deepseek".to_string(), ModelSize::Medium, 4);
-        engine.load_model("deepseek").unwrap();
+        // Registered without a model file → load fails honestly.
+        assert!(engine.load_model("deepseek").is_err());
 
         let model = engine.get_model("deepseek").unwrap();
-        assert!(model.is_loaded());
+        assert!(!model.is_loaded());
     }
 
     #[test]
