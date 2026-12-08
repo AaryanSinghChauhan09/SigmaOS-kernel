@@ -207,22 +207,35 @@ impl NvidiaDevice {
 
     /// Run nvidia-smi command (for proprietary driver)
     fn run_nvidia_smi(&self, flag: &str, value: &str) -> Result<(), &'static str> {
-        // In real implementation, would execute nvidia-smi
-        // Example: nvidia-smi -pl 200
-        Ok(())
+        let status = std::process::Command::new("nvidia-smi")
+            .args([flag, value])
+            .status()
+            .map_err(|_| "nvidia-smi unavailable")?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("nvidia-smi command failed")
+        }
     }
 
-    /// Write to sysfs (for Nouveau)
+    /// Write to sysfs (for Nouveau). `path` must be absolute — the
+    /// device's `device_id` is a PCI ID, not a DRM card index, so a
+    /// card path cannot be derived from it.
     fn write_sysfs(&self, path: &str, value: &str) -> Result<(), &'static str> {
-        // In real implementation, would write to sysfs
-        // Example: /sys/class/drm/card0/device/pstate
-        Ok(())
+        if !path.starts_with('/') {
+            return Err("sysfs path must be absolute");
+        }
+        std::fs::write(path, value).map_err(|_| "sysfs write failed")
     }
 
-    /// Read from sysfs
+    /// Read from sysfs (absolute paths only; see [`Self::write_sysfs`]).
     fn read_sysfs(&self, path: &str) -> Result<String, &'static str> {
-        // In real implementation, would read from sysfs
-        Ok("0".to_string())
+        if !path.starts_with('/') {
+            return Err("sysfs path must be absolute");
+        }
+        std::fs::read_to_string(path)
+            .map(|s| s.trim().to_string())
+            .map_err(|_| "sysfs read failed")
     }
 }
 

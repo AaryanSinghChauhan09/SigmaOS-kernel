@@ -510,6 +510,11 @@ impl MacAddress {
     pub fn is_multicast(&self) -> bool {
         (self.octets[0] & 0x01) != 0
     }
+
+    /// Raw MAC bytes.
+    pub fn octets(&self) -> [u8; 6] {
+        self.octets
+    }
 }
 
 pub struct ArpEntry {
@@ -570,11 +575,163 @@ impl DhcpClient {
         }
     }
 
+    /// Perform a real DHCP DORA exchange (DISCOVER → OFFER → REQUEST → ACK)
+    /// over UDP broadcast from port 68. Returns the offered address only
+    /// after the server ACKs it; fails on timeout or malformed replies.
     pub fn request_ip(&mut self) -> Result<IPv4Address, NetworkError> {
-        // In real implementation, would perform DHCP DISCOVER/OFFER/REQUEST/ACK handshake
-        // For now, return a simulated address
-        Ok(IPv4Address::new(192, 168, 1, 100))
+        use std::net::UdpSocket;
+        use std::time::Duration;
+
+        let sock = UdpSocket::bind("0.0.0.0:68").map_err(|_| NetworkError::SocketError)?;
+        sock.set_broadcast(true)
+            .map_err(|_| NetworkError::SocketError)?;
+        sock.set_read_timeout(Some(Duration::from_secs(5)))
+            .map_err(|_| NetworkError::SocketError)?;
+
+        let xid = {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.subsec_nanos() as u32)
+                .unwrap_or(0);
+            nanos ^ std::process::id()
+        };
+        let mac = self.mac_addr.octets();
+
+        let discover = build_dhcp_packet(&mac, xid, 1, [0; 4], [0; 4]);
+        sock.send_to(&discover, "255.255.255.255:67")
+            .map_err(|_| NetworkError::SendFailed)?;
+
+        let mut buf = [0u8; 1024];
+        let (len, _) = sock
+            .recv_from(&mut buf)
+            .map_err(|_| NetworkError::ReceiveFailed)?;
+        if len < 240 + 4 {
+            return Err(NetworkError::ReceiveFailed);
+        }
+        // Validate: reply must echo our xid and be a DHCPOFFER (msg type 2)
+        if u32::from_be_bytes(buf[4..8].try_into().unwrap()) != xid {
+            return Err(NetworkError::ReceiveFailed);
+        }
+        let yiaddr = [buf[16], buf[17], buf[18], buf[19]];
+        let (server_id, _subnet) = parse_dhcp_options(&buf[240..len]);
+        let msg_type = dhcp_msg_type(&buf[240..len]);
+        if msg_type != Some(2) {
+            return Err(NetworkError::ReceiveFailed);
+        }
+
+        // REQUEST the offered address
+        let request = build_dhcp_packet(&mac, xid, 3, yiaddr, server_id.unwrap_or([0; 4]));
+        sock.send_to(&request, "255.255.255.255:67")
+            .map_err(|_| NetworkError::SendFailed)?;
+
+        let (len, _) = sock
+            .recv_from(&mut buf)
+            .map_err(|_| NetworkError::ReceiveFailed)?;
+        if len < 240 + 4 {
+            return Err(NetworkError::ReceiveFailed);
+        }
+        if u32::from_be_bytes(buf[4..8].try_into().unwrap()) != xid {
+            return Err(NetworkError::ReceiveFailed);
+        }
+        if dhcp_msg_type(&buf[240..len]) != Some(5) {
+            // NAK or unexpected message
+            return Err(NetworkError::ReceiveFailed);
+        }
+        let ack_yiaddr = [buf[16], buf[17], buf[18], buf[19]];
+        Ok(IPv4Address::new(
+            ack_yiaddr[0],
+            ack_yiaddr[1],
+            ack_yiaddr[2],
+            ack_yiaddr[3],
+        ))
     }
+}
+
+/// Extract the DHCP message-type option (53) from an options blob.
+fn dhcp_msg_type(options: &[u8]) -> Option<u8> {
+    let mut i = 0;
+    while i + 1 < options.len() {
+        let code = options[i];
+        if code == 255 {
+            return None;
+        }
+        if code == 0 {
+            i += 1;
+            continue;
+        }
+        let len = options[i + 1] as usize;
+        if i + 2 + len > options.len() {
+            return None;
+        }
+        if code == 53 && len == 1 {
+            return Some(options[i + 2]);
+        }
+        i += 2 + len;
+    }
+    None
+}
+
+/// Parse DHCP options for server identifier (54) and subnet mask (1).
+fn parse_dhcp_options(options: &[u8]) -> (Option<[u8; 4]>, Option<[u8; 4]>) {
+    let mut server_id = None;
+    let mut subnet = None;
+    let mut i = 0;
+    while i + 1 < options.len() {
+        let code = options[i];
+        if code == 255 {
+            break;
+        }
+        if code == 0 {
+            i += 1;
+            continue;
+        }
+        let len = options[i + 1] as usize;
+        if i + 2 + len > options.len() {
+            break;
+        }
+        let val = &options[i + 2..i + 2 + len];
+        match (code, len) {
+            (54, 4) => server_id = Some(val.try_into().unwrap()),
+            (1, 4) => subnet = Some(val.try_into().unwrap()),
+            _ => {}
+        }
+        i += 2 + len;
+    }
+    (server_id, subnet)
+}
+
+/// Build a BOOTP/DHCP request packet (236-byte fixed part + magic + options).
+fn build_dhcp_packet(
+    mac: &[u8; 6],
+    xid: u32,
+    msg_type: u8,
+    requested_ip: [u8; 4],
+    server_id: [u8; 4],
+) -> Vec<u8> {
+    let mut pkt = vec![0u8; 240];
+    pkt[0] = 1; // BOOTREQUEST
+    pkt[1] = 1; // Ethernet
+    pkt[2] = 6; // MAC length
+    pkt[4..8].copy_from_slice(&xid.to_be_bytes());
+    pkt[10] = 0x80; // broadcast flag
+                    // yiaddr (16..20) stays 0 in requests; requested IP goes in options
+    pkt[28..34].copy_from_slice(mac);
+    pkt[236..240].copy_from_slice(&[0x63, 0x82, 0x53, 0x63]); // magic cookie
+
+    let mut opts = Vec::new();
+    opts.extend_from_slice(&[53, 1, msg_type]); // DHCP message type
+    if msg_type == 3 {
+        // REQUEST: requested IP (50) + server identifier (54)
+        opts.extend_from_slice(&[50, 4]);
+        opts.extend_from_slice(&requested_ip);
+        opts.extend_from_slice(&[54, 4]);
+        opts.extend_from_slice(&server_id);
+    }
+    // Parameter request list: subnet, router, DNS, domain, lease time
+    opts.extend_from_slice(&[55, 5, 1, 3, 6, 15, 51]);
+    opts.push(255); // end
+    pkt.extend_from_slice(&opts);
+    pkt
 }
 
 // ============================================================================

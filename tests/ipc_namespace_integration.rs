@@ -3,7 +3,9 @@
 //! This module tests the IPC namespace core implementation with all IPC object types
 //! including message queues, semaphores, and shared memory isolation.
 
-use sigmaos_kernel::ipc::{IpcNamespace, IpcObjectType, MessageQueueId, SemaphoreId, SharedMemoryId};
+use sigmaos_kernel::ipc::{
+    IpcNamespace, IpcObjectType, MessageQueueId, SemaphoreId, SharedMemoryId,
+};
 use sigmaos_kernel::kernel::namespaces::{KernelNamespace, KernelNamespaceType};
 
 #[test]

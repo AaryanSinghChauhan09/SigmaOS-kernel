@@ -1259,7 +1259,6 @@ fn cmd_mirror(args: &[String]) {
     }
 }
 
-
 /// Real SHA-256 hex digest of package payload bytes — used for the
 /// `Package.checksum` metadata field instead of fabricated placeholders.
 fn payload_checksum(data: &[u8]) -> String {

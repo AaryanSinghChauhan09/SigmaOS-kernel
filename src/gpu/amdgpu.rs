@@ -348,29 +348,44 @@ impl AmdgpuDevice {
         self.power_state.current_power
     }
 
-    /// Read from sysfs
+    /// Read from sysfs. Relative names resolve under this device's
+    /// `/sys/class/drm/cardN/device/` directory; absolute paths are used
+    /// as-is. Returns an error when the node cannot be read.
     pub fn read_sysfs(&self, path: &str) -> Result<String, &'static str> {
-        // In real implementation, would read from actual sysfs
-        // For now, return simulated values
-        Ok("0".to_string())
+        let full = self.resolve_sysfs_path(path);
+        std::fs::read_to_string(&full)
+            .map(|s| s.trim().to_string())
+            .map_err(|_| "sysfs read failed")
     }
 
-    /// Write to sysfs
+    /// Write to sysfs (see [`Self::read_sysfs`] for path resolution).
+    /// Example paths:
+    /// /sys/class/drm/card0/device/pp_power_profile_mode
+    /// /sys/class/drm/card0/device/pp_dpm_sclk
+    /// /sys/class/drm/card0/device/pp_dpm_mclk
+    /// /sys/class/drm/card0/device/pp_od_clk_voltage
+    /// /sys/class/drm/card0/device/hwmon/hwmonX/power1_cap
+    /// /sys/class/drm/card0/device/hwmon/hwmonX/pwm1
     pub fn write_sysfs(&self, path: &str, value: &str) -> Result<(), &'static str> {
-        // In real implementation, would write to actual sysfs
-        // Example paths:
-        // /sys/class/drm/card0/device/pp_power_profile_mode
-        // /sys/class/drm/card0/device/pp_dpm_sclk
-        // /sys/class/drm/card0/device/pp_dpm_mclk
-        // /sys/class/drm/card0/device/pp_od_clk_voltage
-        // /sys/class/drm/card0/device/hwmon/hwmonX/power1_cap
-        // /sys/class/drm/card0/device/hwmon/hwmonX/pwm1
-        Ok(())
+        let full = self.resolve_sysfs_path(path);
+        std::fs::write(&full, value).map_err(|_| "sysfs write failed")
     }
 
-    /// Get sysfs path for this device
+    fn resolve_sysfs_path(&self, path: &str) -> String {
+        if path.starts_with('/') {
+            path.to_string()
+        } else {
+            format!("{}/{}", self.get_sysfs_path(), path)
+        }
+    }
+
+    /// Get sysfs path for this device, derived from its PCI address —
+    /// `/sys/bus/pci/devices/BBBB:DD.F` is the canonical device node.
     pub fn get_sysfs_path(&self) -> String {
-        format!("/sys/class/drm/card{}/device", self.device_id)
+        format!(
+            "/sys/bus/pci/devices/0000:{:02x}:{:02x}.{:x}",
+            self.pci_bus, self.pci_slot, self.pci_function
+        )
     }
 }
 

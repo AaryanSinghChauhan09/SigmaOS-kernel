@@ -629,5 +629,4 @@ pub use sigmaos_media_tools::*;
 pub mod sigmaos_terminal_gamemode;
 pub use sigmaos_terminal_gamemode::*;
 
-
 pub mod app_platform;

@@ -191,21 +191,35 @@ impl IntelXeDevice {
         self.render_usage.load(Ordering::Relaxed)
     }
 
+    /// Resolve a sysfs path: absolute paths pass through; relative names
+    /// resolve under this device's PCI sysfs node.
+    fn resolve_sysfs_path(&self, path: &str) -> Result<String, &'static str> {
+        if path.starts_with('/') {
+            return Ok(path.to_string());
+        }
+        Ok(format!(
+            "/sys/bus/pci/devices/0000:{:02x}:{:02x}.{:x}/{}",
+            self.pci_bus, self.pci_slot, self.pci_function, path
+        ))
+    }
+
     /// Read from sysfs
     pub fn read_sysfs(&self, path: &str) -> Result<String, &'static str> {
-        // In real implementation, would read from actual sysfs
         // Example paths:
         // /sys/class/drm/card0/gt_cur_freq_mhz
         // /sys/class/drm/card0/gt_boost_freq_mhz
         // /sys/class/drm/card0/gt_RP0_freq_mhz
         // /sys/class/drm/card0/gt_RP1_freq_mhz
-        Ok("0".to_string())
+        let full = self.resolve_sysfs_path(path)?;
+        std::fs::read_to_string(&full)
+            .map(|s| s.trim().to_string())
+            .map_err(|_| "sysfs read failed")
     }
 
     /// Write to sysfs
     pub fn write_sysfs(&self, path: &str, value: &str) -> Result<(), &'static str> {
-        // In real implementation, would write to actual sysfs
-        Ok(())
+        let full = self.resolve_sysfs_path(path)?;
+        std::fs::write(&full, value).map_err(|_| "sysfs write failed")
     }
 }
 

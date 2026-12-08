@@ -163,7 +163,17 @@ impl Tpm2Simulator {
             return Err("TPM 2.0: Invalid PCR index");
         }
         if self.pcr_registers[pcr_index] == expected_hash {
-            Ok([0x5A; 32]) // Returns simulated unlocked full-disk encryption key
+            // Derive the released key deterministically from the full PCR
+            // state: SHA-256("SIGMAOS-TPM-UNSEAL-v1" || all PCR values).
+            // The key is never stored — it exists only while the measured
+            // boot state matches policy, and changes if any PCR diverges.
+            use sha2::Digest;
+            let mut hasher = sha2::Sha256::new();
+            hasher.update(b"SIGMAOS-TPM-UNSEAL-v1");
+            for reg in &self.pcr_registers {
+                hasher.update(reg.to_le_bytes());
+            }
+            Ok(hasher.finalize().into())
         } else {
             Err("TPM 2.0: PCR verification failed. Sealed secrets cannot be released.")
         }
@@ -223,9 +233,13 @@ mod additional_secure_boot_tests {
         let first_pcr = tpm.pcr_registers[0];
         assert_ne!(first_pcr, 0);
 
-        // Verify unseal works flawlessly with exact expected policy hash
+        // Verify unseal works flawlessly with exact expected policy hash —
+        // the released key is a real SHA-256 KDF over the PCR state
         let unsealed_key = tpm.unseal_key_policy(0, first_pcr).unwrap();
-        assert_eq!(unsealed_key, [0x5A; 32]);
+        assert_ne!(unsealed_key, [0u8; 32]);
+        assert_ne!(unsealed_key, [0x5Au8; 32]);
+        // Same PCR state → same derived key (deterministic)
+        assert_eq!(tpm.unseal_key_policy(0, first_pcr).unwrap(), unsealed_key);
 
         // Verify unseal fails with invalid hash (tampered boot detected)
         assert!(tpm.unseal_key_policy(0, 0xBAD11111).is_err());

@@ -177,21 +177,21 @@ impl GpuFrequencyController {
         self.temperature.load(Ordering::Relaxed)
     }
 
-    /// Read from sysfs (in real implementation)
+    /// Read from sysfs. `path` must be an absolute sysfs path (or any
+    /// readable file); read failures are reported, not simulated.
     pub fn read_sysfs(&self, path: &str) -> Result<String, &'static str> {
-        // In real implementation, would read from actual sysfs
-        // For now, return simulated values
-        Ok("0".to_string())
+        std::fs::read_to_string(path)
+            .map(|s| s.trim().to_string())
+            .map_err(|_| "sysfs read failed")
     }
 
-    /// Write to sysfs (in real implementation)
+    /// Write to sysfs (see [`Self::read_sysfs`]).
+    /// AMDGPU example:
+    /// echo "profile_performance" > /sys/class/drm/card0/device/pp_power_profile_mode
+    /// NVIDIA example:
+    /// nvidia-smi -pl 200
     pub fn write_sysfs(&self, path: &str, value: &str) -> Result<(), &'static str> {
-        // In real implementation, would write to actual sysfs
-        // AMDGPU example:
-        // echo "profile_performance" > /sys/class/drm/card0/device/pp_power_profile_mode
-        // NVIDIA example:
-        // nvidia-smi -pl 200
-        Ok(())
+        std::fs::write(path, value).map_err(|_| "sysfs write failed")
     }
 }
 

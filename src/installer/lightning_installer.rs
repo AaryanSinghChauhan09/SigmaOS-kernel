@@ -242,26 +242,39 @@ impl LightningInstaller {
     pub fn detect_disks(&mut self) -> Result<Vec<DiskInfo>, InstallerError> {
         self.stage = InstallStage::DiskDetection;
 
-        // In real implementation, would read from /sys/block/
-        // For now, return mock data
-        let disks = vec![
-            DiskInfo {
-                device: "/dev/sda".into(),
-                size_bytes: 512 * 1024 * 1024 * 1024,
-                model: "Samsung SSD 970 EVO".into(),
-                serial: "S5H2NS0N123456".into(),
-                is_removable: false,
-                is_rotational: false,
-            },
-            DiskInfo {
-                device: "/dev/sdb".into(),
-                size_bytes: 16 * 1024 * 1024 * 1024,
-                model: "SanDisk Ultra USB".into(),
-                serial: "4C530001234567".into(),
-                is_removable: true,
-                is_rotational: false,
-            },
-        ];
+        // Scan /sys/block for real whole-disk devices; skip virtual ones.
+        const SKIP_PREFIXES: &[&str] = &["loop", "ram", "zram", "dm-", "md", "sr"];
+        let mut disks = Vec::new();
+        if let Ok(entries) = std::fs::read_dir("/sys/block") {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if SKIP_PREFIXES.iter().any(|p| name.starts_with(p)) {
+                    continue;
+                }
+                let dev_path = entry.path();
+                let size_bytes = std::fs::read_to_string(dev_path.join("size"))
+                    .ok()
+                    .and_then(|s| s.trim().parse::<u64>().ok())
+                    .map(|sectors| sectors.saturating_mul(512))
+                    .unwrap_or(0);
+                if size_bytes == 0 {
+                    continue;
+                }
+                let read_sysfs = |rel: &str| {
+                    std::fs::read_to_string(dev_path.join(rel))
+                        .map(|s| s.trim().to_string())
+                        .unwrap_or_default()
+                };
+                disks.push(DiskInfo {
+                    device: format!("/dev/{}", name),
+                    size_bytes,
+                    model: read_sysfs("device/model"),
+                    serial: read_sysfs("device/serial"),
+                    is_removable: read_sysfs("removable") == "1",
+                    is_rotational: read_sysfs("queue/rotational") != "0",
+                });
+            }
+        }
 
         self.available_disks = disks.clone();
         Ok(disks)

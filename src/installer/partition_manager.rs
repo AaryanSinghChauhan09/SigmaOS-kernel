@@ -179,18 +179,95 @@ impl PartitionManager {
         Self
     }
 
-    /// Detect available disks.  Returns simulated data in this build;
-    /// production code reads `/sys/block` and `lsblk`.
+    /// Detect available whole disks by scanning `/sys/block`.
+    ///
+    /// Virtual devices (loop, ram, zram, device-mapper, md) are skipped.
+    /// Returns an error only when `/sys/block` itself cannot be read.
     pub fn detect_disks() -> Result<Vec<DiskInfo>, PartitionError> {
-        // Production: parse /sys/block and query udev.
-        // This simulation returns a plausible NVMe disk.
-        Ok(vec![DiskInfo {
-            device_path: PathBuf::from("/dev/nvme0n1"),
-            size_bytes: 512 * GIB,
-            model: "Samsung SSD 980 500GB".to_string(),
-            is_ssd: true,
-            existing_partitions: vec![],
-        }])
+        const SKIP_PREFIXES: &[&str] = &["loop", "ram", "zram", "dm-", "md", "sr"];
+
+        let mut disks = Vec::new();
+        let entries = std::fs::read_dir("/sys/block")
+            .map_err(|e| PartitionError::OperationFailed(format!("cannot read /sys/block: {e}")))?;
+
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if SKIP_PREFIXES.iter().any(|p| name.starts_with(p)) {
+                continue;
+            }
+            let dev_path = entry.path();
+
+            // Capacity: `size` is in 512-byte sectors
+            let size_bytes = std::fs::read_to_string(dev_path.join("size"))
+                .ok()
+                .and_then(|s| s.trim().parse::<u64>().ok())
+                .map(|sectors| sectors.saturating_mul(512))
+                .unwrap_or(0);
+            if size_bytes == 0 {
+                continue;
+            }
+
+            let model = std::fs::read_to_string(dev_path.join("device/model"))
+                .map(|s| s.trim().to_string())
+                .unwrap_or_default();
+
+            let is_ssd = std::fs::read_to_string(dev_path.join("queue/rotational"))
+                .map(|s| s.trim() == "0")
+                .unwrap_or(false);
+
+            // Existing partitions: entries named <disk>pN (nvme) or <disk>N (sd)
+            let mut existing_partitions = Vec::new();
+            if let Ok(parts) = std::fs::read_dir("/sys/block") {
+                for p in parts.flatten() {
+                    let pname = p.file_name().to_string_lossy().to_string();
+                    let is_part = pname
+                        .strip_prefix(&name)
+                        .map(|rest| {
+                            rest.strip_prefix('p')
+                                .or_else(|| {
+                                    // sd-style: digits immediately after disk name
+                                    if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                                        Some(rest)
+                                    } else {
+                                        None
+                                    }
+                                })
+                                .is_some_and(|num| {
+                                    !num.is_empty() && num.chars().all(|c| c.is_ascii_digit())
+                                })
+                        })
+                        .unwrap_or(false);
+                    if !is_part {
+                        continue;
+                    }
+                    let psize = std::fs::read_to_string(p.path().join("size"))
+                        .ok()
+                        .and_then(|s| s.trim().parse::<u64>().ok())
+                        .map(|sectors| sectors.saturating_mul(512))
+                        .unwrap_or(0);
+                    existing_partitions.push(PartitionInfo {
+                        number: pname
+                            .trim_start_matches(&name)
+                            .trim_start_matches('p')
+                            .parse()
+                            .unwrap_or(0),
+                        size_bytes: psize,
+                        filesystem: None,
+                        mount_hint: None,
+                    });
+                }
+            }
+
+            disks.push(DiskInfo {
+                device_path: PathBuf::from(format!("/dev/{}", name)),
+                size_bytes,
+                model,
+                is_ssd,
+                existing_partitions,
+            });
+        }
+
+        Ok(disks)
     }
 
     /// Build a partition plan for the given disk and scheme.

@@ -29,7 +29,9 @@ use sigmaos_kernel::drivers::{
     IntelHdaDriver, NvmeDriver, PeripheralDevice, PowerState, ShaderStage,
 };
 use sigmaos_kernel::filesystem::sovereign_link_engine::SovereignLinkEngine;
-use sigmaos_kernel::filesystem::{LegacyLinuxRule, LinuxPersonaRule, SmartSymlink, SymlinkResolverRule};
+use sigmaos_kernel::filesystem::{
+    LegacyLinuxRule, LinuxPersonaRule, SmartSymlink, SymlinkResolverRule,
+};
 use sigmaos_kernel::graphics::paint::ColorRgba;
 use sigmaos_kernel::logging::rotation::*;
 use sigmaos_kernel::logging::*;
@@ -53,7 +55,9 @@ use sigmaos_kernel::productivity::media::*;
 use sigmaos_kernel::productivity::utility_suite::*;
 use sigmaos_kernel::productivity::{AudioChannel, SigmaMediaEngine, GLOBAL_MEDIA_ENGINE};
 use sigmaos_kernel::resilience::{FsSnapshot, SigmaTimeshift, GLOBAL_TIMESHIFT};
-use sigmaos_kernel::security::forensics::{AnonSurfShunt, AppSandboxEngine, RoutingMode, SandboxPolicy};
+use sigmaos_kernel::security::forensics::{
+    AnonSurfShunt, AppSandboxEngine, RoutingMode, SandboxPolicy,
+};
 use sigmaos_kernel::security::{
     CapabilityToken, DefensiveAuditSystem, ForensicStorageFilter, Permission, GLOBAL_ANONSURF,
     GLOBAL_FORENSIC, GLOBAL_SANDBOX,

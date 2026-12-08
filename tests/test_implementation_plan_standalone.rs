@@ -25,7 +25,6 @@ mod notifications;
 #[path = "../src/desktop/text_scaling.rs"]
 mod text_scaling;
 
-
 #[path = "../src/desktop/clipboard_advanced.rs"]
 mod clipboard_advanced;
 

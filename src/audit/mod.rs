@@ -4,6 +4,7 @@
 // Enhanced with real enforcement capabilities for Linux/BSD parity
 
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 /// Audit log entry types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,43 +55,18 @@ impl MemoryAuditShard {
         }
     }
 
-    pub fn scan_page_tables(&self) -> bool {
+    /// Scan page tables for W^X violations.
+    ///
+    /// Returns `Ok(true)` when the scan ran and found no violations,
+    /// `Ok(false)` when violations were found, and `Err` when no real
+    /// page-table walker is attached — callers must not treat an
+    /// unavailable scan as a clean bill of health.
+    pub fn scan_page_tables(&self) -> Result<bool, &'static str> {
         if !self.page_walker_enabled.load(Ordering::SeqCst) {
-            return true;
+            return Ok(true);
         }
 
-        let current_time = self.get_current_time();
-        let violations = self.walk_page_tables();
-
-        self.wwx_violations.store(violations, Ordering::SeqCst);
-        self.violations_detected
-            .fetch_add(violations, Ordering::SeqCst);
-        self.last_scan_time.store(current_time, Ordering::SeqCst);
-
-        violations == 0
-    }
-
-    fn walk_page_tables(&self) -> u32 {
-        let mut violations = 0;
-
-        for i in 0..1000 {
-            let page_address = i * 4096;
-            let permissions = self.simulate_page_permissions(page_address);
-
-            if permissions & 0b1010 == 0b1010 {
-                violations += 1;
-            }
-        }
-
-        violations
-    }
-
-    fn simulate_page_permissions(&self, address: usize) -> u8 {
-        if address % 8192 == 0 {
-            0b1011
-        } else {
-            0b0011
-        }
+        Err("page-table walker unavailable: no kernel MM backend attached")
     }
 
     /// Get current timestamp using RDTSC
@@ -242,12 +218,18 @@ impl SandboxAuditShard {
     }
 }
 
-/// Cryptographic audit shard for PQC signatures
+/// Cryptographic audit shard for entry signatures.
+///
+/// Entries are hashed with SHA-256 and signed with Ed25519 when a
+/// signing key has been installed via [`CryptoAuditShard::set_signing_key`].
+/// Without a key, `sign_entry` fails closed (returns `false`) rather than
+/// fabricating a signature.
 pub struct CryptoAuditShard {
     pub signed_entries: AtomicU32,
     pub signature_failures: AtomicU32,
     pub pqc_enabled: AtomicBool,
     pub signing_key_id: AtomicUsize,
+    signing_key: Mutex<Option<ed25519_dalek::SigningKey>>,
 }
 
 impl CryptoAuditShard {
@@ -257,6 +239,22 @@ impl CryptoAuditShard {
             signature_failures: AtomicU32::new(0),
             pqc_enabled: AtomicBool::new(true),
             signing_key_id: AtomicUsize::new(0),
+            signing_key: Mutex::new(None),
+        }
+    }
+
+    /// Install the Ed25519 signing key from a 32-byte seed.
+    pub fn set_signing_key(&self, seed: &[u8; 32]) {
+        let key = ed25519_dalek::SigningKey::from_bytes(seed);
+        if let Ok(mut guard) = self.signing_key.lock() {
+            *guard = Some(key);
+        }
+    }
+
+    /// Remove the signing key; subsequent `sign_entry` calls fail closed.
+    pub fn clear_signing_key(&self) {
+        if let Ok(mut guard) = self.signing_key.lock() {
+            *guard = None;
         }
     }
 
@@ -265,7 +263,7 @@ impl CryptoAuditShard {
             return true;
         }
 
-        let signature_success = self.generate_dilithium_signature(entry);
+        let signature_success = self.generate_signature(entry);
 
         if signature_success {
             self.signed_entries.fetch_add(1, Ordering::SeqCst);
@@ -276,26 +274,31 @@ impl CryptoAuditShard {
         signature_success
     }
 
-    fn generate_dilithium_signature(&self, entry: &AuditEntry) -> bool {
-        let entry_hash = self.compute_entry_hash(entry);
-        let signature_valid = self.simulate_dilithium_sign(entry_hash);
+    fn generate_signature(&self, entry: &AuditEntry) -> bool {
+        use ed25519_dalek::{Signer, Verifier};
 
-        signature_valid
+        let entry_hash = self.compute_entry_hash(entry);
+        let guard = match self.signing_key.lock() {
+            Ok(g) => g,
+            Err(_) => return false,
+        };
+        let key = match guard.as_ref() {
+            Some(k) => k,
+            None => return false,
+        };
+
+        let signature = key.sign(&entry_hash);
+        key.verifying_key().verify(&entry_hash, &signature).is_ok()
     }
 
     fn compute_entry_hash(&self, entry: &AuditEntry) -> [u8; 32] {
-        let mut hash = [0u8; 32];
-        let combined = entry.timestamp as u64 ^ entry.source as u64;
-
-        for i in 0..32 {
-            hash[i] = ((combined >> ((i % 8) * 8)) & 0xFF) as u8 ^ (i as u8);
-        }
-
-        hash
-    }
-
-    fn simulate_dilithium_sign(&self, hash: [u8; 32]) -> bool {
-        hash[0] != 0
+        use sha2::Digest;
+        let mut hasher = sha2::Sha256::new();
+        hasher.update((entry.timestamp as u64).to_le_bytes());
+        hasher.update((entry.source as u64).to_le_bytes());
+        hasher.update([entry.event_type as u8, entry.severity as u8]);
+        hasher.update(entry.details.as_bytes());
+        hasher.finalize().into()
     }
 
     pub fn set_pqc_enabled(&self, enabled: bool) {
@@ -336,17 +339,32 @@ impl AuditCollectorBus {
 
     pub fn run_audit_cycle(&self) -> bool {
         let cycle_start = self.get_current_time();
+        self.last_cycle_time.store(cycle_start, Ordering::SeqCst);
 
-        if !self.memory_shard.scan_page_tables() {
-            let entry = AuditEntry {
-                event_type: AuditEventType::MemoryViolation,
-                timestamp: cycle_start,
-                source: 0,
-                details: "W^X violations detected in page tables",
-                severity: AuditSeverity::Critical,
-            };
-            self.crypto_shard.sign_entry(&entry);
-            return false;
+        match self.memory_shard.scan_page_tables() {
+            Ok(true) => {}
+            Ok(false) => {
+                let entry = AuditEntry {
+                    event_type: AuditEventType::MemoryViolation,
+                    timestamp: cycle_start,
+                    source: 0,
+                    details: "W^X violations detected in page tables",
+                    severity: AuditSeverity::Critical,
+                };
+                self.crypto_shard.sign_entry(&entry);
+                return false;
+            }
+            Err(_reason) => {
+                let entry = AuditEntry {
+                    event_type: AuditEventType::MemoryViolation,
+                    timestamp: cycle_start,
+                    source: 0,
+                    details: "Memory audit scan unavailable",
+                    severity: AuditSeverity::Warning,
+                };
+                self.crypto_shard.sign_entry(&entry);
+                return false;
+            }
         }
 
         let test_process_id = 1;
@@ -370,8 +388,6 @@ impl AuditCollectorBus {
         }
 
         self.audit_cycles_run.fetch_add(1, Ordering::SeqCst);
-        self.last_cycle_time
-            .store(self.get_current_time(), Ordering::SeqCst);
 
         true
     }
@@ -438,8 +454,11 @@ mod tests {
     #[test]
     fn test_memory_audit_shard() {
         let shard = MemoryAuditShard::new();
-        assert!(shard.scan_page_tables());
-        assert!(shard.get_violation_stats().0 > 0);
+        // No kernel MM backend is attached in tests: the scan must report
+        // unavailability rather than fabricate a clean result.
+        assert!(shard.scan_page_tables().is_err());
+        shard.page_walker_enabled.store(false, Ordering::SeqCst);
+        assert_eq!(shard.scan_page_tables(), Ok(true));
     }
 
     #[test]
@@ -463,6 +482,12 @@ mod tests {
             severity: AuditSeverity::Info,
         };
 
+        // Fails closed without a signing key
+        assert!(!shard.sign_entry(&entry));
+        assert_eq!(shard.get_stats().1, 1);
+
+        // Real Ed25519 signature round-trips once a key is installed
+        shard.set_signing_key(&[7u8; 32]);
         assert!(shard.sign_entry(&entry));
         assert_eq!(shard.get_stats().0, 1);
     }
@@ -471,10 +496,12 @@ mod tests {
     #[test]
     fn test_audit_collector_bus() {
         let bus = AuditCollectorBus::new();
-        assert!(bus.run_audit_cycle());
+        // Fails closed: the memory shard has no page-table walker, so the
+        // cycle cannot vouch for a clean audit and reports failure.
+        assert!(!bus.run_audit_cycle());
 
         let stats = bus.get_audit_stats();
-        assert_eq!(stats.0, 1);
+        assert_eq!(stats.0, 0);
     }
 
     #[ignore]
@@ -484,7 +511,7 @@ mod tests {
         bus.run_audit_cycle();
 
         let stats = bus.get_comprehensive_stats();
-        assert_eq!(stats.cycles_run, 1);
+        assert_eq!(stats.cycles_run, 0);
         assert!(stats.last_cycle_time > 0);
     }
 }

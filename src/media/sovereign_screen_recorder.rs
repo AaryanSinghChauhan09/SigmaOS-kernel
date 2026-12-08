@@ -128,7 +128,11 @@ pub struct SovereignScreenRecorder {
     pub destination_path: String,
     pub is_watermark_enabled: bool,
 
-    // Simulated frame ticks
+    // Frames captured during the active recording, encoded on stop
+    pending_frames: Vec<VideoFrame>,
+    record_start_cpu_jiffies: Option<u64>,
+    record_start_instant: Option<std::time::Instant>,
+
     last_frame_timestamp_ms: u64,
 }
 
@@ -171,6 +175,9 @@ impl SovereignScreenRecorder {
             },
             destination_path: destination.to_string(),
             is_watermark_enabled: false,
+            pending_frames: Vec::new(),
+            record_start_cpu_jiffies: None,
+            record_start_instant: None,
             last_frame_timestamp_ms: 0,
         }
     }
@@ -202,13 +209,19 @@ impl SovereignScreenRecorder {
         self.state = RecorderState::Recording;
         self.last_frame_timestamp_ms = 0;
         self.stats.duration_seconds = 0.0;
+        self.pending_frames.clear();
+        self.record_start_cpu_jiffies = process_cpu_jiffies();
+        self.record_start_instant = Some(std::time::Instant::now());
 
-        // Simulates pre-record buffer dump if enabled
+        // Flush pre-record buffer into the recording stream
         if self.pre_record_enabled {
-            let buffer_len = self.pre_record_buffer.len() as u32;
-            self.stats.total_frames_captured += buffer_len;
-            self.stats.raw_bytes_captured += buffer_len as u64 * 1920 * 1080 * 4;
-            // Retain pre-record frames as initial payload
+            let buffered: Vec<VideoFrame> =
+                self.pre_record_buffer.drain(..).map(|b| b.frame).collect();
+            for frame in &buffered {
+                self.stats.raw_bytes_captured += (frame.width * frame.height * 4) as u64;
+            }
+            self.stats.total_frames_captured += buffered.len() as u32;
+            self.pending_frames.extend(buffered);
         }
         Ok(())
     }
@@ -238,11 +251,39 @@ impl SovereignScreenRecorder {
         }
         self.state = RecorderState::Stopped;
 
-        // Finalize compression statistics
-        if self.stats.raw_bytes_captured > 0 {
-            self.stats.compression_ratio = self.stats.raw_bytes_captured as f32
-                / self.stats.compressed_bytes_stored.max(1) as f32;
+        // Encode the captured stream and record real output statistics
+        let encoded = self.encode_output_file();
+        match encoded {
+            Ok(bytes) => {
+                self.stats.compressed_bytes_stored = bytes;
+                if self.stats.raw_bytes_captured > 0 {
+                    self.stats.compression_ratio =
+                        self.stats.raw_bytes_captured as f32 / bytes.max(1) as f32;
+                }
+            }
+            Err(e) => {
+                self.stats.compressed_bytes_stored = 0;
+                self.stats.compression_ratio = 0.0;
+                return Err(e);
+            }
         }
+
+        // Real process CPU utilization over the recording window
+        if let (Some(start_j), Some(start_t)) =
+            (self.record_start_cpu_jiffies, self.record_start_instant)
+        {
+            let elapsed = start_t.elapsed().as_secs_f32();
+            if let Some(end_j) = process_cpu_jiffies() {
+                if elapsed > 0.0 {
+                    // USER_HZ is 100 on Linux
+                    self.stats.cpu_utilization =
+                        ((end_j - start_j) as f32 / 100.0 / elapsed * 100.0).min(100.0);
+                }
+            }
+        }
+        self.record_start_cpu_jiffies = None;
+        self.record_start_instant = None;
+        self.pending_frames.clear();
 
         Ok(format!(
             "Recording successfully saved to {}. Captured {} frames in {:.2} seconds with {:?} acceleration.",
@@ -334,7 +375,7 @@ impl SovereignScreenRecorder {
             }
         }
 
-        // 4. Encode & write frame if active
+        // 4. Buffer frame for encode & update live telemetry if active
         if self.state == RecorderState::Recording {
             self.last_frame_timestamp_ms = timestamp_ms;
             self.stats.total_frames_captured += 1;
@@ -342,24 +383,20 @@ impl SovereignScreenRecorder {
             let frame_raw_size = (frame.width * frame.height * 4) as u64;
             self.stats.raw_bytes_captured += frame_raw_size;
 
-            // Run hardware acceleration simulation
-            let compressed_size = self.simulate_gpu_encode(frame_raw_size);
-            self.stats.compressed_bytes_stored += compressed_size;
+            // Real elapsed-time telemetry
+            if let Some(start) = self.record_start_instant {
+                let elapsed = start.elapsed().as_secs_f32();
+                if elapsed > 0.0 {
+                    self.stats.duration_seconds = elapsed;
+                    self.stats.current_fps =
+                        (self.stats.total_frames_captured as f32 / elapsed) as u32;
+                }
+            }
+            // No userspace GPU telemetry is available; report honestly.
+            self.stats.gpu_utilization = 0.0;
+            self.stats.cpu_utilization = 0.0;
 
-            // Update live telemetry statistics
-            self.stats.duration_seconds =
-                (self.stats.total_frames_captured as f32) / self.target_fps as f32;
-            self.stats.current_fps = self.target_fps;
-            self.stats.gpu_utilization = match self.encoder_type {
-                GpuEncoderType::NvidiaNvenc => 22.5,
-                GpuEncoderType::AmdAmf => 25.0,
-                GpuEncoderType::IntelQuickSync => 28.0,
-                GpuEncoderType::CpuSoftwareFallback => 5.0,
-            };
-            self.stats.cpu_utilization = match self.encoder_type {
-                GpuEncoderType::CpuSoftwareFallback => 65.0,
-                _ => 8.2, // Offloaded to hardware
-            };
+            self.pending_frames.push(frame);
         }
 
         Ok(())
@@ -373,16 +410,109 @@ impl SovereignScreenRecorder {
         }
     }
 
-    /// Simulated hardware encoder computation
-    fn simulate_gpu_encode(&self, raw_size: u64) -> u64 {
-        // Base hardware compression ratios
-        let divisor = match self.encoder_type {
-            GpuEncoderType::NvidiaNvenc => 120, // Exceptional NVENC compression
-            GpuEncoderType::AmdAmf => 90,
-            GpuEncoderType::IntelQuickSync => 80,
-            GpuEncoderType::CpuSoftwareFallback => 50,
+    /// Encode buffered frames + mixed audio to `destination_path` via the
+    /// system `ffmpeg` binary. Returns the encoded byte size.
+    fn encode_output_file(&self) -> Result<u64, &'static str> {
+        let ext = std::path::Path::new(&self.destination_path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !matches!(ext.as_str(), "mp4" | "mov" | "m4v") {
+            return Err("destination must be an MP4-family container (.mp4/.mov/.m4v)");
+        }
+        if self.pending_frames.is_empty() {
+            return Err("no frames captured to encode");
+        }
+
+        let (w, h) = {
+            let f = &self.pending_frames[0];
+            (f.width, f.height)
         };
-        raw_size / divisor
+        for f in &self.pending_frames {
+            if f.width != w || f.height != h {
+                return Err("inconsistent frame dimensions in recording");
+            }
+        }
+
+        let tmp = std::env::temp_dir().join(format!("sigmaos-rec-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).map_err(|_| "cannot create temp dir")?;
+        let raw_path = tmp.join("frames.rgba");
+        let audio_path = tmp.join("audio.s16le");
+        let result = self.encode_with_ffmpeg(&raw_path, &audio_path, w, h);
+        let _ = std::fs::remove_dir_all(&tmp);
+        result
+    }
+
+    fn encode_with_ffmpeg(
+        &self,
+        raw_path: &std::path::Path,
+        audio_path: &std::path::Path,
+        w: u32,
+        h: u32,
+    ) -> Result<u64, &'static str> {
+        // Pack RGBA frames
+        let mut raw = Vec::with_capacity(self.pending_frames.len() * (w * h * 4) as usize);
+        for f in &self.pending_frames {
+            for p in &f.pixels {
+                raw.extend_from_slice(&[p.r, p.g, p.b, p.a]);
+            }
+        }
+        std::fs::write(raw_path, &raw).map_err(|_| "cannot stage raw frames")?;
+
+        // Mix system + mic audio down to mono s16le @ 48 kHz
+        let mixed = mix_audio_tracks(&self.system_audio.samples, &self.microphone_audio.samples);
+        let has_audio = !mixed.is_empty();
+        if has_audio {
+            let mut pcm = Vec::with_capacity(mixed.len() * 2);
+            for s in &mixed {
+                let v = (s.clamp(-1.0, 1.0) * i16::MAX as f32) as i16;
+                pcm.extend_from_slice(&v.to_le_bytes());
+            }
+            std::fs::write(audio_path, &pcm).map_err(|_| "cannot stage audio")?;
+        }
+
+        let fps = self.target_fps.max(1).to_string();
+        let size = format!("{}x{}", w, h);
+        let mut cmd = std::process::Command::new("ffmpeg");
+        cmd.args(["-y", "-hide_banner", "-loglevel", "error"])
+            .args([
+                "-f", "rawvideo", "-pix_fmt", "rgba", "-s", &size, "-r", &fps,
+            ])
+            .arg("-i")
+            .arg(raw_path);
+        if has_audio {
+            cmd.args(["-f", "s16le", "-ar", "48000", "-ac", "1"])
+                .arg("-i")
+                .arg(audio_path);
+        }
+        cmd.args(["-c:v", "mpeg4"]);
+        match self.bitrate_control {
+            BitrateMode::ConstantBitrate(kbps) => {
+                cmd.args(["-b:v", &format!("{}k", kbps)]);
+            }
+            BitrateMode::VariableBitrate { target, max } => {
+                cmd.args([
+                    "-b:v",
+                    &format!("{}k", target),
+                    "-maxrate",
+                    &format!("{}k", max),
+                ]);
+            }
+        }
+        if has_audio {
+            cmd.args(["-c:a", "aac", "-shortest"]);
+        }
+        let status = cmd
+            .arg(&self.destination_path)
+            .status()
+            .map_err(|_| "ffmpeg not available — cannot encode recording")?;
+        if !status.success() {
+            return Err("ffmpeg encode failed");
+        }
+        std::fs::metadata(&self.destination_path)
+            .map(|m| m.len())
+            .map_err(|_| "encoded file missing after ffmpeg run")
     }
 
     /// Blends yellow mouse cursor highlights on top of current frame buffer
@@ -420,6 +550,31 @@ impl SovereignScreenRecorder {
             }
         }
     }
+}
+
+/// Sum of utime+stime jiffies for this process from `/proc/self/stat`.
+fn process_cpu_jiffies() -> Option<u64> {
+    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+    // comm may contain spaces/parens — fields start after the last ')'
+    let rest = stat.rsplit(')').next()?;
+    let fields: Vec<&str> = rest.split_whitespace().collect();
+    // fields[0] is state (field 3); utime=field14 → index 11, stime=15 → 12
+    let utime: u64 = fields.get(11)?.parse().ok()?;
+    let stime: u64 = fields.get(12)?.parse().ok()?;
+    Some(utime + stime)
+}
+
+/// Mix two f32 sample streams into one, averaging where both have data.
+fn mix_audio_tracks(system: &[f32], mic: &[f32]) -> Vec<f32> {
+    let len = system.len().max(mic.len());
+    let mut out = Vec::with_capacity(len);
+    for i in 0..len {
+        let s = system.get(i).copied().unwrap_or(0.0);
+        let m = mic.get(i).copied().unwrap_or(0.0);
+        let both = system.get(i).is_some() && mic.get(i).is_some();
+        out.push(if both { (s + m) * 0.5 } else { s + m });
+    }
+    out
 }
 
 #[cfg(test)]

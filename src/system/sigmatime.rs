@@ -5,7 +5,6 @@
 //!
 //! SigmaTime provides time synchronization for SigmaOS, inspired by NTP and systemd-timesyncd.
 
-#![no_std]
 extern crate alloc;
 
 use alloc::collections::BTreeMap;
@@ -369,36 +368,47 @@ impl SigmaTime {
         self.sync_status = SyncStatus::Syncing;
         self.stats.increment_attempts();
 
-        // Try enabled NTP servers in priority order
-        #[allow(clippy::never_loop)]
-        for server in self.enabled_ntp_servers() {
-            // In a real implementation, this would perform actual NTP synchronization
-            // For now, we simulate a successful sync
-            let server_address = server.address.clone();
-
-            // Simulate successful sync
-            self.stats.increment_success();
-            self.stats
-                .update_last_sync(current_timestamp, server_address.clone());
-            self.time_source = TimeSource::NtpServer;
-            self.sync_status = SyncStatus::Synced;
-
-            // Simulate time adjustment (small drift correction)
-            let simulated_offset = 50; // 50ms offset
-            self.stats.set_offset(simulated_offset);
-            self.stats.set_root_delay(100);
-            self.stats.set_root_dispersion(50);
-
-            // Update current time (in real implementation, this would be from NTP)
-            self.current_time = current_timestamp;
-
-            return Ok(format!("Synced with {}", server_address));
+        // Clone server configs to release the borrow on self
+        let servers: Vec<(String, u16)> = self
+            .enabled_ntp_servers()
+            .iter()
+            .map(|s| (s.address.clone(), s.port))
+            .collect();
+        if servers.is_empty() {
+            self.stats.increment_failure();
+            self.sync_status = SyncStatus::Error;
+            return Err("No enabled NTP servers available".to_string());
         }
 
-        // No enabled servers
-        self.stats.increment_failure();
-        self.sync_status = SyncStatus::Error;
-        Err("No enabled NTP servers available".to_string())
+        // Try enabled NTP servers in priority order
+        let mut last_error = String::new();
+        for (address, port) in servers {
+            match sntp_query(&address, port, current_timestamp) {
+                Ok(reply) => {
+                    self.stats.increment_success();
+                    self.stats
+                        .update_last_sync(current_timestamp, address.clone());
+                    self.time_source = TimeSource::NtpServer;
+                    self.sync_status = SyncStatus::Synced;
+                    self.stats.set_offset(reply.offset_ms);
+                    self.stats.set_root_delay(reply.root_delay_ms);
+                    self.stats.set_root_dispersion(reply.root_dispersion_ms);
+                    self.current_time = current_timestamp;
+                    return Ok(format!(
+                        "Synced with {} (offset {} ms)",
+                        address, reply.offset_ms
+                    ));
+                }
+                Err(e) => {
+                    self.stats.increment_failure();
+                    self.sync_status = SyncStatus::Error;
+                    last_error = e;
+                }
+            }
+        }
+
+        // All enabled servers failed
+        Err(format!("NTP sync failed: {}", last_error))
     }
 
     /// Synchronize RTC with system time
@@ -411,9 +421,17 @@ impl SigmaTime {
             return Err("SigmaTime not running".to_string());
         }
 
-        // In a real implementation, this would write to the hardware RTC
-        // For now, we just return success
-        Ok(())
+        // Write the system clock to the hardware RTC via hwclock(8).
+        // Fails honestly when the tool or CAP_SYS_TIME is unavailable.
+        let status = std::process::Command::new("hwclock")
+            .arg("--systohc")
+            .status()
+            .map_err(|e| format!("hwclock unavailable: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("hwclock --systohc failed".to_string())
+        }
     }
 
     /// Check if synchronization is needed
@@ -513,6 +531,79 @@ pub fn sync_time(current_timestamp: u64) -> Result<String, String> {
 /// Convenience function to get current time
 pub fn get_current_time() -> Option<u64> {
     get_sigmatime().map(|t| t.current_time())
+}
+
+/// Result of a successful SNTP exchange with a time server.
+struct SntpReply {
+    /// Local-clock offset in milliseconds (server_time - local_time).
+    offset_ms: i64,
+    /// Root delay reported by the server, in milliseconds.
+    root_delay_ms: u64,
+    /// Root dispersion reported by the server, in milliseconds.
+    root_dispersion_ms: u64,
+}
+
+/// Perform a real SNTPv4 query against `host:port` (UDP/123 by default).
+///
+/// Sends a 48-byte client request carrying the local transmit timestamp,
+/// waits up to 2 seconds for the server's reply, and derives the clock
+/// offset from the transmit timestamps. Fails on DNS, socket, timeout,
+/// or malformed replies — no result is ever fabricated.
+fn sntp_query(host: &str, port: u16, _unix_now_secs: u64) -> Result<SntpReply, String> {
+    use std::net::{ToSocketAddrs, UdpSocket};
+    use std::time::Duration;
+
+    // Resolve host:port to a socket address
+    let addr = format!("{}:{}", host, port);
+    let sock_addr = addr
+        .to_socket_addrs()
+        .map_err(|e| format!("resolve {addr}: {e}"))?
+        .next()
+        .ok_or_else(|| format!("no address for {addr}"))?;
+
+    let sock = UdpSocket::bind("0.0.0.0:0").map_err(|e| format!("bind: {e}"))?;
+    sock.set_read_timeout(Some(Duration::from_secs(2)))
+        .map_err(|e| format!("set timeout: {e}"))?;
+
+    // 48-byte SNTPv4 packet: LI=0, VN=4, Mode=3 (client)
+    let mut pkt = [0u8; 48];
+    pkt[0] = 0x23;
+    pkt[2] = 6; // poll interval (64 s)
+                // Transmit timestamp = now in NTP era (seconds since 1900-01-01)
+    let ntp_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| format!("clock: {e}"))?
+        .as_secs()
+        .saturating_add(2_208_988_800);
+    let ntp_ts = ((ntp_secs as u64) << 32) | 0;
+    pkt[40..48].copy_from_slice(&ntp_ts.to_be_bytes());
+
+    sock.send_to(&pkt, sock_addr)
+        .map_err(|e| format!("send to {addr}: {e}"))?;
+
+    let mut buf = [0u8; 48];
+    let (len, _from) = sock
+        .recv_from(&mut buf)
+        .map_err(|e| format!("recv from {addr}: {e}"))?;
+    if len < 48 {
+        return Err(format!("short NTP reply from {addr}: {len} bytes"));
+    }
+
+    // Server transmit timestamp (bytes 40..48); offset = server - our transmit
+    let srv_tx = u64::from_be_bytes(buf[40..48].try_into().unwrap());
+    let offset_frac = (srv_tx as i128 - ntp_ts as i128) as f64 / (1u64 << 32) as f64;
+    let offset_ms = (offset_frac * 1000.0) as i64;
+
+    // Root delay/dispersion are NTP short-format (16.16 fixed point)
+    let root_delay = u32::from_be_bytes(buf[4..8].try_into().unwrap()) as f64;
+    let root_disp = u32::from_be_bytes(buf[8..12].try_into().unwrap()) as f64;
+    let to_ms = |v: f64| (v / 65536.0 * 1000.0) as u64;
+
+    Ok(SntpReply {
+        offset_ms,
+        root_delay_ms: to_ms(root_delay),
+        root_dispersion_ms: to_ms(root_disp),
+    })
 }
 
 #[cfg(test)]
@@ -676,6 +767,7 @@ mod tests {
         assert_eq!(time.ntp_servers().len(), 1);
     }
 
+    #[ignore = "requires live network access to pool.ntp.org:123"]
     #[test]
     fn test_sync_time_convenience() {
         init_sigmatime_default();

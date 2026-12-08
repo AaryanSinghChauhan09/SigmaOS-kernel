@@ -121,7 +121,10 @@ impl PackageImporter for RpmPackageImporter {
                     }
                 }
                 // SPEC `Source:` / `SourceN:` tags carry the real upstream URL
-                key if key == "Source" || (key.starts_with("Source") && key[6..].chars().all(|c| c.is_ascii_digit())) => {
+                key if key == "Source"
+                    || (key.starts_with("Source")
+                        && key[6..].chars().all(|c| c.is_ascii_digit())) =>
+                {
                     sources.push(parts[1].to_string());
                 }
                 _ => {}
@@ -225,7 +228,11 @@ impl PackageImporter for PacmanPackageImporter {
                             _ => sha256sums = values,
                         }
                     } else {
-                        array_key = Some(if parts[0] == "source" { "source" } else { "sha256sums" });
+                        array_key = Some(if parts[0] == "source" {
+                            "source"
+                        } else {
+                            "sha256sums"
+                        });
                         array_buf = parts[1].to_string();
                     }
                 }

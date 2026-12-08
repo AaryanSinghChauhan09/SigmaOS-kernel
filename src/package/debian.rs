@@ -96,7 +96,7 @@ impl DebPackage {
         }
 
         let mut offset = 8;
-        let mut control_text = None;
+        let mut control_member: Option<(&str, &[u8])> = None;
         let mut data_size = 0;
 
         while offset + 60 <= data.len() {
@@ -128,10 +128,8 @@ impl DebPackage {
                 if clean_ver != "2.0" {
                     return Err("Unsupported Debian package ar binary version");
                 }
-            } else if name.starts_with("control") {
-                control_text = Some(
-                    core::str::from_utf8(member_data).map_err(|_| "Control file must be UTF-8")?,
-                );
+            } else if name == "control" || name.starts_with("control.tar") {
+                control_member = Some((name, member_data));
             } else if name.starts_with("data") {
                 data_size = size;
             }
@@ -142,22 +140,38 @@ impl DebPackage {
             }
         }
 
-        let control = if let Some(txt) = control_text {
-            DebControl::parse(txt)?
+        let (control_name, control_data) =
+            control_member.ok_or("debian package missing control archive")?;
+        let control_text = if control_name == "control" {
+            // Uncompressed control member (nonstandard but tolerated)
+            core::str::from_utf8(control_data)
+                .map_err(|_| "Control file must be UTF-8")?
+                .to_string()
         } else {
-            // Fallback default
-            DebControl {
-                package: "debian-helper".to_string(),
-                version: "1.0".to_string(),
-                depends: Vec::new(),
-                architecture: "all".to_string(),
-                maintainer: "Debian team".to_string(),
-                description: "Debian simulation helper".to_string(),
-            }
+            extract_tar_member(control_data, "control")?
         };
+        let control = DebControl::parse(&control_text)?;
 
         Ok(Self { control, data_size })
     }
+}
+
+/// Extract a single named file from a (possibly compressed) tar archive
+/// using the system `tar` binary, which auto-detects gzip/xz/zstd.
+fn extract_tar_member(data: &[u8], member: &str) -> Result<String, &'static str> {
+    let tmp = std::env::temp_dir().join(format!("sigmaos-deb-ctrl-{}", std::process::id()));
+    std::fs::write(&tmp, data).map_err(|_| "cannot stage control archive")?;
+    let output = std::process::Command::new("tar")
+        .args(["-xOf"])
+        .arg(&tmp)
+        .arg(member)
+        .output()
+        .map_err(|_| "tar not available")?;
+    let _ = std::fs::remove_file(&tmp);
+    if !output.status.success() {
+        return Err("failed to extract control file from control.tar.*");
+    }
+    String::from_utf8(output.stdout).map_err(|_| "control file must be UTF-8")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -603,6 +617,70 @@ mod tests {
             deb.control.description,
             "command line tool for transferring data"
         );
+    }
+
+    #[test]
+    fn test_debian_deb_package_real_control_tar() {
+        // Build a real control.tar.gz with the system tar binary
+        let dir = std::env::temp_dir().join(format!("sigmaos-deb-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("control"),
+            "Package: hello\nVersion: 2.10-3\nArchitecture: amd64\n\
+             Maintainer: Test <t@example.com>\nDescription: greeting package\n",
+        )
+        .unwrap();
+        let tar_path = dir.join("control.tar.gz");
+        let status = std::process::Command::new("tar")
+            .args(["-czf"])
+            .arg(&tar_path)
+            .arg("-C")
+            .arg(&dir)
+            .arg("control")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let control_tar = std::fs::read(&tar_path).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // Wrap in an ar archive: debian-binary + control.tar.gz + data.tar.gz
+        let mut binary_data = Vec::new();
+        binary_data.extend_from_slice(b"!<arch>\n");
+
+        let mut push_member = |name: &str, payload: &[u8]| {
+            let mut header = [b' '; 60];
+            header[..name.len()].copy_from_slice(name.as_bytes());
+            header[48..58].copy_from_slice(format!("{:<10}", payload.len()).as_bytes());
+            header[58..60].copy_from_slice(b"\x60\x0A");
+            binary_data.extend_from_slice(&header);
+            binary_data.extend_from_slice(payload);
+            if payload.len() % 2 != 0 {
+                binary_data.push(0);
+            }
+        };
+
+        push_member("debian-binary", b"2.0\n");
+        push_member("control.tar.gz", &control_tar);
+        push_member("data.tar.gz", b"");
+
+        let deb = DebPackage::parse_binary(&binary_data).unwrap();
+        assert_eq!(deb.control.package, "hello");
+        assert_eq!(deb.control.version, "2.10-3");
+        assert_eq!(deb.control.architecture, "amd64");
+        assert_eq!(deb.control.description, "greeting package");
+    }
+
+    #[test]
+    fn test_debian_deb_package_missing_control_rejected() {
+        let mut binary_data = Vec::new();
+        binary_data.extend_from_slice(b"!<arch>\n");
+        let mut header = [b' '; 60];
+        header[..13].copy_from_slice(b"debian-binary");
+        header[48..58].copy_from_slice(b"4         ");
+        header[58..60].copy_from_slice(b"\x60\x0A");
+        binary_data.extend_from_slice(&header);
+        binary_data.extend_from_slice(b"2.0\n");
+        assert!(DebPackage::parse_binary(&binary_data).is_err());
     }
 
     #[test]

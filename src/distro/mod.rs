@@ -327,26 +327,8 @@ pub use open_suse::*;
 pub mod ubuntu;
 pub use ubuntu::*;
 
-
-
-
 pub mod arch_sigmaos_live_installer;
 pub use arch_sigmaos_live_installer::*;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 pub mod linux_bsd_inspirations;
 pub mod linux_bsd_parity_extended;

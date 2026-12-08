@@ -161,13 +161,21 @@ fn test_sigpkg_daemon_update_check() {
     let updates = daemon.check_updates(&repo);
     assert_eq!(updates.len(), 1);
     assert_eq!(updates[0].name, "hello");
-    assert_eq!(updates[0].installed, sigmaos_kernel::sigpkg::Version::new(1, 0, 0));
-    assert_eq!(updates[0].available, sigmaos_kernel::sigpkg::Version::new(2, 0, 0));
+    assert_eq!(
+        updates[0].installed,
+        sigmaos_kernel::sigpkg::Version::new(1, 0, 0)
+    );
+    assert_eq!(
+        updates[0].available,
+        sigmaos_kernel::sigpkg::Version::new(2, 0, 0)
+    );
 }
 
 #[test]
 fn test_foundation_governance_and_bounties() {
-    use sigmaos_kernel::compatibility::{BountySeverity, FoundationRole, SovereignFoundationManager};
+    use sigmaos_kernel::compatibility::{
+        BountySeverity, FoundationRole, SovereignFoundationManager,
+    };
     let mut foundation = SovereignFoundationManager::new("SigmaOS Foundation");
     foundation.register_member("alice", FoundationRole::BoardMember);
     foundation.register_member("bob", FoundationRole::SecurityAuditor);
