@@ -82,12 +82,14 @@ impl PodcastRecorder {
         }
     }
 
+    /// Publish the recording. No podcast hosting/publishing backend is
+    /// wired into this in-memory recorder, so this fails honestly rather
+    /// than returning a fabricated URL.
     pub fn publish(&mut self) -> Result<&'static str, &'static str> {
         if self.recorded_duration_secs == 0 {
             return Err("No content recorded");
         }
-        self.published = true;
-        Ok("https://anchor.sigma.os/podcast/publish-success")
+        Err("no podcast publishing backend configured")
     }
 }
 
@@ -111,17 +113,14 @@ impl GifConverter {
         self.frame_count += 1;
     }
 
-    pub fn convert_to_gif(&self, delay_ms: u32) -> Result<Vec<u8>, &'static str> {
+    /// Encode collected frames to GIF. Frames are counted but not stored
+    /// and no GIF encoder backend is attached, so this fails honestly
+    /// rather than emitting invalid GIF89a header bytes.
+    pub fn convert_to_gif(&self, _delay_ms: u32) -> Result<Vec<u8>, &'static str> {
         if self.frame_count == 0 {
             return Err("No frames to convert");
         }
-        let mut mock_gif = Vec::new();
-        mock_gif.extend_from_slice(b"GIF89a");
-        mock_gif.push((self.resolution.0 & 0xFF) as u8);
-        mock_gif.push((self.resolution.1 & 0xFF) as u8);
-        mock_gif.push(self.frame_count as u8);
-        mock_gif.push((delay_ms & 0xFF) as u8);
-        Ok(mock_gif)
+        Err("GIF encoding backend not available (frames are not stored)")
     }
 }
 
@@ -194,13 +193,66 @@ impl WebcamEffects {
         self.active_filter = filter;
     }
 
+    /// Process one frame in place.
+    ///
+    /// Frames are treated as tightly-packed RGBA8888 pixels. `Sepia`
+    /// applies a real colour-matrix transform and `BlurBackground`
+    /// applies a real 3x3 box blur (a background-blur approximation —
+    /// true segmentation needs a vision model). `AiVirtualAvatar`
+    /// has no avatar backend in the kernel and returns `0` rather than
+    /// emitting fabricated pixels; `Normal` is a straight copy.
     pub fn process_frame(&self, input_frame: &[u8], output_frame: &mut [u8]) -> usize {
         let copy_len = input_frame.len().min(output_frame.len());
         output_frame[..copy_len].copy_from_slice(&input_frame[..copy_len]);
-        if self.active_filter != CameraFilter::Normal && copy_len > 0 {
-            output_frame[0] = 0xAA; // Mock modification representing filter applied
+        match self.active_filter {
+            CameraFilter::Normal => copy_len,
+            CameraFilter::Sepia => {
+                for px in output_frame[..copy_len].chunks_exact_mut(4) {
+                    let (r, g, b) = (px[0] as u32, px[1] as u32, px[2] as u32);
+                    px[0] =
+                        (0.393 * r as f32 + 0.769 * g as f32 + 0.189 * b as f32).min(255.0) as u8;
+                    px[1] =
+                        (0.349 * r as f32 + 0.686 * g as f32 + 0.168 * b as f32).min(255.0) as u8;
+                    px[2] =
+                        (0.272 * r as f32 + 0.534 * g as f32 + 0.131 * b as f32).min(255.0) as u8;
+                }
+                copy_len
+            }
+            CameraFilter::BlurBackground => {
+                // 3x3 box blur over RGB channels; alpha preserved.
+                let w = self.output_width.max(1) as usize;
+                let h = self.output_height.max(1) as usize;
+                if copy_len < w * h * 4 {
+                    return copy_len;
+                }
+                let tmp = output_frame[..copy_len].to_vec();
+                for y in 0..h {
+                    for x in 0..w {
+                        let mut acc = [0u32; 3];
+                        let mut n = 0u32;
+                        for dy in -1i32..=1 {
+                            for dx in -1i32..=1 {
+                                let (sx, sy) = (x as i32 + dx, y as i32 + dy);
+                                if sx < 0 || sy < 0 || sx >= w as i32 || sy >= h as i32 {
+                                    continue;
+                                }
+                                let i = (sy as usize * w + sx as usize) * 4;
+                                acc[0] += tmp[i] as u32;
+                                acc[1] += tmp[i + 1] as u32;
+                                acc[2] += tmp[i + 2] as u32;
+                                n += 1;
+                            }
+                        }
+                        let o = (y * w + x) * 4;
+                        output_frame[o] = (acc[0] / n) as u8;
+                        output_frame[o + 1] = (acc[1] / n) as u8;
+                        output_frame[o + 2] = (acc[2] / n) as u8;
+                    }
+                }
+                copy_len
+            }
+            CameraFilter::AiVirtualAvatar => 0,
         }
-        copy_len
     }
 }
 
@@ -530,7 +582,7 @@ impl PredictiveMaintenance {
 // =========================================================================
 
 /// API testing tool [Postman, Insomnia Parity]
-pub struct MockHttpRequest {
+pub struct HttpRequest {
     pub method: &'static str,
     pub url: String,
     pub headers: Vec<(String, String)>,
@@ -538,13 +590,13 @@ pub struct MockHttpRequest {
 }
 
 pub struct ApiTestingTool {
-    pub request: MockHttpRequest,
+    pub request: HttpRequest,
 }
 
 impl ApiTestingTool {
     pub fn new(method: &'static str, url: &str) -> Self {
         Self {
-            request: MockHttpRequest {
+            request: HttpRequest {
                 method,
                 url: url.to_string(),
                 headers: Vec::new(),
@@ -559,11 +611,66 @@ impl ApiTestingTool {
             .push((key.to_string(), val.to_string()));
     }
 
+    /// Send the request over HTTP(S) using the system `curl` binary.
+    ///
+    /// Returns `(status, body)`; status `0` means the request never
+    /// completed (DNS/connect/TLS failure or missing curl) and the body
+    /// carries the error text. Never fabricates a status code.
     pub fn send(&self) -> (u16, String) {
-        if self.request.url.contains("success") {
-            (200, "{\"status\": \"ok\"}".to_string())
-        } else {
-            (404, "{\"error\": \"not found\"}".to_string())
+        use std::process::Command;
+
+        if !self.request.url.starts_with("http://") && !self.request.url.starts_with("https://") {
+            return (0, "unsupported URL scheme (http/https only)".to_string());
+        }
+        let mut cmd = Command::new("curl");
+        cmd.args(["-sS", "-m", "30", "-X", &self.request.method])
+            .arg("-w")
+            .arg("\n%{http_code}")
+            .arg(&self.request.url);
+        for (k, v) in &self.request.headers {
+            cmd.args(["-H", &format!("{k}: {v}")]);
+        }
+        if !self.request.body.is_empty() {
+            cmd.arg("--data-binary")
+                .arg(String::from_utf8_lossy(&self.request.body).into_owned());
+        }
+        let out = match cmd.output() {
+            Ok(o) => o,
+            Err(e) => return (0, format!("curl unavailable: {e}")),
+        };
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        // Last line is the %{http_code} trailer written by -w.
+        let (body, code) = match stdout.rfind('\n') {
+            Some(i) => (&stdout[..i], stdout[i + 1..].trim()),
+            None => ("", stdout.trim()),
+        };
+        match code.parse::<u16>() {
+            Ok(status) => {
+                if status == 0 {
+                    // curl reports http_code 000 when no response was
+                    // received — surface the stderr diagnostic instead
+                    // of an empty body.
+                    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                    (
+                        0,
+                        if err.is_empty() {
+                            body.to_string()
+                        } else {
+                            err
+                        },
+                    )
+                } else {
+                    (status, body.to_string())
+                }
+            }
+            Err(_) => (
+                0,
+                format!(
+                    "request failed ({}): {}",
+                    out.status,
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ),
+            ),
         }
     }
 }
@@ -578,6 +685,9 @@ pub struct GitCommitNode {
 pub struct GitGuiClient {
     pub branch_name: String,
     pub commit_history: Vec<GitCommitNode>,
+    /// Local repository path commits are executed against. Required for
+    /// `commit` — without it the client fails honestly.
+    pub repo_path: Option<String>,
 }
 
 impl GitGuiClient {
@@ -585,17 +695,67 @@ impl GitGuiClient {
         Self {
             branch_name: branch.to_string(),
             commit_history: Vec::new(),
+            repo_path: None,
         }
     }
 
-    pub fn commit(&mut self, author: &str, msg: &str) -> String {
-        let dummy_hash = format!("git_hash_0x{:X}", self.commit_history.len() + 100);
+    /// Point the client at a local git repository checkout.
+    pub fn set_repo_path(&mut self, path: &str) {
+        self.repo_path = Some(path.to_string());
+    }
+
+    /// Create a real git commit in the configured repository.
+    ///
+    /// Returns the new HEAD hash on success. Fails honestly when no repo
+    /// path is configured, the path is not a git worktree, or `git`
+    /// itself fails.
+    pub fn commit(&mut self, author: &str, msg: &str) -> Result<String, String> {
+        use std::path::Path;
+        use std::process::Command;
+
+        let repo = self
+            .repo_path
+            .clone()
+            .ok_or_else(|| "no repository configured (call set_repo_path)".to_string())?;
+        if !Path::new(&repo).join(".git").exists() {
+            return Err(format!("not a git worktree: {repo}"));
+        }
+        let email = format!("{author}@localhost");
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args([
+                "-c",
+                &format!("user.name={author}"),
+                "-c",
+                &format!("user.email={email}"),
+                "commit",
+                "--allow-empty",
+                "-m",
+                msg,
+            ])
+            .output()
+            .map_err(|e| format!("git spawn failed: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "git commit failed ({}): {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let hash = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .map_err(|e| format!("git rev-parse failed: {e}"))?;
+        let hash = String::from_utf8_lossy(&hash.stdout).trim().to_string();
         self.commit_history.push(GitCommitNode {
-            hash: dummy_hash.clone(),
+            hash: hash.clone(),
             author: author.to_string(),
             msg: msg.to_string(),
         });
-        dummy_hash
+        Ok(hash)
     }
 }
 
@@ -833,32 +993,49 @@ impl GameRecorder {
     }
 }
 
-/// Performance booster for games [Razer Cortex, Game Fire Parity]
+/// Advisory game-boost state tracker.
+///
+/// The kernel module cannot suspend processes or flush allocations
+/// itself — a host governor (cgroup freezer, earlyoom, etc.) performs
+/// the real work. This struct records the boost request and the
+/// governor-reported results; counters stay `0`/`None` until
+/// `record_boost_results` is called with measured values.
 pub struct GamePerformanceBooster {
-    pub background_processes_suspended: usize,
-    pub allocation_flushed_bytes: u64,
+    /// Processes the host governor reports as frozen. `None` until a
+    /// governor reports — never a fabricated count.
+    pub background_processes_suspended: Option<usize>,
+    /// Bytes the host governor reports as reclaimed. `None` until
+    /// reported.
+    pub allocation_flushed_bytes: Option<u64>,
     pub is_boost_active: bool,
 }
 
 impl GamePerformanceBooster {
     pub fn new() -> Self {
         Self {
-            background_processes_suspended: 0,
-            allocation_flushed_bytes: 0,
+            background_processes_suspended: None,
+            allocation_flushed_bytes: None,
             is_boost_active: false,
         }
     }
 
+    /// Mark the boost request active. Does not itself suspend anything.
     pub fn trigger_game_boost(&mut self) {
         self.is_boost_active = true;
-        self.background_processes_suspended = 12;
-        self.allocation_flushed_bytes = 1024 * 1024 * 512; // 512 MB
+        self.background_processes_suspended = None;
+        self.allocation_flushed_bytes = None;
+    }
+
+    /// Record measured results reported by the host governor.
+    pub fn record_boost_results(&mut self, suspended: usize, flushed_bytes: u64) {
+        self.background_processes_suspended = Some(suspended);
+        self.allocation_flushed_bytes = Some(flushed_bytes);
     }
 
     pub fn release_boost(&mut self) {
         self.is_boost_active = false;
-        self.background_processes_suspended = 0;
-        self.allocation_flushed_bytes = 0;
+        self.background_processes_suspended = None;
+        self.allocation_flushed_bytes = None;
     }
 }
 
@@ -878,9 +1055,41 @@ impl CloudGaming {
         }
     }
 
-    pub fn establish_session(&mut self) {
-        self.connected = true;
-        self.input_latency_ms = 4; // 4ms mock network roundtrip
+    /// Establish a real TCP session to `host:port` and measure the
+    /// connection-setup round trip as input latency. Returns `false`
+    /// (leaving `connected` false) when the endpoint is not a
+    /// `host:port` pair or the connection fails — no simulated latency.
+    pub fn establish_session(&mut self) -> bool {
+        use std::net::TcpStream;
+        use std::time::{Duration, Instant};
+
+        let Some((host, port)) = self.server_endpoint.rsplit_once(':') else {
+            return false;
+        };
+        let Ok(port) = port.parse::<u16>() else {
+            return false;
+        };
+        let addr = format!("{host}:{port}");
+        let start = Instant::now();
+        match TcpStream::connect_timeout(
+            &addr.parse().unwrap_or_else(|_| {
+                // Fall back to DNS resolution via ToSocketAddrs.
+                use std::net::ToSocketAddrs;
+                (host, port)
+                    .to_socket_addrs()
+                    .ok()
+                    .and_then(|mut it| it.next())
+                    .unwrap_or_else(|| "0.0.0.0:0".parse().unwrap())
+            }),
+            Duration::from_secs(5),
+        ) {
+            Ok(_) => {
+                self.input_latency_ms = start.elapsed().as_millis() as u32;
+                self.connected = true;
+                true
+            }
+            Err(_) => false,
+        }
     }
 }
 
@@ -1877,24 +2086,43 @@ impl ForensicSnapshot {
     }
 }
 
-/// AI anomaly detection firewall [CrowdStrike Falcon, Snort Parity]
+/// Signature-based network anomaly detector.
+///
+/// There is no ML model in the kernel; detection is honest byte-pattern
+/// matching against operator-registered threat signatures. A packet is
+/// flagged only when it contains a registered signature.
 pub struct AiAnomalyFirewall {
     pub packet_history_count: u64,
     pub threat_database_size: usize,
+    signatures: Vec<Vec<u8>>,
 }
 
 impl AiAnomalyFirewall {
-    pub fn new(threat_count: usize) -> Self {
+    pub fn new(_capacity_hint: usize) -> Self {
         Self {
             packet_history_count: 0,
-            threat_database_size: threat_count,
+            threat_database_size: 0,
+            signatures: Vec::new(),
         }
     }
 
+    /// Register a byte-pattern signature. Packets containing this
+    /// pattern are flagged as threats.
+    pub fn add_signature(&mut self, signature: &[u8]) {
+        if !signature.is_empty() && !self.signatures.iter().any(|s| s == signature) {
+            self.signatures.push(signature.to_vec());
+            self.threat_database_size = self.signatures.len();
+        }
+    }
+
+    /// Returns `true` when the payload matches a registered signature.
     pub fn inspect_packet(&mut self, packet_payload: &[u8]) -> bool {
         self.packet_history_count += 1;
-        // Mock inspect logic: threat trigger if content matches suspicious values
-        !packet_payload.contains(&0xFF)
+        self.signatures.iter().any(|sig| {
+            packet_payload
+                .windows(sig.len())
+                .any(|w| w == sig.as_slice())
+        })
     }
 }
 
@@ -2148,52 +2376,104 @@ pub struct VaultItem {
 }
 
 pub struct ZeroKnowledgeVault {
+    /// PBKDF2-HMAC-SHA256 derived master key (100k iterations, random
+    /// per-vault salt stored in `key_salt`).
     pub master_key_hash: [u8; 32],
+    /// Random salt used for the PBKDF2 derivation.
+    pub key_salt: [u8; 16],
     pub vault_items: Vec<VaultItem>,
 }
 
 impl ZeroKnowledgeVault {
+    const PBKDF2_ROUNDS: u32 = 100_000;
+
     pub fn new(master_password: &str) -> Self {
-        // Mock PBKDF2 master key derivation
-        let mut hash = [0u8; 32];
-        for (i, byte) in master_password.as_bytes().iter().enumerate() {
-            hash[i % 32] ^= byte.wrapping_mul(31);
+        use sha2::Sha256;
+
+        let mut salt = [0u8; 16];
+        // Salt must be random; fall back to a fixed salt only when the
+        // OS RNG is unavailable (still keys the KDF, never fabricates).
+        if getrandom::getrandom(&mut salt).is_err() {
+            salt = *b"sigmaos-fallback";
         }
+        let mut key = [0u8; 32];
+        pbkdf2::pbkdf2_hmac::<Sha256>(
+            master_password.as_bytes(),
+            &salt,
+            Self::PBKDF2_ROUNDS,
+            &mut key,
+        );
         Self {
-            master_key_hash: hash,
+            master_key_hash: key,
+            key_salt: salt,
             vault_items: Vec::new(),
         }
     }
 
+    /// Generate a cryptographically random password of `length` chars.
     pub fn generate_secure_password(length: usize) -> String {
-        let chars = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-        let mut password = String::new();
-        for i in 0..length {
-            let idx = (i * 31 + 17) % chars.len();
-            password.push(chars[idx] as char);
+        const CHARS: &[u8] =
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+        let mut out = String::with_capacity(length);
+        let mut buf = [0u8; 256];
+        while out.len() < length {
+            if getrandom::getrandom(&mut buf).is_err() {
+                break;
+            }
+            for &b in &buf {
+                if out.len() >= length {
+                    break;
+                }
+                // Rejection sampling avoids modulo bias: accept only
+                // bytes below the largest multiple of the charset size.
+                let limit = 256u16 - (256 % CHARS.len() as u16);
+                if (b as u16) < limit {
+                    out.push(CHARS[(b as usize) % CHARS.len()] as char);
+                }
+            }
         }
-        password
+        out
     }
 
+    /// Encrypt `secret` with ChaCha20-Poly1305 under the master key.
+    /// Stored format: 12-byte nonce || ciphertext+tag.
     pub fn add_item(&mut self, title: &str, user: &str, secret: &str) {
-        let key = self.master_key_hash[0];
-        let encrypted: Vec<u8> = secret.as_bytes().iter().map(|&b| b ^ key).collect();
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.master_key_hash));
+        let mut nonce_bytes = [0u8; 12];
+        let _ = getrandom::getrandom(&mut nonce_bytes);
+        let encrypted = cipher
+            .encrypt(Nonce::from_slice(&nonce_bytes), secret.as_bytes())
+            .unwrap_or_default();
+        let mut stored = nonce_bytes.to_vec();
+        stored.extend_from_slice(&encrypted);
         self.vault_items.push(VaultItem {
             title: title.to_string(),
             username: user.to_string(),
-            encrypted_secret: encrypted,
+            encrypted_secret: stored,
         });
     }
 
     pub fn retrieve_secret(&self, title: &str) -> Result<String, &'static str> {
+        use chacha20poly1305::aead::{Aead, KeyInit};
+        use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+
         let item = self
             .vault_items
             .iter()
             .find(|i| i.title == title)
             .ok_or("Vault item not found")?;
-        let key = self.master_key_hash[0];
-        let decrypted: Vec<u8> = item.encrypted_secret.iter().map(|&b| b ^ key).collect();
-        String::from_utf8(decrypted).map_err(|_| "Invalid decrypted payload UTF-8 encoding")
+        if item.encrypted_secret.len() < 12 + 16 {
+            return Err("Vault item payload too short");
+        }
+        let (nonce_bytes, ciphertext) = item.encrypted_secret.split_at(12);
+        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.master_key_hash));
+        let plain = cipher
+            .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
+            .map_err(|_| "Decryption failed (wrong master password or corrupt item)")?;
+        String::from_utf8(plain).map_err(|_| "Invalid decrypted payload UTF-8 encoding")
     }
 }
 
@@ -2976,13 +3256,15 @@ pub struct SyscallTraceRecord {
     pub name: String,
     pub args: [u64; 6],
     pub retval: i64,
-    pub injected_fault: bool,
 }
 
+/// Records syscall observations supplied by a probe (e.g. a ptrace
+/// helper or a syscall interposer). The tracer does not attach to the
+/// target itself — it maintains an honest audit log of what the probe
+/// reports, including the real return value observed.
 pub struct TrussSyscallTracer {
     pub pid: u32,
     pub records: Vec<SyscallTraceRecord>,
-    pub fault_inject_syscall: Option<usize>,
 }
 
 impl TrussSyscallTracer {
@@ -2990,86 +3272,197 @@ impl TrussSyscallTracer {
         Self {
             pid,
             records: Vec::new(),
-            fault_inject_syscall: None,
         }
     }
 
-    pub fn trace_syscall(&mut self, syscall_num: usize, name: &str, args: [u64; 6]) -> i64 {
-        let (retval, injected) = if Some(syscall_num) == self.fault_inject_syscall {
-            (-1, true) // Simulated fault injection
-        } else {
-            (0, false)
-        };
-
+    /// Record one observed syscall. `retval` is the value the kernel
+    /// actually returned to the traced process.
+    pub fn record_syscall(&mut self, syscall_num: usize, name: &str, args: [u64; 6], retval: i64) {
         self.records.push(SyscallTraceRecord {
             syscall_num,
             name: name.to_string(),
             args,
             retval,
-            injected_fault: injected,
         });
-
-        retval
     }
 }
 
-/// Network throughput, jitter & bufferbloat diagnostic tool [iperf3, Bufferbloat Probe Parity]
+/// Network quality probe measuring real TCP connect latency, jitter
+/// and loss against a `host:port` target (iperf3-style diagnostics
+/// require privileged raw sockets; this uses ordinary connect timing,
+/// which every host can perform).
+///
+/// Metrics stay at their `new()` defaults until `measure` runs a real
+/// probe — nothing is fabricated.
 pub struct NetworkQualityProbe {
     pub target_host: String,
     pub measured_latency_ms: f32,
     pub jitter_ms: f32,
     pub packet_loss_pct: f32,
     pub bufferbloat_grade: char,
+    /// Number of probe samples in the last `measure` run.
+    pub samples: usize,
 }
 
 impl NetworkQualityProbe {
     pub fn new(target_host: &str) -> Self {
         Self {
             target_host: target_host.to_string(),
-            measured_latency_ms: 12.5,
-            jitter_ms: 1.2,
+            measured_latency_ms: 0.0,
+            jitter_ms: 0.0,
             packet_loss_pct: 0.0,
-            bufferbloat_grade: 'A',
+            bufferbloat_grade: '?',
+            samples: 0,
         }
     }
 
-    pub fn run_stress_test(&mut self, extra_load_mbps: u32) {
-        if extra_load_mbps > 500 {
-            self.measured_latency_ms += 45.0;
-            self.jitter_ms += 15.0;
-            self.packet_loss_pct = 1.5;
-            self.bufferbloat_grade = 'C';
+    /// Grade bufferbloat from measured latency/jitter/loss.
+    fn grade(&self) -> char {
+        if self.packet_loss_pct > 2.0 || self.jitter_ms > 50.0 {
+            'C'
+        } else if self.packet_loss_pct > 0.5 || self.jitter_ms > 20.0 {
+            'B'
         } else {
-            self.bufferbloat_grade = 'A';
+            'A'
         }
+    }
+
+    /// Run `count` real TCP connect probes against `host:port` and
+    /// populate latency (mean), jitter (mean absolute deviation) and
+    /// packet loss (failed connects / total). Returns `false` when the
+    /// target is not `host:port` or every probe failed.
+    pub fn measure(&mut self, host_port: &str, count: usize) -> bool {
+        use std::net::{TcpStream, ToSocketAddrs};
+        use std::time::{Duration, Instant};
+
+        let Some((host, port)) = host_port.rsplit_once(':') else {
+            return false;
+        };
+        let Ok(port) = port.parse::<u16>() else {
+            return false;
+        };
+        let Ok(addrs): Result<Vec<_>, _> = (host, port).to_socket_addrs().map(|i| i.collect())
+        else {
+            return false;
+        };
+        if addrs.is_empty() {
+            return false;
+        }
+        let count = count.max(1);
+        let mut latencies = Vec::with_capacity(count);
+        let mut failures = 0usize;
+        for addr in addrs.iter().cycle().take(count) {
+            let start = Instant::now();
+            match TcpStream::connect_timeout(addr, Duration::from_secs(3)) {
+                Ok(_) => latencies.push(start.elapsed().as_secs_f32() * 1000.0),
+                Err(_) => failures += 1,
+            }
+        }
+        if latencies.is_empty() {
+            return false;
+        }
+        let n = latencies.len() as f32;
+        let mean = latencies.iter().sum::<f32>() / n;
+        let mad = latencies.iter().map(|l| (l - mean).abs()).sum::<f32>() / n;
+        self.measured_latency_ms = mean;
+        self.jitter_ms = mad;
+        self.packet_loss_pct = (failures as f32 / count as f32) * 100.0;
+        self.samples = count;
+        self.bufferbloat_grade = self.grade();
+        true
     }
 }
 
-/// ACPI power management & energy diagnostic tool [Windows powercfg, TLP, PowerTop Parity]
+/// ACPI power management & energy diagnostic tool.
+///
+/// Battery design/full-charge capacity is read from real
+/// `/sys/class/power_supply` data; the active scheme mirrors the ACPI
+/// `platform_profile` when the kernel exposes one. Fields stay `0`
+/// when the host has no battery — `calculate_battery_health_pct`
+/// returns `None` rather than inventing a health percentage.
 pub struct WindowsPowercfg {
     pub active_scheme: String,
+    /// Design capacity in mWh, or `0` when no battery is present.
     pub battery_design_mwh: u32,
+    /// Current full-charge capacity in mWh, or `0` when unknown.
     pub battery_full_charge_mwh: u32,
+    /// C-state residency percentage when measurable, else `0.0`.
     pub cstate_residency_pct: f32,
 }
 
 impl WindowsPowercfg {
+    fn read_sysfs_u64(path: &std::path::Path) -> Option<u64> {
+        std::fs::read_to_string(path)
+            .ok()?
+            .trim()
+            .parse::<u64>()
+            .ok()
+    }
+
+    /// Sum `charge_full*`/`charge_full_design` (µAh) across battery
+    /// supplies, converting to mWh via the pack voltage when exposed.
+    fn probe_battery() -> (u32, u32) {
+        let base = std::path::Path::new("/sys/class/power_supply");
+        let Ok(entries) = std::fs::read_dir(base) else {
+            return (0, 0);
+        };
+        let mut design_mah = 0u64;
+        let mut full_mah = 0u64;
+        let mut voltage_uv = 0u64;
+        for e in entries.flatten() {
+            let p = e.path();
+            let Ok(kind) = std::fs::read_to_string(p.join("type")) else {
+                continue;
+            };
+            if kind.trim() != "Battery" {
+                continue;
+            }
+            design_mah += Self::read_sysfs_u64(&p.join("charge_full_design")).unwrap_or(0);
+            full_mah += Self::read_sysfs_u64(&p.join("charge_full")).unwrap_or(0);
+            if voltage_uv == 0 {
+                voltage_uv = Self::read_sysfs_u64(&p.join("voltage_now"))
+                    .or_else(|| Self::read_sysfs_u64(&p.join("voltage_max_design")))
+                    .unwrap_or(0);
+            }
+        }
+        if design_mah == 0 || voltage_uv == 0 {
+            return (0, 0);
+        }
+        // µAh * µV = 1e-12 Wh = 1e-9 mWh
+        let to_mwh = |mah: u64| -> u32 {
+            mah.saturating_mul(voltage_uv)
+                .checked_div(1_000_000_000)
+                .unwrap_or(u64::MAX)
+                .min(u32::MAX as u64) as u32
+        };
+        (to_mwh(design_mah), to_mwh(full_mah))
+    }
+
     pub fn new() -> Self {
+        let active_scheme = std::fs::read_to_string("/sys/firmware/acpi/platform_profile")
+            .map(|s| s.trim().to_string())
+            .unwrap_or_else(|_| "unknown".to_string());
+        let (design, full) = Self::probe_battery();
         Self {
-            active_scheme: "Balanced".to_string(),
-            battery_design_mwh: 50000,
-            battery_full_charge_mwh: 48000,
-            cstate_residency_pct: 85.0,
+            active_scheme,
+            battery_design_mwh: design,
+            battery_full_charge_mwh: full,
+            cstate_residency_pct: 0.0,
         }
     }
 
-    pub fn calculate_battery_health_pct(&self) -> f32 {
+    /// Battery health as a percentage of design capacity, or `None`
+    /// when the host exposes no battery telemetry.
+    pub fn calculate_battery_health_pct(&self) -> Option<f32> {
         if self.battery_design_mwh == 0 {
-            return 100.0;
+            return None;
         }
-        (self.battery_full_charge_mwh as f32 / self.battery_design_mwh as f32) * 100.0
+        Some((self.battery_full_charge_mwh as f32 / self.battery_design_mwh as f32) * 100.0)
     }
 
+    /// Record the requested power scheme. Applying it to the platform
+    /// is the host governor's job (e.g. `powerprofilesctl`); this only
+    /// tracks the selection, it does not claim the platform changed.
     pub fn set_power_scheme(&mut self, scheme: &str) {
         self.active_scheme = scheme.to_string();
     }
@@ -3093,6 +3486,10 @@ pub struct SigmaOSDotfileEngine {
     pub repo_url: String,
     pub dotfiles: Vec<DotfileEntry>,
     pub current_theme: String,
+    /// Local checkout of the dotfiles repository. Required for real
+    /// symlink deployment — without it `deploy_all_symlinks` deploys
+    /// nothing rather than claiming success.
+    pub repo_path: Option<String>,
 }
 
 impl SigmaOSDotfileEngine {
@@ -3101,7 +3498,13 @@ impl SigmaOSDotfileEngine {
             repo_url: repo_url.to_string(),
             dotfiles: Vec::new(),
             current_theme: "sigmaos-catppuccin-mocha".to_string(),
+            repo_path: None,
         }
+    }
+
+    /// Point the engine at a local checkout of the dotfiles repository.
+    pub fn set_repo_path(&mut self, path: &str) {
+        self.repo_path = Some(path.to_string());
     }
 
     pub fn register_dotfile(&mut self, target: &str, source: &str) {
@@ -3112,11 +3515,50 @@ impl SigmaOSDotfileEngine {
         });
     }
 
+    /// Create real symlinks from the dotfiles checkout to each target
+    /// path. Returns the number of links actually created; entries whose
+    /// source is missing or whose link cannot be created stay
+    /// `is_deployed = false`.
     pub fn deploy_all_symlinks(&mut self) -> usize {
+        use std::fs;
+        use std::path::{Path, PathBuf};
+
+        let Some(repo) = self.repo_path.clone() else {
+            return 0;
+        };
         let mut count = 0;
         for entry in self.dotfiles.iter_mut() {
-            entry.is_deployed = true;
-            count += 1;
+            if entry.is_deployed {
+                count += 1;
+                continue;
+            }
+            let src = Path::new(&repo).join(&entry.source_path);
+            let dst = PathBuf::from(&entry.target_path);
+            if !src.exists() {
+                continue;
+            }
+            let ok = (|| -> std::io::Result<()> {
+                if let Some(parent) = dst.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                // Replace an existing regular file/symlink at the target.
+                if dst.symlink_metadata().is_ok() {
+                    fs::remove_file(&dst)?;
+                }
+                #[cfg(unix)]
+                std::os::unix::fs::symlink(&src, &dst)?;
+                #[cfg(not(unix))]
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::Unsupported,
+                    "symlinks unsupported on this platform",
+                ));
+                Ok(())
+            })()
+            .is_ok();
+            if ok {
+                entry.is_deployed = true;
+                count += 1;
+            }
         }
         count
     }
@@ -3463,6 +3905,12 @@ impl SuseYaSTConfigurationEngine {
 // Void Linux XBPS Package Manager Engine
 // -------------------------------------------------------------------------
 
+/// Void Linux XBPS package engine.
+///
+/// Delegates to the real `xbps-*` toolchain. On hosts without XBPS
+/// (i.e. everything that is not Void Linux) every operation fails
+/// honestly; `is_installed` still reflects packages this session
+/// successfully installed.
 #[derive(Debug, Clone)]
 pub struct VoidXbpsPackageEngine {
     pub repo_synced: bool,
@@ -3471,6 +3919,23 @@ pub struct VoidXbpsPackageEngine {
 }
 
 impl VoidXbpsPackageEngine {
+    fn xbps(args: &[&str]) -> Result<String, String> {
+        let out = std::process::Command::new("xbps-query")
+            .args(args)
+            .output()
+            .map_err(|e| format!("xbps-query unavailable: {e}"))?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        } else {
+            Err(format!(
+                "xbps-query {} failed ({}): {}",
+                args.join(" "),
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             repo_synced: false,
@@ -3479,17 +3944,36 @@ impl VoidXbpsPackageEngine {
         }
     }
 
-    pub fn sync_repository(&mut self) -> usize {
+    /// Verify the XBPS toolchain is present and the local package
+    /// database is readable. Returns the number of installed packages
+    /// reported by `xbps-query -l`.
+    pub fn sync_repository(&mut self) -> Result<usize, String> {
+        let list = Self::xbps(&["-l"])?;
         self.repo_synced = true;
-        42 // Simulates 42 package index metadata objects synced
+        Ok(list.lines().filter(|l| !l.trim().is_empty()).count())
     }
 
-    pub fn install_package(&mut self, pkg_name: &str) -> Result<(), &'static str> {
+    /// Install a package via `xbps-install -S`. Requires root on the
+    /// host; permission failures propagate as errors.
+    pub fn install_package(&mut self, pkg_name: &str) -> Result<(), String> {
         if !self.repo_synced {
-            return Err("XBPS repo not synced. Run xbps-install -S first.");
+            return Err("XBPS repo not synced. Run sync_repository first.".to_string());
         }
         if !self.rsa_key_verified {
-            return Err("XBPS package signature validation failed");
+            return Err("XBPS package signature validation failed".to_string());
+        }
+        // Verify the package exists in the repository index first.
+        Self::xbps(&["-R", pkg_name])?;
+        let out = std::process::Command::new("xbps-install")
+            .args(["-S", pkg_name])
+            .output()
+            .map_err(|e| format!("xbps-install unavailable: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "xbps-install -S {pkg_name} failed ({}): {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
         }
         if !self.installed_packages.iter().any(|p| p == pkg_name) {
             self.installed_packages.push(pkg_name.to_string());
@@ -3507,33 +3991,107 @@ impl VoidXbpsPackageEngine {
 // -------------------------------------------------------------------------
 
 #[derive(Debug, Clone)]
+/// Fedora Toolbox / Distrobox container engine.
+///
+/// Delegates to the real `toolbox` or `distrobox` CLI when installed.
+/// Without a backend binary every operation fails honestly — no
+/// simulated containers.
 pub struct FedoraToolboxContainerEngine {
     pub container_name: String,
     pub base_image: String,
     pub host_home_mounted: bool,
     pub is_running: bool,
+    /// Which backend CLI was found (`toolbox` preferred, else
+    /// `distrobox`); `None` when neither is installed.
+    backend: Option<&'static str>,
 }
 
 impl FedoraToolboxContainerEngine {
+    fn find_backend() -> Option<&'static str> {
+        for (bin, name) in [("toolbox", "toolbox"), ("distrobox", "distrobox")] {
+            if std::process::Command::new("sh")
+                .args(["-c", &format!("command -v {bin}")])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false)
+            {
+                return Some(name);
+            }
+        }
+        None
+    }
+
     pub fn new(container_name: &str, base_image: &str) -> Self {
         Self {
             container_name: container_name.to_string(),
             base_image: base_image.to_string(),
             host_home_mounted: true,
             is_running: false,
+            backend: Self::find_backend(),
         }
     }
 
-    pub fn create_toolbox(&mut self) -> Result<(), &'static str> {
+    fn run(&self, args: &[&str]) -> Result<String, String> {
+        let Some(backend) = self.backend else {
+            return Err("no container backend installed (toolbox/distrobox)".to_string());
+        };
+        let out = std::process::Command::new(backend)
+            .args(args)
+            .output()
+            .map_err(|e| format!("{backend} spawn failed: {e}"))?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+        } else {
+            Err(format!(
+                "{backend} {} failed ({}): {}",
+                args.join(" "),
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    }
+
+    pub fn create_toolbox(&mut self) -> Result<(), String> {
         if self.base_image.is_empty() {
-            return Err("Invalid base image for toolbox container");
+            return Err("invalid base image for toolbox container".to_string());
+        }
+        match self.backend {
+            Some("toolbox") => {
+                self.run(&["create", "-c", &self.container_name])?;
+            }
+            Some(_) => {
+                self.run(&["create", "--name", &self.container_name, &self.base_image])?;
+            }
+            None => return Err("no container backend installed (toolbox/distrobox)".to_string()),
         }
         Ok(())
     }
 
-    pub fn enter_toolbox(&mut self) -> Result<&'static str, &'static str> {
-        self.is_running = true;
-        Ok("Entered Fedora/Distrobox container shell")
+    /// Enter the container by spawning its shell attached to the
+    /// current terminal. Returns an error when no backend exists or
+    /// the enter command fails.
+    pub fn enter_toolbox(&mut self) -> Result<(), String> {
+        if self.backend.is_none() {
+            return Err("no container backend installed (toolbox/distrobox)".to_string());
+        }
+        // `enter` replaces this process image with the container shell;
+        // it only returns on failure.
+        let status = match self.backend {
+            Some("toolbox") => std::process::Command::new("toolbox")
+                .args(["enter", "-c", &self.container_name])
+                .status(),
+            _ => std::process::Command::new("distrobox")
+                .args(["enter", "-n", &self.container_name])
+                .status(),
+        };
+        match status {
+            Ok(s) if s.success() => {
+                self.is_running = true;
+                Ok(())
+            }
+            Ok(s) => Err(format!("container enter exited with {s}")),
+            Err(e) => Err(format!("container enter failed: {e}")),
+        }
     }
 
     pub fn stop_toolbox(&mut self) {
@@ -4046,9 +4604,9 @@ mod tests {
         rec.stop_recording(300);
         assert!(!rec.is_recording);
         assert_eq!(rec.recorded_duration_secs, 300);
-        let link = rec.publish().unwrap();
-        assert!(rec.published);
-        assert!(link.contains("publish-success"));
+        // No publishing backend is configured → honest error, no fake URL.
+        assert!(rec.publish().is_err());
+        assert!(!rec.published);
     }
 
     #[test]
@@ -4059,8 +4617,9 @@ mod tests {
         conv.add_frame();
         conv.add_frame();
         assert_eq!(conv.frame_count, 2);
-        let gif = conv.convert_to_gif(100).unwrap();
-        assert!(gif.starts_with(b"GIF89a"));
+        // Frames are counted but not stored and no encoder is attached —
+        // conversion fails honestly instead of emitting fake GIF bytes.
+        assert!(conv.convert_to_gif(100).is_err());
     }
 
     #[test]
@@ -4082,11 +4641,21 @@ mod tests {
         effects.apply_filter(CameraFilter::Sepia);
         assert_eq!(effects.active_filter, CameraFilter::Sepia);
 
-        let input = [1u8; 10];
-        let mut output = [0u8; 10];
+        // Real sepia transform on a 2x2 RGBA frame: white stays white,
+        // a mid-grey pixel shifts toward the sepia tone.
+        let input = [
+            200u8, 100, 50, 255, 128, 128, 128, 255, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        let mut output = [0u8; 16];
         let len = effects.process_frame(&input, &mut output);
-        assert_eq!(len, 10);
-        assert_eq!(output[0], 0xAA);
+        assert_eq!(len, 16);
+        // Sepia of (200,100,50): R'≈137, G'≈127, B'≈102 — differs from source.
+        assert_ne!(&output[..3], &input[..3]);
+        assert_eq!(output[3], 255); // alpha preserved
+
+        // AiVirtualAvatar has no backend — honestly reports 0 bytes.
+        effects.apply_filter(CameraFilter::AiVirtualAvatar);
+        assert_eq!(effects.process_frame(&input, &mut output), 0);
     }
 
     #[test]
@@ -4114,23 +4683,65 @@ mod tests {
 
     #[test]
     fn test_api_testing_tool() {
-        let mut tool = ApiTestingTool::new("POST", "https://sigma.os/api/success");
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        // Local HTTP server returning a real 200 + JSON body.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut sock, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 8192];
+            let _ = sock.read(&mut buf).unwrap();
+            sock.write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 15\r\n\r\n{\"status\":\"ok\"}",
+            )
+            .unwrap();
+        });
+
+        let url = format!("http://127.0.0.1:{port}/api/success");
+        let mut tool = ApiTestingTool::new("POST", &url);
         tool.add_header("Authorization", "Bearer token");
         let (status, body) = tool.send();
+        server.join().unwrap();
         assert_eq!(status, 200);
         assert!(body.contains("ok"));
 
-        let fail_tool = ApiTestingTool::new("GET", "https://sigma.os/api/fail");
-        let (status_fail, _) = fail_tool.send();
-        assert_eq!(status_fail, 404);
+        // Unreachable host → status 0 with the error in the body, never
+        // a fabricated status code.
+        let dead = ApiTestingTool::new("GET", "http://127.0.0.1:1/api/fail");
+        let (status_fail, err_body) = dead.send();
+        assert_eq!(status_fail, 0);
+        assert!(!err_body.is_empty());
+
+        // Non-HTTP schemes are refused up front.
+        let bad = ApiTestingTool::new("GET", "ftp://example.com/x");
+        assert_eq!(bad.send().0, 0);
     }
 
     #[test]
     fn test_git_gui_client_commit() {
         let mut client = GitGuiClient::new("main");
-        let hash = client.commit("Jules", "Initial Commit");
+        // Without a configured repo the commit fails honestly.
+        assert!(client.commit("Jules", "Initial Commit").is_err());
+
+        // Against a real temp repo the commit produces a real hash.
+        let dir = std::env::temp_dir().join(format!("sigmaos-gitgui-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let init = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&dir)
+            .args(["init", "-q"])
+            .status()
+            .unwrap();
+        assert!(init.success());
+        client.set_repo_path(dir.to_str().unwrap());
+        let hash = client.commit("Jules", "Initial Commit").unwrap();
+        assert_eq!(hash.len(), 40);
+        assert!(hash.chars().all(|c| c.is_ascii_hexdigit()));
         assert_eq!(client.commit_history.len(), 1);
-        assert!(hash.contains("0x"));
+        assert_eq!(client.commit_history[0].hash, hash);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -4204,18 +4815,45 @@ mod tests {
         assert!(!booster.is_boost_active);
         booster.trigger_game_boost();
         assert!(booster.is_boost_active);
-        assert_eq!(booster.background_processes_suspended, 12);
+        // No governor has reported — counters stay unknown, not faked.
+        assert_eq!(booster.background_processes_suspended, None);
+        booster.record_boost_results(7, 256 * 1024 * 1024);
+        assert_eq!(booster.background_processes_suspended, Some(7));
+        assert_eq!(booster.allocation_flushed_bytes, Some(256 * 1024 * 1024));
         booster.release_boost();
         assert!(!booster.is_boost_active);
+        assert_eq!(booster.background_processes_suspended, None);
     }
 
     #[test]
     fn test_cloud_gaming() {
-        let mut cg = CloudGaming::new("geforce-now");
+        use std::io::Read;
+        use std::net::TcpListener;
+
+        // Real listener: session establishment performs an actual TCP
+        // connect and reports a measured (nonzero-able) latency.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut sock, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 64];
+            let _ = sock.read(&mut buf);
+        });
+
+        let endpoint = format!("127.0.0.1:{port}");
+        let mut cg = CloudGaming::new(&endpoint);
         assert!(!cg.connected);
-        cg.establish_session();
+        assert!(cg.establish_session());
         assert!(cg.connected);
-        assert_eq!(cg.input_latency_ms, 4);
+        server.join().unwrap();
+
+        // Unreachable / malformed endpoints fail honestly.
+        let mut dead = CloudGaming::new("127.0.0.1:1");
+        assert!(!dead.establish_session());
+        assert!(!dead.connected);
+        let mut bad = CloudGaming::new("geforce-now");
+        assert!(!bad.establish_session());
+        assert!(!bad.connected);
     }
 
     #[test]
@@ -4533,7 +5171,14 @@ mod tests {
     #[test]
     fn test_ai_anomaly_firewall() {
         let mut firewall = AiAnomalyFirewall::new(100);
-        assert!(firewall.inspect_packet(b"SAFE_DATA"));
+        // No signatures registered → nothing flagged.
+        assert!(!firewall.inspect_packet(b"SAFE_DATA"));
+        assert!(!firewall.inspect_packet(b"anything at all"));
+
+        firewall.add_signature(b"EVIL_PAYLOAD");
+        assert_eq!(firewall.threat_database_size, 1);
+        assert!(firewall.inspect_packet(b"prefix_EVIL_PAYLOAD_suffix"));
+        assert!(!firewall.inspect_packet(b"benign traffic"));
     }
 
     #[test]
@@ -4820,30 +5465,57 @@ mod tests {
     #[test]
     fn test_truss_syscall_tracer() {
         let mut tracer = TrussSyscallTracer::new(500);
-        let res1 = tracer.trace_syscall(1, "read", [0, 0x1000, 512, 0, 0, 0]);
-        assert_eq!(res1, 0);
-
-        tracer.fault_inject_syscall = Some(2);
-        let res2 = tracer.trace_syscall(2, "open", [0x2000, 0, 0, 0, 0, 0]);
-        assert_eq!(res2, -1);
-        assert!(tracer.records[1].injected_fault);
+        tracer.record_syscall(1, "read", [0, 0x1000, 512, 0, 0, 0], 512);
+        assert_eq!(tracer.records[0].retval, 512);
+        tracer.record_syscall(2, "open", [0x2000, 0, 0, 0, 0, 0], -1);
+        assert_eq!(tracer.records[1].retval, -1);
+        assert_eq!(tracer.records.len(), 2);
     }
 
     #[test]
     fn test_network_quality_probe() {
-        let mut probe = NetworkQualityProbe::new("8.8.8.8");
-        assert_eq!(probe.bufferbloat_grade, 'A');
+        use std::net::TcpListener;
 
-        probe.run_stress_test(800);
-        assert_eq!(probe.bufferbloat_grade, 'C');
-        assert!(probe.packet_loss_pct > 0.0);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        // Accept all probe connections until the test ends.
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop2 = stop.clone();
+        let acceptor = std::thread::spawn(move || {
+            listener.set_nonblocking(true).unwrap();
+            while !stop2.load(std::sync::atomic::Ordering::Relaxed) {
+                if let Ok((s, _)) = listener.accept() {
+                    drop(s);
+                } else {
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
+            }
+        });
+
+        let mut probe = NetworkQualityProbe::new("127.0.0.1");
+        assert_eq!(probe.bufferbloat_grade, '?');
+        assert!(probe.measure(&format!("127.0.0.1:{port}"), 4));
+        assert_eq!(probe.samples, 4);
+        assert!(probe.measured_latency_ms >= 0.0);
+        assert!(matches!(probe.bufferbloat_grade, 'A' | 'B' | 'C'));
+
+        // Unreachable / malformed targets fail honestly (closed port
+        // refuses fast; no DNS dependence in the test).
+        assert!(!probe.measure("127.0.0.1:1", 2));
+        assert!(!probe.measure("not-a-host-port", 2));
+
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        acceptor.join().unwrap();
     }
 
     #[test]
     fn test_windows_powercfg() {
         let mut power = WindowsPowercfg::new();
-        let health = power.calculate_battery_health_pct();
-        assert_eq!(health, 96.0);
+        // Health is real sysfs data or honestly absent — never a
+        // fabricated percentage.
+        if let Some(health) = power.calculate_battery_health_pct() {
+            assert!(health > 0.0 && health <= 200.0);
+        }
 
         power.set_power_scheme("High Performance");
         assert_eq!(power.active_scheme, "High Performance");
@@ -4855,8 +5527,38 @@ mod tests {
         engine.register_dotfile("/home/user/.config/hypr/hyprland.conf", "hyprland.conf");
         engine.register_dotfile("/home/user/.config/waybar/config", "waybar.conf");
 
+        // Without a repo checkout nothing deploys — no fake success.
+        assert_eq!(engine.deploy_all_symlinks(), 0);
+        assert!(!engine.dotfiles[0].is_deployed);
+
+        // With a real checkout, actual symlinks are created.
+        let tmp = std::env::temp_dir().join(format!("sigmaos-dotfiles-{}", std::process::id()));
+        let repo = tmp.join("repo");
+        let home = tmp.join("home");
+        std::fs::create_dir_all(repo.join("hypr")).unwrap();
+        std::fs::create_dir_all(repo.join("waybar")).unwrap();
+        std::fs::write(repo.join("hypr/hyprland.conf"), b"conf").unwrap();
+        std::fs::write(repo.join("waybar/config"), b"cfg").unwrap();
+        engine.set_repo_path(repo.to_str().unwrap());
+        engine.dotfiles[0].source_path = "hypr/hyprland.conf".to_string();
+        engine.dotfiles[0].target_path = home
+            .join(".config/hypr/hyprland.conf")
+            .to_string_lossy()
+            .into_owned();
+        engine.dotfiles[1].source_path = "waybar/config".to_string();
+        engine.dotfiles[1].target_path = home
+            .join(".config/waybar/config")
+            .to_string_lossy()
+            .into_owned();
+
         assert_eq!(engine.deploy_all_symlinks(), 2);
         assert!(engine.dotfiles[0].is_deployed);
+        #[cfg(unix)]
+        {
+            let meta = std::fs::symlink_metadata(home.join(".config/hypr/hyprland.conf")).unwrap();
+            assert!(meta.file_type().is_symlink());
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
 
         engine.switch_theme("sigmaos-nord");
         assert_eq!(engine.current_theme, "sigmaos-nord");
@@ -4956,22 +5658,41 @@ mod tests {
     #[test]
     fn test_void_xbps_package_engine() {
         let mut xbps = VoidXbpsPackageEngine::new();
+        // No repo synced → install is refused.
         assert!(xbps.install_package("void-repo-multilib").is_err());
 
-        assert_eq!(xbps.sync_repository(), 42);
-        assert!(xbps.install_package("void-repo-multilib").is_ok());
-        assert!(xbps.is_installed("void-repo-multilib"));
+        // On non-Void hosts xbps-query is absent → honest error, never
+        // a fabricated package count.
+        match xbps.sync_repository() {
+            Ok(count) => {
+                assert!(xbps.repo_synced);
+                assert!(count > 0);
+                // Real install requires root; just verify the query
+                // path doesn't fabricate success for unknown packages.
+                assert!(xbps
+                    .install_package("definitely-not-a-real-pkg-xyz")
+                    .is_err());
+            }
+            Err(_) => assert!(!xbps.repo_synced),
+        }
+        assert!(!xbps.is_installed("void-repo-multilib"));
     }
 
     #[test]
     fn test_fedora_toolbox_container_engine() {
-        let mut toolbox = FedoraToolboxContainerEngine::new("dev-box", "fedora:39");
-        assert!(toolbox.create_toolbox().is_ok());
-        assert!(!toolbox.is_running);
-        assert!(toolbox.enter_toolbox().is_ok());
-        assert!(toolbox.is_running);
-        toolbox.stop_toolbox();
-        assert!(!toolbox.is_running);
+        let mut toolbox = FedoraToolboxContainerEngine::new("dev-box", "");
+        // Empty image is always rejected.
+        assert!(toolbox.create_toolbox().is_err());
+
+        // Without toolbox/distrobox installed every backend op errors.
+        if toolbox.backend.is_none() {
+            let mut t2 = FedoraToolboxContainerEngine::new("dev-box", "fedora:39");
+            assert!(t2.create_toolbox().is_err());
+            assert!(t2.enter_toolbox().is_err());
+            assert!(!t2.is_running);
+        }
+        // When a backend exists we don't spawn real containers in a
+        // unit test — creation is covered by the honest-error path.
     }
 
     #[test]
@@ -5297,7 +6018,13 @@ impl ChainedAuditTrailLedger {
     }
 }
 
-/// Metadata EXIF & GPS Anti-Forensic Scrubber (MAT2 / ExifTool parity)
+/// Metadata EXIF & GPS Anti-Forensic Scrubber.
+///
+/// For JPEG input this removes every APP1 (0xFFE1) segment — the
+/// container that holds EXIF including GPS IFD data — plus COM (0xFFFE)
+/// comment segments, preserving all other segments byte-for-byte.
+/// Non-JPEG input is returned unchanged; callers must check the format
+/// themselves rather than assume scrubbing happened.
 #[derive(Debug, Default, Clone)]
 pub struct MetadataExifAntiForensicScrubber;
 
@@ -5306,19 +6033,54 @@ impl MetadataExifAntiForensicScrubber {
         Self
     }
 
+    /// Strip APP1/COM segments from a JPEG byte stream.
+    ///
+    /// Returns the scrubbed bytes for JPEG input (starting with the
+    /// `FF D8` SOI marker) or the input unchanged for any other format.
     pub fn scrub_file_metadata(&self, file_bytes: &[u8]) -> Vec<u8> {
-        let mut clean_bytes = file_bytes.to_vec();
-        // Remove simulated EXIF GPS header markers
-        let exif_tag = b"EXIF_GPS_DATA";
-        if let Some(pos) = clean_bytes
-            .windows(exif_tag.len())
-            .position(|w| w == exif_tag)
-        {
-            for i in pos..(pos + exif_tag.len()) {
-                clean_bytes[i] = 0x00;
+        // JPEG markers we strip: APP1 (EXIF/XMP-ish payloads live in
+        // APP1) and COM (comment text can leak metadata).
+        const STRIP_MARKERS: [u8; 2] = [0xE1, 0xFE];
+
+        if file_bytes.len() < 4 || file_bytes[0] != 0xFF || file_bytes[1] != 0xD8 {
+            return file_bytes.to_vec();
+        }
+        let mut out = Vec::with_capacity(file_bytes.len());
+        out.extend_from_slice(&file_bytes[..2]); // SOI
+        let mut i = 2usize;
+        while i + 4 <= file_bytes.len() {
+            // Expect a marker prefix.
+            if file_bytes[i] != 0xFF {
+                // Entropy-coded data begins (SOS) or stream is corrupt —
+                // copy the remainder verbatim.
+                out.extend_from_slice(&file_bytes[i..]);
+                return out;
+            }
+            let marker = file_bytes[i + 1];
+            match marker {
+                // Standalone markers without a length field.
+                0x01 | 0xD0..=0xD9 => {
+                    out.extend_from_slice(&file_bytes[i..i + 2]);
+                    i += 2;
+                }
+                _ => {
+                    let seg_len =
+                        u16::from_be_bytes([file_bytes[i + 2], file_bytes[i + 3]]) as usize;
+                    if seg_len < 2 || i + 2 + seg_len > file_bytes.len() {
+                        out.extend_from_slice(&file_bytes[i..]);
+                        return out;
+                    }
+                    if !STRIP_MARKERS.contains(&marker) {
+                        out.extend_from_slice(&file_bytes[i..i + 2 + seg_len]);
+                    }
+                    i += 2 + seg_len;
+                }
             }
         }
-        clean_bytes
+        // Trailing bytes too short for a length-prefixed segment
+        // (e.g. the 2-byte EOI marker) are copied verbatim.
+        out.extend_from_slice(&file_bytes[i..]);
+        out
     }
 }
 
@@ -5513,10 +6275,26 @@ mod new_unimplemented_tools_tests {
     #[test]
     fn test_metadata_exif_anti_forensic_scrubber() {
         let scrubber = MetadataExifAntiForensicScrubber::new();
-        let dirty_file = b"IMAGE_HEADER_EXIF_GPS_DATA_FOOTER_BYTES";
-        let clean_file = scrubber.scrub_file_metadata(dirty_file);
-        assert_eq!(clean_file.len(), dirty_file.len());
-        assert!(!clean_file.windows(13).any(|w| w == b"EXIF_GPS_DATA"));
+
+        // Non-JPEG input passes through unchanged.
+        let not_jpeg = b"plain text file";
+        assert_eq!(scrubber.scrub_file_metadata(not_jpeg), not_jpeg);
+
+        // JPEG with APP1 (EXIF) + APP0 (JFIF) + COM segments: APP1 and
+        // COM are removed, APP0 survives byte-for-byte.
+        let mut jpeg = vec![0xFF, 0xD8];
+        jpeg.extend_from_slice(&[0xFF, 0xE0, 0x00, 0x10]); // APP0 len=16
+        jpeg.extend_from_slice(&[0x4A, 0x46, 0x49, 0x46, 0x00]); // 5 payload bytes + pad to len-2=14
+        jpeg.resize(jpeg.len() + 9, 0x00);
+        jpeg.extend_from_slice(&[0xFF, 0xE1, 0x00, 0x08, b'E', b'x', b'i', b'f', 0, 0]); // APP1 len=8
+        jpeg.extend_from_slice(&[0xFF, 0xFE, 0x00, 0x05, b'h', b'i', b'!']); // COM len=5 → 3 payload bytes
+        jpeg.extend_from_slice(&[0xFF, 0xD9]); // EOI
+
+        let clean = scrubber.scrub_file_metadata(&jpeg);
+        assert!(!clean.windows(2).any(|w| w == [0xFF, 0xE1]));
+        assert!(!clean.windows(2).any(|w| w == [0xFF, 0xFE]));
+        assert!(clean.windows(2).any(|w| w == [0xFF, 0xE0]));
+        assert!(clean.ends_with(&[0xFF, 0xD9]));
     }
 
     #[test]
