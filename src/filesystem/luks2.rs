@@ -231,23 +231,23 @@ pub struct Luks2Metadata {
 // PBKDF2
 // ---------------------------------------------------------------------------
 
-/// Perform PBKDF2-HMAC-SHA256 key derivation.
+/// Perform PBKDF2-HMAC-SHA256 key derivation (RFC 2898).
 ///
 /// # Arguments
 /// - `password` — user passphrase bytes
 /// - `salt`     — random salt from the keyslot
 /// - `iterations` — iteration count
 /// - `key_len`  — desired output length in bytes
-///
-/// # Returns
-/// Returns an error until a real, audited PBKDF2 implementation is connected.
 pub fn pbkdf2_sha256(
-    _password: &[u8],
-    _salt: &[u8],
-    _iterations: u32,
-    _key_len: usize,
+    password: &[u8],
+    salt: &[u8],
+    iterations: u32,
+    key_len: usize,
 ) -> Result<Vec<u8>, Luks2Error> {
-    Err(Luks2Error::CryptoUnavailable)
+    use sha2::Sha256;
+    let mut out = vec![0u8; key_len];
+    pbkdf2::pbkdf2_hmac::<Sha256>(password, salt, iterations, &mut out);
+    Ok(out)
 }
 
 // ---------------------------------------------------------------------------
