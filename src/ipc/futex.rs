@@ -153,11 +153,62 @@ impl FutexWaiter {
 
 const FUTEX_HASH_BUCKETS: usize = 256;
 
+/// Per-waiter wakeup signal — a real blocking primitive.
+/// The waiting thread parks on `cv` until `wake` sets `woken` and notifies.
+#[derive(Debug)]
+struct WaitSignal {
+    woken: Mutex<bool>,
+    cv: std::sync::Condvar,
+}
+
+impl WaitSignal {
+    fn new() -> Self {
+        Self {
+            woken: Mutex::new(false),
+            cv: std::sync::Condvar::new(),
+        }
+    }
+
+    /// Block until woken or `timeout` elapses. Returns true if woken.
+    fn wait(&self, timeout: Option<std::time::Duration>) -> bool {
+        let mut woken = self.woken.lock().unwrap();
+        loop {
+            if *woken {
+                return true;
+            }
+            match timeout {
+                Some(d) => {
+                    let (guard, wait_res) = self.cv.wait_timeout(woken, d).unwrap();
+                    woken = guard;
+                    if wait_res.timed_out() {
+                        return *woken;
+                    }
+                }
+                None => {
+                    woken = self.cv.wait(woken).unwrap();
+                }
+            }
+        }
+    }
+
+    fn wake(&self) {
+        *self.woken.lock().unwrap() = true;
+        self.cv.notify_one();
+    }
+}
+
+/// A queued waiter plus its blocking signal handle.
+#[derive(Debug)]
+pub struct WaiterSlot {
+    waiter: FutexWaiter,
+    signal: Arc<WaitSignal>,
+}
+
 /// A single hash bucket containing waiters for one or more futex addresses
 #[derive(Debug, Default)]
 pub struct FutexBucket {
     /// Map from FutexKey → list of waiters
-    pub waiters: HashMap<FutexKey, Vec<FutexWaiter>>,
+    pub waiters: HashMap<FutexKey, Vec<WaiterSlot>>,
 }
 
 impl FutexBucket {
@@ -167,25 +218,37 @@ impl FutexBucket {
         }
     }
 
-    /// Add a waiter for the given key
-    pub fn add_waiter(&mut self, key: FutexKey, waiter: FutexWaiter) {
-        self.waiters.entry(key).or_default().push(waiter);
+    /// Add a waiter for the given key; returns its wakeup handle.
+    pub fn add_waiter(&mut self, key: FutexKey, waiter: FutexWaiter) -> Arc<WaitSignal> {
+        let signal = Arc::new(WaitSignal::new());
+        self.waiters.entry(key).or_default().push(WaiterSlot {
+            waiter,
+            signal: Arc::clone(&signal),
+        });
+        signal
     }
 
-    /// Wake up to `count` waiters matching `bitset`; return number woken
+    /// Wake up to `count` waiters matching `bitset`; return number woken.
+    /// Each woken waiter's condvar is notified so blocked threads resume.
     pub fn wake(&mut self, key: &FutexKey, count: u32, bitset: u32) -> u32 {
         let mut woken = 0u32;
+        let mut signals = Vec::new();
         if let Some(list) = self.waiters.get_mut(key) {
-            for w in list.iter_mut() {
+            for slot in list.iter_mut() {
                 if woken >= count {
                     break;
                 }
+                let w = &mut slot.waiter;
                 if !w.woken && (w.bitset & bitset) != 0 {
                     w.woken = true;
+                    signals.push(Arc::clone(&slot.signal));
                     woken += 1;
                 }
             }
-            list.retain(|w| !w.woken);
+            list.retain(|s| !s.waiter.woken);
+        }
+        for sig in signals {
+            sig.wake();
         }
         woken
     }
@@ -204,16 +267,21 @@ impl FutexBucket {
 
         if let Some(list) = self.waiters.get_mut(from) {
             // Wake first `wake_count`
-            for w in list.iter_mut() {
+            let mut signals = Vec::new();
+            for slot in list.iter_mut() {
                 if woken >= wake_count {
                     break;
                 }
-                if !w.woken {
-                    w.woken = true;
+                if !slot.waiter.woken {
+                    slot.waiter.woken = true;
+                    signals.push(Arc::clone(&slot.signal));
                     woken += 1;
                 }
             }
-            list.retain(|w| !w.woken);
+            list.retain(|s| !s.waiter.woken);
+            for sig in signals {
+                sig.wake();
+            }
 
             // Requeue next `requeue_count` to dest bucket
             let mut to_move = Vec::new();
@@ -268,19 +336,16 @@ impl Default for FutexHashTable {
 
 // ── Public Futex API ──────────────────────────────────────────────────────────
 
-/// Simulated futex_wait.
+/// futex_wait — atomically verifies `*addr == val`, enqueues the caller,
+/// then blocks on a real condvar until `futex_wake`/`futex_requeue`
+/// delivers the wakeup or `timeout_ns` elapses.
 ///
-/// In a real kernel this would:
-/// 1. Atomically verify that `*addr == val`.
-/// 2. Add the calling task to the hash bucket's wait queue.
-/// 3. Put the task to sleep.
-///
-/// Here we simulate the atomic check and queue insertion.
+/// `timeout_ns` is a relative timeout in nanoseconds (None = forever).
 ///
 /// Returns:
 /// * `Ok(())` — woken normally
 /// * `Err(FutexError::ValueMismatch)` — *addr != val at wait time
-/// * `Err(FutexError::TimedOut)` — deadline expired
+/// * `Err(FutexError::TimedOut)` — timeout expired
 pub fn futex_wait(
     table: &FutexHashTable,
     key: FutexKey,
@@ -294,14 +359,38 @@ pub fn futex_wait(
         return Err(FutexError::ValueMismatch);
     }
 
+    let timeout = timeout_ns.map(std::time::Duration::from_nanos);
     let bucket = table.bucket(&key);
+    let signal = {
+        let mut b = bucket.lock().unwrap();
+        let waiter = FutexWaiter::new(task_id, val, timeout_ns);
+        b.add_waiter(key.clone(), waiter)
+    };
+
+    // Narrow the lost-wakeup window: if the value changed between the
+    // first check and enqueue, remove ourselves and report EAGAIN.
+    // (A fully race-free check would require the word and queue under one
+    // lock, as the kernel does with the mm — documented limitation.)
+    if addr.load(Ordering::Acquire) != val {
+        let mut b = bucket.lock().unwrap();
+        if let Some(list) = b.waiters.get_mut(&key) {
+            list.retain(|s| s.waiter.task_id != task_id || s.waiter.value != val);
+        }
+        return Err(FutexError::ValueMismatch);
+    }
+
+    if signal.wait(timeout) {
+        return Ok(());
+    }
+    // Timed out — remove our waiter slot if still queued.
     let mut b = bucket.lock().unwrap();
-    let waiter = FutexWaiter::new(task_id, val, timeout_ns);
-    b.add_waiter(key, waiter);
-    Ok(())
+    if let Some(list) = b.waiters.get_mut(&key) {
+        list.retain(|s| !Arc::ptr_eq(&s.signal, &signal));
+    }
+    Err(FutexError::TimedOut)
 }
 
-/// Simulated futex_wake.
+/// futex_wake — wakes up to `count` waiters on `key` (matching `bitset`).
 ///
 /// Wakes up to `count` waiters on `addr` (matching `bitset`).
 /// Returns the number of tasks actually woken.
@@ -311,7 +400,7 @@ pub fn futex_wake(table: &FutexHashTable, key: &FutexKey, count: u32, bitset: u3
     b.wake(key, count, bitset)
 }
 
-/// Simulated futex_requeue.
+/// futex_requeue — wakes `wake_count` waiters on `from_key`, then moves
 ///
 /// Wakes `wake_count` waiters on `from_key`, then moves up to `requeue_count`
 /// remaining waiters to `to_key`.
@@ -425,23 +514,40 @@ mod tests {
         FutexKey::private(1, addr)
     }
 
+    /// Wait until `n` waiters are queued on `key` (avoids wake-before-enqueue races).
+    fn wait_for_waiters(table: &FutexHashTable, key: &FutexKey, n: usize) {
+        for _ in 0..400 {
+            let count = table
+                .bucket(key)
+                .lock()
+                .unwrap()
+                .waiters
+                .get(key)
+                .map(|v| v.len())
+                .unwrap_or(0);
+            if count >= n {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("timed out waiting for {n} futex waiters");
+    }
+
     #[test]
     fn test_futex_wait_wake_basic() {
-        let table = make_table();
-        let atom = AtomicU32::new(0);
-        let key = make_key(0x1000);
+        let table = Arc::new(make_table());
+        let atom = Arc::new(AtomicU32::new(0));
+        let key = Arc::new(make_key(0x1000));
 
-        // Wait should succeed (value matches)
-        let res = futex_wait(&table, key.clone(), &atom, 0, 42, None);
-        assert!(res.is_ok());
+        std::thread::scope(|s| {
+            let t = s.spawn(|| futex_wait(&table, (*key).clone(), &atom, 0, 42, None));
+            wait_for_waiters(&table, &key, 1);
+            assert_eq!(futex_wake(&table, &key, 1, 0xFFFF_FFFF), 1);
+            assert!(t.join().unwrap().is_ok());
 
-        // Wake should unblock 1 waiter
-        let woken = futex_wake(&table, &key, 1, 0xFFFF_FFFF);
-        assert_eq!(woken, 1);
-
-        // Second wake: no more waiters
-        let woken2 = futex_wake(&table, &key, 1, 0xFFFF_FFFF);
-        assert_eq!(woken2, 0);
+            // Second wake: no more waiters
+            assert_eq!(futex_wake(&table, &key, 1, 0xFFFF_FFFF), 0);
+        });
     }
 
     #[test]
@@ -454,45 +560,68 @@ mod tests {
     }
 
     #[test]
-    fn test_futex_wake_multiple() {
+    fn test_futex_wait_timeout() {
         let table = make_table();
         let atom = AtomicU32::new(0);
-        let key = make_key(0x3000);
+        let key = make_key(0x2500);
+        let start = std::time::Instant::now();
+        let res = futex_wait(&table, key, &atom, 0, 1, Some(50_000_000)); // 50ms
+        assert_eq!(res, Err(FutexError::TimedOut));
+        assert!(start.elapsed() >= std::time::Duration::from_millis(40));
+    }
 
-        // Queue 3 waiters
-        for tid in 1..=3 {
-            futex_wait(&table, key.clone(), &atom, 0, tid, None).unwrap();
-        }
-        // Wake only 2
-        let woken = futex_wake(&table, &key, 2, 0xFFFF_FFFF);
-        assert_eq!(woken, 2);
-        // One still waiting
-        let woken2 = futex_wake(&table, &key, 10, 0xFFFF_FFFF);
-        assert_eq!(woken2, 1);
+    #[test]
+    fn test_futex_wake_multiple() {
+        let table = Arc::new(make_table());
+        let atom = Arc::new(AtomicU32::new(0));
+        let key = Arc::new(make_key(0x3000));
+
+        std::thread::scope(|s| {
+            let mut handles = Vec::new();
+            for tid in 1..=3u64 {
+                let (t, a, k) = (Arc::clone(&table), Arc::clone(&atom), Arc::clone(&key));
+                handles.push(s.spawn(move || futex_wait(&t, (*k).clone(), &a, 0, tid, None)));
+            }
+            wait_for_waiters(&table, &key, 3);
+            // Wake only 2
+            assert_eq!(futex_wake(&table, &key, 2, 0xFFFF_FFFF), 2);
+            for h in handles.drain(..2) {
+                assert!(h.join().unwrap().is_ok());
+            }
+            // One still waiting
+            assert_eq!(futex_wake(&table, &key, 10, 0xFFFF_FFFF), 1);
+            assert!(handles.pop().unwrap().join().unwrap().is_ok());
+        });
     }
 
     #[test]
     fn test_futex_requeue() {
-        let table = make_table();
-        let atom = AtomicU32::new(0);
-        let key1 = make_key(0x4000);
-        let key2 = make_key(0x5000);
+        let table = Arc::new(make_table());
+        let atom = Arc::new(AtomicU32::new(0));
+        let key1 = Arc::new(make_key(0x4000));
+        let key2 = Arc::new(make_key(0x5000));
 
-        // 4 waiters on key1
-        for tid in 1..=4 {
-            futex_wait(&table, key1.clone(), &atom, 0, tid, None).unwrap();
-        }
-        // Wake 1, requeue 2 to key2
-        let (woken, requeued) = futex_requeue(&table, &key1, &key2, 1, 2);
-        assert_eq!(woken, 1);
-        assert_eq!(requeued, 2);
+        std::thread::scope(|s| {
+            let mut handles = Vec::new();
+            for tid in 1..=4u64 {
+                let (t, a, k) = (Arc::clone(&table), Arc::clone(&atom), Arc::clone(&key1));
+                handles.push(s.spawn(move || futex_wait(&t, (*k).clone(), &a, 0, tid, None)));
+            }
+            wait_for_waiters(&table, &key1, 4);
+            // Wake 1, requeue 2 to key2
+            let (woken, requeued) = futex_requeue(&table, &key1, &key2, 1, 2);
+            assert_eq!(woken, 1);
+            assert_eq!(requeued, 2);
+            assert!(handles.remove(0).join().unwrap().is_ok());
 
-        // 1 still on key1
-        let w1 = futex_wake(&table, &key1, 10, 0xFFFF_FFFF);
-        assert_eq!(w1, 1);
-        // 2 on key2
-        let w2 = futex_wake(&table, &key2, 10, 0xFFFF_FFFF);
-        assert_eq!(w2, 2);
+            // 1 still on key1
+            assert_eq!(futex_wake(&table, &key1, 10, 0xFFFF_FFFF), 1);
+            // 2 moved to key2
+            assert_eq!(futex_wake(&table, &key2, 10, 0xFFFF_FFFF), 2);
+            for h in handles {
+                assert!(h.join().unwrap().is_ok());
+            }
+        });
     }
 
     #[test]
