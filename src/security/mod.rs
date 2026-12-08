@@ -69,7 +69,6 @@ pub mod landlock;
 pub mod parrot;
 pub mod parrot_kali;
 pub mod parrot_linux;
-pub mod parrot_parity;
 pub mod pqc_measurement;
 pub mod prism;
 pub mod qubes_isolation;

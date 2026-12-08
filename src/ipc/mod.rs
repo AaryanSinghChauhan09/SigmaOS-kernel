@@ -77,12 +77,6 @@ pub use dbus_sovereign::{
     DbusMatchRule, DbusMessage, DbusMessageType, DbusName, DbusService, DbusValue, SovereignDbusBus,
 };
 
-pub mod tech_media_std_streams_synthesis;
-pub use tech_media_std_streams_synthesis::{
-    AnsiStreamColorizerEngine, LogLevel, PqcEncryptedStreamMultiplexerEngine,
-    SovereignTechMediaStdStreamsSuite, StreamColorLevel, StructuredJsonLogStreamFormatter,
-    ZeroCopySpliceTeeStreamEngine,
-};
 pub mod binder_ring_buffer;
 pub mod fuchsia_fidl;
 pub mod minix_rendezvous;

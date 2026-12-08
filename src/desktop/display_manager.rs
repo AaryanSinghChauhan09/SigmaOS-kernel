@@ -71,7 +71,7 @@ impl UserSession {
     pub fn new(username: String, session: String, display: String) -> Self {
         let start_time = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         Self {

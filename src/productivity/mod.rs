@@ -9,7 +9,6 @@ pub mod enterprise_productivity_suite;
 pub mod finance;
 pub mod flint_chart;
 pub mod gamification;
-pub mod itsfoss_apps_synthesis;
 pub mod linux_bsd_tools;
 pub mod media;
 pub mod mind_map;
@@ -40,12 +39,6 @@ pub use sovereign_office_suite_innovations_v6::*;
 pub use sovereign_office_suite_innovations_v7::*;
 pub use sovereign_office_suite_innovations_v8::*;
 pub use sovereign_office_suite_innovations_v9::*;
-
-pub use itsfoss_apps_synthesis::{
-    IptvChannelNode, ItsFossBulkyBatchRenamerEngine, ItsFossHypnotixIptvEngine,
-    ItsFossStickyNotesEngine, ItsFossWarpinatorLanSharingEngine, RenameRuleResult,
-    SovereignItsFossAppsSuite, StickyNoteEntry, WarpinatorLanPeer,
-};
 
 pub use gamification::{
     Achievement, AchievementType, GamifiedProductivity, Goal, PomodoroState, PomodoroTimer,
@@ -169,10 +162,6 @@ pub use sigma_office::{
 };
 
 // ─── Extended Modules ──────────────────────────────────────
-pub mod libreoffice_parity;
-pub use libreoffice_parity::*;
-pub mod openoffice_parity;
-pub use openoffice_parity::*;
 
 pub mod sovereign_office_suites_engine;
 pub use sovereign_office_suites_engine::*;

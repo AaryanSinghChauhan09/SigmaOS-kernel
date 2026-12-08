@@ -81,7 +81,10 @@ impl Snapshot {
         } else if bytes < 1024 * 1024 * 1024 * 1024 {
             format!("{:.1} GB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
         } else {
-            format!("{:.1} TB", bytes as f64 / (1024.0 * 1024.0 * 1024.0 * 1024.0))
+            format!(
+                "{:.1} TB",
+                bytes as f64 / (1024.0 * 1024.0 * 1024.0 * 1024.0)
+            )
         }
     }
 
@@ -203,17 +206,22 @@ impl TimeshiftManager {
     }
 
     /// Create a new snapshot
-    pub fn create_snapshot(&mut self, level: SnapshotLevel, is_boot: bool) -> Result<Snapshot, String> {
+    pub fn create_snapshot(
+        &mut self,
+        level: SnapshotLevel,
+        is_boot: bool,
+    ) -> Result<Snapshot, String> {
         let id = self.generate_snapshot_id();
         let snapshot_path = self.snapshot_path.join(&id);
-        
-        let mut snapshot = Snapshot::new(id.clone(), self.schedule.mode.clone(), level, snapshot_path)
-            .with_boot_snapshot(is_boot);
-        
+
+        let mut snapshot =
+            Snapshot::new(id.clone(), self.schedule.mode.clone(), level, snapshot_path)
+                .with_boot_snapshot(is_boot);
+
         // In a real implementation, this would run rsync or BTRFS snapshot
         // For now, we'll simulate it
         snapshot = snapshot.with_size(1024 * 1024 * 100); // 100 MB
-        
+
         self.snapshots.push(snapshot.clone());
         Ok(snapshot)
     }
@@ -225,29 +233,34 @@ impl TimeshiftManager {
 
     /// Get snapshots by level
     pub fn get_snapshots_by_level(&self, level: SnapshotLevel) -> Vec<&Snapshot> {
-        self.snapshots
-            .iter()
-            .filter(|s| s.level == level)
-            .collect()
+        self.snapshots.iter().filter(|s| s.level == level).collect()
     }
 
     /// Delete a snapshot
     pub fn delete_snapshot(&mut self, id: &str) -> Result<(), String> {
-        let index = self.snapshots.iter().position(|s| s.id == id)
+        let index = self
+            .snapshots
+            .iter()
+            .position(|s| s.id == id)
             .ok_or_else(|| format!("Snapshot {} not found", id))?;
-        
+
         self.snapshots.remove(index);
         Ok(())
     }
 
     /// Restore a snapshot
     pub fn restore_snapshot(&self, id: &str) -> Result<String, String> {
-        let snapshot = self.snapshots.iter()
+        let snapshot = self
+            .snapshots
+            .iter()
             .find(|s| s.id == id)
             .ok_or_else(|| format!("Snapshot {} not found", id))?;
-        
+
         // In a real implementation, this would restore from the snapshot
-        Ok(format!("Restored snapshot from {}", snapshot.format_timestamp()))
+        Ok(format!(
+            "Restored snapshot from {}",
+            snapshot.format_timestamp()
+        ))
     }
 
     /// Add exclude pattern
@@ -263,7 +276,7 @@ impl TimeshiftManager {
     /// Prune old snapshots based on retention policy
     pub fn prune_snapshots(&mut self) -> usize {
         let mut pruned = 0;
-        
+
         let keep_counts = [
             (SnapshotLevel::Hourly, self.schedule.hourly_keep),
             (SnapshotLevel::Daily, self.schedule.daily_keep),
@@ -271,17 +284,15 @@ impl TimeshiftManager {
             (SnapshotLevel::Monthly, self.schedule.monthly_keep),
             (SnapshotLevel::Yearly, self.schedule.yearly_keep),
         ];
-        
+
         for (level, keep) in keep_counts {
             if keep == 0 {
                 continue;
             }
-            
-            let level_snapshots: Vec<_> = self.snapshots
-                .iter()
-                .filter(|s| s.level == level)
-                .collect();
-            
+
+            let level_snapshots: Vec<_> =
+                self.snapshots.iter().filter(|s| s.level == level).collect();
+
             if level_snapshots.len() > keep as usize {
                 let to_remove = level_snapshots.len() - keep as usize;
                 let mut indices: Vec<_> = level_snapshots
@@ -290,14 +301,14 @@ impl TimeshiftManager {
                     .filter(|(_, s)| !s.is_boot_snapshot)
                     .map(|(i, _)| i)
                     .collect();
-                
+
                 // Sort by timestamp to remove oldest first
                 indices.sort_by(|a, b| {
                     let snap_a = &self.snapshots[*a];
                     let snap_b = &self.snapshots[*b];
                     snap_a.timestamp.cmp(&snap_b.timestamp)
                 });
-                
+
                 // Remove oldest first
                 for index in indices.iter().take(to_remove) {
                     if !self.snapshots[*index].is_boot_snapshot {
@@ -307,18 +318,38 @@ impl TimeshiftManager {
                 }
             }
         }
-        
+
         pruned
     }
 
     /// Get statistics
     pub fn get_statistics(&self) -> TimeshiftStatistics {
         let total_size: u64 = self.snapshots.iter().map(|s| s.size_bytes).sum();
-        let hourly = self.snapshots.iter().filter(|s| s.level == SnapshotLevel::Hourly).count();
-        let daily = self.snapshots.iter().filter(|s| s.level == SnapshotLevel::Daily).count();
-        let weekly = self.snapshots.iter().filter(|s| s.level == SnapshotLevel::Weekly).count();
-        let monthly = self.snapshots.iter().filter(|s| s.level == SnapshotLevel::Monthly).count();
-        let yearly = self.snapshots.iter().filter(|s| s.level == SnapshotLevel::Yearly).count();
+        let hourly = self
+            .snapshots
+            .iter()
+            .filter(|s| s.level == SnapshotLevel::Hourly)
+            .count();
+        let daily = self
+            .snapshots
+            .iter()
+            .filter(|s| s.level == SnapshotLevel::Daily)
+            .count();
+        let weekly = self
+            .snapshots
+            .iter()
+            .filter(|s| s.level == SnapshotLevel::Weekly)
+            .count();
+        let monthly = self
+            .snapshots
+            .iter()
+            .filter(|s| s.level == SnapshotLevel::Monthly)
+            .count();
+        let yearly = self
+            .snapshots
+            .iter()
+            .filter(|s| s.level == SnapshotLevel::Yearly)
+            .count();
         let boot = self.snapshots.iter().filter(|s| s.is_boot_snapshot).count();
 
         TimeshiftStatistics {
@@ -337,7 +368,7 @@ impl TimeshiftManager {
         use std::time::{SystemTime, UNIX_EPOCH};
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
         format!("{}", timestamp)
     }
@@ -375,7 +406,9 @@ mod tests {
     #[test]
     fn test_create_snapshot() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        let snapshot = manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
+        let snapshot = manager
+            .create_snapshot(SnapshotLevel::Daily, false)
+            .unwrap();
         assert_eq!(manager.get_snapshots().len(), 1);
         assert_eq!(snapshot.level, SnapshotLevel::Daily);
     }
@@ -383,7 +416,9 @@ mod tests {
     #[test]
     fn test_delete_snapshot() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        let snapshot = manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
+        let snapshot = manager
+            .create_snapshot(SnapshotLevel::Daily, false)
+            .unwrap();
         let id = snapshot.id.clone();
         manager.delete_snapshot(&id).unwrap();
         assert_eq!(manager.get_snapshots().len(), 0);
@@ -392,10 +427,16 @@ mod tests {
     #[test]
     fn test_get_snapshots_by_level() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
-        manager.create_snapshot(SnapshotLevel::Hourly, false).unwrap();
-        manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
-        
+        manager
+            .create_snapshot(SnapshotLevel::Daily, false)
+            .unwrap();
+        manager
+            .create_snapshot(SnapshotLevel::Hourly, false)
+            .unwrap();
+        manager
+            .create_snapshot(SnapshotLevel::Daily, false)
+            .unwrap();
+
         let daily = manager.get_snapshots_by_level(SnapshotLevel::Daily);
         assert_eq!(daily.len(), 2);
     }
@@ -405,7 +446,7 @@ mod tests {
         let schedule = SnapshotSchedule::new(SnapshotMode::Rsync)
             .with_daily_keep(10)
             .with_weekly_keep(5);
-        
+
         assert_eq!(schedule.daily_keep, 10);
         assert_eq!(schedule.weekly_keep, 5);
     }
@@ -413,9 +454,12 @@ mod tests {
     #[test]
     fn test_exclude_patterns() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        manager.add_exclude_pattern(ExcludePattern::new("/home/user/Downloads".to_string(), false));
+        manager.add_exclude_pattern(ExcludePattern::new(
+            "/home/user/Downloads".to_string(),
+            false,
+        ));
         manager.add_exclude_pattern(ExcludePattern::new(".*\\.log".to_string(), true));
-        
+
         assert_eq!(manager.get_exclude_patterns().len(), 2);
     }
 
@@ -423,12 +467,14 @@ mod tests {
     fn test_prune_snapshots() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
         manager.set_schedule(SnapshotSchedule::new(SnapshotMode::Rsync).with_daily_keep(2));
-        
+
         // Create 5 daily snapshots
         for _ in 0..5 {
-            manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
+            manager
+                .create_snapshot(SnapshotLevel::Daily, false)
+                .unwrap();
         }
-        
+
         let pruned = manager.prune_snapshots();
         assert!(pruned > 0);
         assert!(manager.get_snapshots_by_level(SnapshotLevel::Daily).len() <= 2);
@@ -437,10 +483,16 @@ mod tests {
     #[test]
     fn test_statistics() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        manager.create_snapshot(SnapshotLevel::Daily, false).unwrap();
-        manager.create_snapshot(SnapshotLevel::Hourly, false).unwrap();
-        manager.create_snapshot(SnapshotLevel::Weekly, false).unwrap();
-        
+        manager
+            .create_snapshot(SnapshotLevel::Daily, false)
+            .unwrap();
+        manager
+            .create_snapshot(SnapshotLevel::Hourly, false)
+            .unwrap();
+        manager
+            .create_snapshot(SnapshotLevel::Weekly, false)
+            .unwrap();
+
         let stats = manager.get_statistics();
         assert_eq!(stats.total_snapshots, 3);
         assert_eq!(stats.daily, 1);
@@ -451,9 +503,11 @@ mod tests {
     #[test]
     fn test_boot_snapshot() {
         let mut manager = TimeshiftManager::new(PathBuf::from("/timeshift"), SnapshotMode::Rsync);
-        let snapshot = manager.create_snapshot(SnapshotLevel::Hourly, true).unwrap();
+        let snapshot = manager
+            .create_snapshot(SnapshotLevel::Hourly, true)
+            .unwrap();
         assert!(snapshot.is_boot_snapshot);
-        
+
         let stats = manager.get_statistics();
         assert_eq!(stats.boot, 1);
     }

@@ -571,7 +571,7 @@ mod tests {
         let mut msc = UsbMassStorage::new(2048);
         let write_data: Vec<u8> = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos()
             .to_le_bytes()
             .iter()

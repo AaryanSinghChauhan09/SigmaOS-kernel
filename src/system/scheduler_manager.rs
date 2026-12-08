@@ -94,7 +94,7 @@ impl ScheduledTask {
             status: ScheduleStatus::Pending,
             next_run: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
             last_run: None,
             is_enabled: true,
@@ -254,7 +254,7 @@ impl SchedulerManager {
         task.last_run = Some(
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
         );
 

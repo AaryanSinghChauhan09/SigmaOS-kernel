@@ -352,7 +352,7 @@ mod tests {
         // Generate test key using timestamp-based approach
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos();
         let mut key = [0u8; 16];
         for (i, byte) in key.iter_mut().enumerate() {
@@ -369,7 +369,7 @@ mod tests {
     fn test_csprng() {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos()
             .to_le_bytes();
         let mut seed = [0u8; 32];

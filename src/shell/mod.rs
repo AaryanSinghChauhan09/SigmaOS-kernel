@@ -13,7 +13,6 @@ pub mod multicall;
 pub mod repl;
 pub mod sigma_sh;
 pub mod sovereign_command_interpreter;
-pub mod sovereign_shell_parity;
 pub mod sovereign_shells_terminals_supervisors_pr;
 pub mod tech_media_shell_innovations;
 pub mod terminal_emulator;
@@ -28,7 +27,6 @@ pub use self::sigma_sh::*;
 pub use self::sovereign_command_interpreter::*;
 pub use self::sovereign_shells_terminals_supervisors_pr::*;
 pub use self::universal_cli_shell_system::*;
-pub use self::zsh_bash_parity::*;
 pub use manager::{ShellManager, ShellProfile, ShellStatistics, ShellType};
 
 // Optional FFI bindings to Nim SigmaShell with native Rust fallback
@@ -110,3 +108,5 @@ mod tests {
         assert!(shell.is_some());
     }
 }
+
+pub use self::zsh_bash_parity::*;

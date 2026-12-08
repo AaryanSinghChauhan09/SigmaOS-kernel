@@ -237,7 +237,7 @@ mod tests {
         let mut disk = MfmDisk::new(0, geo, ControllerType::Mfm);
         let mut write_buf: [u8; MFM_SECTOR_SIZE] = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos()
             .to_le_bytes()
             .iter()

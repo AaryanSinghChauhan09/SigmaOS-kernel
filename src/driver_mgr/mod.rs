@@ -204,7 +204,7 @@ pub fn create_backup(config: &DriverBackupConfig) -> Result<DriverBackupMeta, Dr
         id: uuid::Uuid::new_v4().to_string(),
         timestamp: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs(),
         drivers: Vec::new(), // Would be populated by actual driver scan
         backup_type: BackupType::Full,

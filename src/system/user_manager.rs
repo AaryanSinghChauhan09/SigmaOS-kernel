@@ -50,7 +50,7 @@ impl UserAccount {
     pub fn new(username: String, user_id: u32, group_id: u32, user_type: UserType) -> Self {
         let created_at = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         Self {

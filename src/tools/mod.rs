@@ -8,26 +8,12 @@ pub use mint_system_report::{
 
 pub mod data_tools;
 pub mod display_manager;
-pub mod open_source_cli_tools_suite;
-pub mod open_source_tools_engine;
-pub mod open_source_tools_parity;
-pub mod open_source_tools_synthesis;
 pub mod sigmatools;
 pub mod simple_scan;
 pub mod sovereign_commands;
 pub mod tech_media_innovations;
 
-pub use open_source_cli_tools_suite::*;
-pub use open_source_tools_engine::*;
-pub use open_source_tools_parity::*;
 pub use tech_media_innovations::*;
-
-pub use open_source_tools_synthesis::{
-    BatSyntaxPagerEngine, BtopProcessNode, BtopSystemMonitorEngine, FastfetchInfoEngine,
-    FastfetchSysInfo, FdFastFindEngine, LauncherAppEntry, RipgrepRegexSearchEngine,
-    RofiCommandHudEngine, SearchMatch, SovereignOpenSourceToolsSuite, StarshipPromptEngine,
-    ZoxideFastCdEngine, ZoxidePathEntry,
-};
 
 pub use data_tools::{
     ColumnSchema, ColumnarStats, DataAggregationResult, DataFieldType, DataFrame,
@@ -65,7 +51,6 @@ pub use tech_media_extended_suite::{
 
 pub mod dependency_reduction;
 pub use dependency_reduction::*;
-pub mod community_missing_tools;
 
 pub mod sigma_trace;
 

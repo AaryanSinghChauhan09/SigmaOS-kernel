@@ -219,7 +219,7 @@ mod tests {
         let mut drv = FloppyDrive::new(0, FloppyType::F1440K);
         let mut wbuf: [u8; 512] = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_nanos()
             .to_le_bytes()
             .iter()

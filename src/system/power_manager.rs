@@ -194,7 +194,7 @@ impl PowerManager {
     pub fn new() -> Self {
         let last_update = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         Self {
@@ -239,7 +239,7 @@ impl PowerManager {
         self.battery.update(percentage, status);
         self.last_update = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
     }
 

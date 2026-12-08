@@ -616,19 +616,8 @@ impl Default for SigmaOSAudioPipewireConfig {
     }
 }
 
-#[path = "sigmaos_inspiration.rs"]
-pub mod sigmaos_inspiration;
-pub use sigmaos_inspiration::{
-    AiAgentProvider, HerdrAgentTask, QuickshellWidget, ShellComponentKind,
-    SigmaOSHerdrAiAgentManager, SigmaOSLuaConfigEngine, SigmaOSPluginMarketplace,
-    SigmaOSQuickshellEngine, SigmaOSReleaseChannel, SigmaOSReleaseChannelSnapshotEngine,
-    SigmaOSSystemThemeStudio, SigmaOSThemePalette,
-};
-
 #[path = "."]
-pub mod distro {
-    pub use super::sigmaos_inspiration;
-}
+pub mod distro {}
 
 /// SigmaOS Liveboot ISO & Automated Installer Engine
 #[derive(Debug, Clone)]

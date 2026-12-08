@@ -1546,7 +1546,7 @@ impl VmManager {
                 name: name.to_string(),
                 created_at: std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
+                    .unwrap_or_default()
                     .as_secs(),
                 snapshot_path: format!("/var/lib/vm/snapshots/{}", snapshot_id),
             },

@@ -57,7 +57,7 @@ impl DesktopNotification {
     ) -> Self {
         let created_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         Self {
@@ -80,7 +80,7 @@ impl DesktopNotification {
     pub fn set_expires(&mut self, expires_seconds: u32) {
         let expires_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs()
             + expires_seconds as u64;
         self.expires_at = Some(expires_at);
@@ -94,7 +94,7 @@ impl DesktopNotification {
         if let Some(expires) = self.expires_at {
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs();
             now >= expires
         } else {

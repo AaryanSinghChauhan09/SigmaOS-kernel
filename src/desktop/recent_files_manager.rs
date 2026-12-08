@@ -59,7 +59,7 @@ impl RecentFileEntry {
     pub fn new(id: String, name: String, path: PathBuf, file_type: RecentFileType) -> Self {
         let accessed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         RecentFileEntry {
@@ -79,7 +79,7 @@ impl RecentFileEntry {
     pub fn update_accessed(&mut self) {
         self.accessed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
     }
 }

@@ -42,7 +42,6 @@ pub use zorin::{
 pub use fedora_domination::*;
 pub mod freebsd_jails;
 pub mod freedos;
-pub mod gap_closure;
 pub mod garuda_zen;
 pub mod gentoo;
 pub use gentoo::*;
@@ -52,13 +51,7 @@ pub mod hopper_lab;
 pub mod india_professional_tools;
 pub mod india_stack;
 pub mod india_stack_localization;
-pub mod itsfoss_inspiration_suite;
 
-pub use itsfoss_inspiration_suite::{
-    ItsFossLocalSendTransferEngine, ItsFossStacerOptimizerEngine, ItsFossTimeshiftBackupEngine,
-    ItsFossVentoyMultiBootUsbEngine, LocalSendPeer, SnapshotMode, StacerCleanCategory,
-    TimeshiftRestorePoint, VentoyIsoEntry,
-};
 pub mod innovations;
 pub mod installer;
 pub mod interim;
@@ -76,14 +69,6 @@ pub use linux_bsd_ecosystem_bridge::{
     EcosystemAbi, LinuxBsdEcosystemBridge, MultiFormatPackageBridge, NativeSigmaPackageManifest,
     PackageSourceFormat, PosixSharedMemoryIpcBridge, SyscallTranslationResult,
     UniversalSyscallAbiShim,
-};
-pub mod linux_distro_parity;
-pub use linux_distro_parity::{
-    FstabEntry, LinuxCoreDumpFilterEngine, LinuxFstabEngine, LinuxLdSoLoader,
-    LinuxModulesLoadEngine, LinuxPamAuthenticationEngine, LinuxRunlevel, LinuxRunlevelGovernor,
-    LinuxSwapfileManagerEngine, LinuxSysctlGovernor, LinuxSystemdTmpfilesEngine,
-    LinuxUdevRulesEngine, LsbReleaseGovernor, LsbReleaseInfo, SharedLibrary, SwapDevice, SwapKind,
-    TmpfileItemType, TmpfileRule, UdevRule,
 };
 pub mod linux_init;
 pub mod linux_network;
@@ -111,12 +96,9 @@ pub use mint_ecosystem::{
     LinuxMintEcosystemHub, MintRepoMirror, MintUpgradeSourcesEngine, RecentDocument,
     SlickGreeterXappPortal, WarpinatorLanShare, WarpinatorPeer, XappAppsSuite,
 };
-pub mod mobile_desktop_parity;
 pub mod nixos;
 pub mod nixos_reproducible;
 pub mod oldlinux;
-pub mod open_source_dominance;
-pub mod open_source_tier1;
 pub mod opensuse_slackware;
 pub use opensuse_slackware::*;
 pub mod overtake;
@@ -145,13 +127,6 @@ pub mod wsl;
 pub use wsl::*;
 pub use zorin::*;
 
-pub use gap_closure::{
-    AiTaskOrchestrator, BuildLedgerSystem, DriverRepositoryManager, FirmwareBridgeManager,
-    HidGraphicsDriver, KernelModuleManager, NetworkStackGateway, OpenSourceCompetitorOrchestrator,
-    PeripheralEmulationLibrary, SecurityPolicyManager, SovereignDistroAbsorptionEngine,
-    SyscallCompatibilityRegistry, TargetDistroFamily, VirtualMemoryManager,
-    ZorinAppearanceSwitcher,
-};
 pub use superiority::{
     LockFreeQueue, NumaCfsScheduler, ShardIgnitor, SovereignCloudFS, SovereignForensics,
     SovereignObjectBus, SovereignRecoverUtility, SovereignRegistry, SovereignSigLoader,
@@ -168,10 +143,6 @@ pub use arch_linux::{
     SovereignArchChrootVfsEngine, SovereignEnvRegistry, SovereignMakepkgConfEngine,
     SovereignPacmanConfEngine, SovereignSvntogitEngine, SubvolumeConfig, SystemdBootMetrics,
     TmuxMultiplexer, WikiPage, YayParuAdapter,
-};
-
-pub use open_source_tier1::{
-    LibsodiumIntegration, SmolTcpIntegration, SqliteIntegration, WasmerIntegration,
 };
 
 pub use cross_platform::{
@@ -261,11 +232,6 @@ pub use sovereign_suite::{
     ProcMonitor, ProcessExplorerState, SpreadsheetCore, SysDiag,
 };
 
-pub use open_source_dominance::{
-    InspirationFeature, InspirationFeatureMatrix, InspirationPackageIntegrator,
-    InspirationSecurityGuard, OpenSourceDominanceEngine, OpenSourceInspirationTier,
-};
-
 pub use canonical::{
     AiResourceScheduler, AppSuiteBundle, AppSuiteType, BrailleMatrix, BsdJailSandbox,
     CloudOrchestrator, CloudProvider, CompatBinary, CompatBinaryFormat, CompatibilityLayer,
@@ -284,22 +250,16 @@ pub use legacy_adapters::{
     GLOBAL_PERSONA_VM, GLOBAL_PLUGIN_MANAGER, GLOBAL_WORKLOAD_OPTIMIZER,
 };
 
-pub mod mint_tools_supremacy;
-pub use mint_tools_supremacy::*;
-
 // Re-export stub types
 pub use crate::stubs::compat_stubs::*;
 pub mod sigmaos_supreme_engine;
 pub use sigmaos_supreme_engine::*;
 pub mod linuxmint_xapp_supreme_engine;
 pub use linuxmint_xapp_supreme_engine::*;
-pub mod sovereign_apex_mint_sigmaos_supremacy;
-pub use sovereign_apex_mint_sigmaos_supremacy::*;
 pub mod constellation;
 pub mod constellation_mesh;
 pub mod debian;
 pub mod distro_bridge;
-pub mod distro_parity_ultimate;
 pub mod dragonfly_bsd;
 pub mod elf_dynamic_linker;
 pub mod elf_execution;
@@ -308,7 +268,6 @@ pub mod federation;
 pub mod freebsd_jails_impl;
 pub mod general_purpose_os_transformation_suite;
 pub mod mint_sigmaos_coexistence_interop_engine;
-pub mod mint_sigmaos_complete_gap_closure;
 pub mod mint_sigmaos_federated_desktop_engine;
 pub mod mint_sigmaos_migration_bridge;
 pub mod mint_sigmaos_vanguard_subsystem_suite;
@@ -323,7 +282,6 @@ pub mod void_linux;
 pub mod wasm_sandbox;
 pub use general_purpose_os_transformation_suite::*;
 pub use mint_sigmaos_coexistence_interop_engine::*;
-pub use mint_sigmaos_complete_gap_closure::*;
 pub use mint_sigmaos_federated_desktop_engine::*;
 pub use mint_sigmaos_migration_bridge::*;
 pub use mint_sigmaos_vanguard_subsystem_suite::*;

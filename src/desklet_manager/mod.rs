@@ -180,7 +180,11 @@ impl DeskletAppletManager {
     }
 
     /// Update an extension
-    pub fn update_extension(&mut self, id: &str, new_metadata: ExtensionMetadata) -> Result<(), String> {
+    pub fn update_extension(
+        &mut self,
+        id: &str,
+        new_metadata: ExtensionMetadata,
+    ) -> Result<(), String> {
         if !self.extensions.contains_key(id) {
             return Err(format!("Extension {} not found", id));
         }
@@ -276,7 +280,7 @@ fn generate_uuid() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .unwrap()
+        .unwrap_or_default()
         .as_nanos();
     format!("{:x}", timestamp)
 }

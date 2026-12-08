@@ -9,7 +9,6 @@ extern crate alloc;
 pub mod stubs;
 
 pub mod ai;
-pub mod arch_kernel_inspirations;
 pub mod arch_sigmaos_design;
 pub mod auth;
 pub mod compositor;
@@ -149,44 +148,15 @@ pub use process::{
     ProcessWaiterAndRusageCollector, SigQueuePayload, SovereignProcess, SovereignProcessManager,
     SovereignProcessState, WaitStatus, ZeroCopyIpcChannel, WCONTINUED, WNOHANG, WUNTRACED,
 };
-pub mod linuxmint_inspirations;
-pub use linuxmint_inspirations::{
-    AppTheme, BackupFileEntry, BulkyRenamer, CaptainInstaller, CaptainSource, CatalogPackage,
-    ConfigBackend, DebPackage, DesktopIconFlags, DiagnosticField, DocumentBookmark,
-    DocumentSearchMatch, DriverPackageSource, FsFormat, HypnotixIptvPlayer, IptvProvider,
-    IsolationMode, LanPeer, LanWarpEngine, MintBackupEngine, MintConfigHub, MintDesktopEngine,
-    MintDriverIsoMountEngine, MintLocaleEngine, MintMenuEngine, MintMenuItem,
-    MintMirrorSpeedTester, MintNannyFilter, MintReportDiagnostics, MintSoftwareCatalogEngine,
-    MintStickFormatter, MintStickIsoVerifier, MintUpgradeEngine, MintUpgradePhase, MintWelcomeFlow,
-    NannyDecision, PackageListEntry, PartitionScheme, ProviderType, RenameConflict, RenameRule,
-    RenamedFile, RepositoryMirror, RequestIncoming, SessionControlAction, StickyNote,
-    StickyNotesManager, ThingyEntry, ThingyKind, ThingyRecentDocs, TransferOutcome,
-    TransferRequest, TvChannel, UsbDevice, WebEngineKind, Webapp, WebappManager, WelcomeStep,
-    XAppDocumentReader, XAppImageViewer, XAppStatusIconBadgeManager, XAppTextEditor,
-    XAppThemeEngine, XAppTrayBadge, WARP_AUTH_PORT, WARP_MDNS_UDP_PORT, WARP_TRANSFER_PORT,
-};
-pub mod distro_inspirations;
 pub mod tools;
 pub use desktop::elementary_os_ecosystem_expansion_v64::*;
 pub use distro::additional_linux_bsd_components::*;
 // Module-path re-exports so `crate::<module>` resolves under cfg(test)/standalone_test
-pub use distro::open_source_os_debian_unimplemented_ideas_pr::*;
-pub use distro::sigmaos_omakase_ultimate_parity::*;
-pub use distro::sovereign_2050_distro_supremacy_engine::*;
-pub use distro::sovereign_2055_distro_supremacy_engine::*;
-pub use distro::sovereign_2060_distro_supremacy_engine::*;
-pub use distro::sovereign_2070_distro_supremacy_engine::*;
-pub use distro::sovereign_2075_distro_supremacy_engine::*;
 pub use distro::sovereign_freebsd_advanced_subsystems_pr::*;
 pub use distro::sovereign_lfs_bsd_nextgen_advancements_pr::*;
 pub use distro::sovereign_linux_bsd_all_subsystems_harmony::*;
-pub use distro::sovereign_linux_bsd_master_synthesis::*;
 pub use distro::sovereign_media_and_distro_unimplemented_innovations::*;
-pub use distro::sovereign_mint_sigmaos_apex_dominance_v30::*;
 pub use distro::sovereign_mint_sigmaos_innovations_v31::*;
-pub use distro::sovereign_mint_sigmaos_v32_apex_arsenal::*;
-pub use distro::sovereign_mint_sigmaos_v33_apex_vanguard::*;
-pub use distro::sovereign_mint_sigmaos_v34_apex_pantheon::*;
 pub use distro::sovereign_thousands_distro_components::*;
 pub use distro::sovereign_universal_subsystem_interop::*;
 pub use distro::sovereign_universal_subsystem_interop::*;
@@ -207,7 +177,6 @@ pub mod unimplemented_tools;
 pub mod wiki_unimplemented_ideas;
 pub use wiki_unimplemented_ideas::*;
 pub mod arch;
-pub use arch::sovereign_rust_osdev_synthesis::*;
 pub mod compiler;
 pub mod userland;
 
@@ -246,7 +215,6 @@ pub use automation::{
 };
 pub use compatibility::general_purpose_os_transformation_suite::*;
 pub use compatibility::mint_sigmaos_coexistence_interop_engine::*;
-pub use compatibility::mint_sigmaos_complete_gap_closure::*;
 pub use compatibility::mint_sigmaos_federated_desktop_engine::*;
 pub use compatibility::mint_sigmaos_migration_bridge::*;
 pub use compatibility::mint_sigmaos_vanguard_subsystem_suite::*;
@@ -270,40 +238,35 @@ pub use dashboard::{
     DashboardWidget, MetricData, MetricType, SystemMonitor, UnifiedDashboard, WidgetType,
 };
 pub use distro::{
-    AdminAction, AiSysAdmin, ApexFlakeInput, AppBundleRuntime, AppManifest, AppsAuditTool,
-    AptCacheSimulator, ArchBuildSystem, ArchMirror, ArchPacmanHooksManager, ArchRepoType,
-    AuditResult, AuditRule, AurHelper, AurPackage, BackupSnapshot, BackupSystem,
-    BoreSchedulerGovernor, BountyStatus, BsdSecureNtpConstraintSync, BsdStatefulPacketFilter,
-    BugBountyProgram, BugBountyReport, BuildJob, BuildStatus, BundleError, CachyKernelVariant,
-    CachyPackageRepo, CanFrame, CertificationStatus, ChannelManager, CloudInitBootstrapEngine,
-    CommunityConference, ComplianceAuditor, ComponentType, ConferenceTalk, ConfigHook,
-    CpuArchitecture, CpuCapabilities, CrossBuildPipeline, CrossbowVnic, DaxMemoryRegion,
+    AdminAction, AiSysAdmin, AppManifest, AppsAuditTool, AptCacheSimulator, ArchBuildSystem,
+    ArchMirror, ArchPacmanHooksManager, ArchRepoType, AuditResult, AuditRule, AurHelper,
+    AurPackage, BackupSnapshot, BackupSystem, BoreSchedulerGovernor, BountyStatus,
+    BsdSecureNtpConstraintSync, BsdStatefulPacketFilter, BugBountyProgram, BugBountyReport,
+    BuildJob, BuildStatus, CachyKernelVariant, CachyPackageRepo, CanFrame, CertificationStatus,
+    CloudInitBootstrapEngine, CommunityConference, ComplianceAuditor, ComponentType,
+    ConferenceTalk, ConfigHook, CpuCapabilities, CrossBuildPipeline, CrossbowVnic, DaxMemoryRegion,
     DebianPolicyEnforcer, DebianSocialContract, DevTool, DeveloperToolkit, DirectoryService,
     DirectoryUser, DllLoader, DllModule, DpkgMultiArch, DragonFlyHammerFs, EcuController,
     EduChallenge, EduPlayground, ForumChannel, ForumPost, FreezeBasedStabilization,
     GNUGuixShepherdSupervisor, GdiObjectType, GentooPortageUseFlagsEngine, GuixDerivation,
-    GuixFunctionalStore, HalError, Hammer2MultiMasterPfsReplication, Hammer2Snapshot,
-    Hammer2TxgRecord, HardwareAbstractionLayer, HardwareCertificate, HardwareCertificationProgram,
-    HardwareProfile, HardwareRegressionSuite, HelpSystem, HookAction, HookWhen, HowToGuide,
-    HpcClusterJob, HpcJobState, ImeCandidate, InputMethodEngine, InstallationTarget,
-    InstallerError, InstallerStep, IntegrityState, KernelTrace, LanguagePack, LinuxSyscall,
-    LiveDebugger, LiveInstaller, LivepatchManager, LivepatchPatch, LocaleManager, ManPage,
-    MicroArchLevel, MpiCommunicator, NetBsdRumpKernel, NetplanConfig, NetplanInterface,
-    NetplanManager, NetplanYamlRenderer, NixOSFlakeEngine, OstreeDeployment,
-    OstreeDeploymentEngine, P2pNode, PackageBuildService, PacmanHook, PacmanSyncManager,
-    PacmanSyncPackage, PfRuleAction, PfStateEntry, PfStateSynchronizationEngine, PfSyncMessage,
-    PfSyncMsgType, PfsClusterNode, PortagePackage, PosixTranslation, PqcSelfHealing,
-    QAStagedRelease, RegionalSettings, RegistryType, RegistryValue, ReleaseStage, RescueISO,
-    RescueISOManager, RumpKernelServer, RunitService, RunitServiceState, ServiceState,
-    ShepherdService, ShepherdServiceState, SigmaAppBundle, SlackBuildCompiler, SlackPackage,
-    SlackwarePkgTools, SnapperBtrfsEngine, SnapperSnapshot, SnapperType,
+    GuixFunctionalStore, Hammer2MultiMasterPfsReplication, Hammer2Snapshot, Hammer2TxgRecord,
+    HardwareCertificate, HardwareCertificationProgram, HardwareProfile, HardwareRegressionSuite,
+    HelpSystem, HookAction, HowToGuide, HpcClusterJob, HpcJobState, ImeCandidate,
+    InputMethodEngine, IntegrityState, KernelTrace, LanguagePack, LinuxSyscall, LiveDebugger,
+    LivepatchManager, LivepatchPatch, LocaleManager, ManPage, MicroArchLevel, MpiCommunicator,
+    NetBsdRumpKernel, NetplanConfig, NetplanInterface, NetplanManager, NetplanYamlRenderer,
+    NixOSFlakeEngine, OstreeDeployment, OstreeDeploymentEngine, P2pNode, PackageBuildService,
+    PacmanHook, PacmanSyncManager, PacmanSyncPackage, PfRuleAction, PfStateEntry,
+    PfStateSynchronizationEngine, PfSyncMessage, PfSyncMsgType, PfsClusterNode, PortagePackage,
+    PosixTranslation, PqcSelfHealing, QAStagedRelease, RegionalSettings, RegistryType,
+    RegistryValue, ReleaseStage, RescueISO, RescueISOManager, RumpKernelServer, RunitService,
+    RunitServiceState, ServiceState, ShepherdService, ShepherdServiceState, SlackBuildCompiler,
+    SlackPackage, SlackwarePkgTools, SnapperBtrfsEngine, SnapperSnapshot, SnapperType,
     SoftwareCertificationProgram, SolarisCrossbowVnicEngine, SovereignAnonScrubber,
-    SovereignBundleRuntime, SovereignChannelManager, SovereignDeltaPackageSigner,
-    SovereignDeltaPatch, SovereignHal, SovereignInstaller, SovereignP2PSync, SystemClosure,
-    SystemStateStatus, TargetArch, TczExtensionManager, ThreeTierReleaseModel,
-    TimeTravelCheckpoint, TimeTravelEngine, TinyCoreMode, TinyCoreRAMEngine, TlsConstraint,
-    UpdateChannel, UpdateError, VirtioFsZeroCopyBridge, VoidRunitManager, VoidRunitSupervisor,
-    WikiPage, Win32Gdi, WindowsRegistry, Yast2ControlCenter, YastSetting,
+    SovereignDeltaPackageSigner, SovereignDeltaPatch, SovereignP2PSync, SystemClosure, TargetArch,
+    TczExtensionManager, ThreeTierReleaseModel, TimeTravelCheckpoint, TimeTravelEngine,
+    TinyCoreMode, TinyCoreRAMEngine, TlsConstraint, VirtioFsZeroCopyBridge, VoidRunitManager,
+    VoidRunitSupervisor, WikiPage, Win32Gdi, WindowsRegistry, Yast2ControlCenter, YastSetting,
 };
 pub use drivers::pci_bus::{
     PciAddress, PciBarInfo, PciBarType, PciBusManager, PciDeviceNode, PciDriverMatchRule,
@@ -327,7 +290,6 @@ pub use drivers::{
 pub use filesystem::{
     FileDescriptor, FilePermissions, FileType, FsError, Inode, VirtualFilesystem,
 };
-pub use kernel::qemu_runtime_foundational_parity_suite::*;
 pub use kernel::roundrobin::SchedulerError as RoundRobinSchedulerError;
 pub use kernel::{
     AiNativeRuntime, AndroidBroadcastReceiverRegistry, BottomHalfKernelThread,
@@ -512,12 +474,8 @@ pub mod workflow;
 
 pub mod io;
 
-pub use crate::distro::continuous_open_source_os_improvement_pr::*;
 pub use crate::distro::repeatable_agent_operating_loop_pr::*;
 pub use crate::distro::sigmaos_gap_closing_evidence_gated_roadmap_pr::*;
-pub use crate::distro::sovereign_open_source_os_apex_inspirations_v54::*;
-pub use crate::distro::sovereign_open_source_os_apex_inspirations_v55::*;
-pub use crate::distro::sovereign_open_source_os_apex_inspirations_v70::*;
 
 pub mod screen;
 pub mod software_manager;

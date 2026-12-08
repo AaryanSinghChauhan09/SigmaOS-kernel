@@ -84,7 +84,7 @@ impl DesktopScreenSaverManager {
             is_locked: false,
             last_activity: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
         }
     }
@@ -138,7 +138,7 @@ impl DesktopScreenSaverManager {
     pub fn update_activity(&mut self) {
         self.last_activity = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
     }
 
@@ -150,7 +150,7 @@ impl DesktopScreenSaverManager {
 
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         let idle_time = now - self.last_activity;
@@ -170,7 +170,7 @@ impl DesktopScreenSaverManager {
     pub fn get_idle_time(&self) -> u64 {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
         now - self.last_activity
     }

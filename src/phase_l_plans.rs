@@ -364,7 +364,7 @@ pub mod zenithnet {
             assert!(!tun.is_active());
             let nanos = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_nanos()
                 .to_le_bytes();
             let mut key = [0u8; 32];
@@ -1821,7 +1821,7 @@ pub mod sigmafs_extended {
         fn test_crc32c_deterministic() {
             let data: [u8; 64] = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_nanos()
                 .to_le_bytes()[..64]
                 .try_into()
@@ -1840,7 +1840,7 @@ pub mod sigmafs_extended {
             assert!(node.is_dirty);
             let data: [u8; BLOCK_SIZE] = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_nanos()
                 .to_le_bytes()[..BLOCK_SIZE]
                 .try_into()

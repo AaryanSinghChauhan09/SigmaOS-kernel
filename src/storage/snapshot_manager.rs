@@ -78,7 +78,7 @@ impl SnapshotMetadata {
     pub fn new(id: String, snapshot_type: SnapshotType) -> Self {
         let created_at = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         Self {

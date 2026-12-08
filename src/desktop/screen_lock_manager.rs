@@ -129,7 +129,7 @@ impl ScreenLockManager {
         self.lock_time = Some(
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
         );
         self.failed_attempts = 0;
@@ -165,7 +165,7 @@ impl ScreenLockManager {
         if let Some(lock_time) = self.lock_time {
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs();
             Some(now.saturating_sub(lock_time))
         } else {

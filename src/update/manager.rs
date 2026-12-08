@@ -8,13 +8,11 @@ use std::string::{String, ToString};
 use std::vec::Vec;
 
 #[cfg(feature = "standalone_test")]
-#[path = "distro_update_parity.rs"]
-mod distro_update_parity;
-
 #[cfg(feature = "standalone_test")]
 #[path = "atomic.rs"]
 mod atomic;
 
+#[cfg(feature = "standalone_test")]
 #[cfg(feature = "standalone_test")]
 use distro_update_parity::{
     ArchNewsAlertChecker, ArchRollingReleaseUpdater, DebianUnattendedUpgradesEngine,
@@ -28,6 +26,7 @@ use atomic::{
     AtomicUpdateManager, RollbackManager, SimpleAtomicUpdateManager, SimpleRollbackManager,
 };
 
+#[cfg(not(feature = "standalone_test"))]
 #[cfg(not(feature = "standalone_test"))]
 use super::distro_update_parity::{
     ArchNewsAlertChecker, ArchRollingReleaseUpdater, DebianUnattendedUpgradesEngine,

@@ -76,7 +76,7 @@ impl DesktopScreenshot {
     ) -> Self {
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         DesktopScreenshot {
@@ -137,7 +137,7 @@ impl DesktopScreenshotManager {
         let id = format!("screenshot_{}", self.next_screenshot_id);
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         let filename = format!(

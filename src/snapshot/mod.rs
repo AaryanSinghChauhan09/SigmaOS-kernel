@@ -82,7 +82,7 @@ pub fn create_snapshot(
         r#type,
         timestamp: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs(),
         description: description.to_string(),
         kernel_image: None,

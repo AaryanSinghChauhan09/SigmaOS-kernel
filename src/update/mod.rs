@@ -15,8 +15,15 @@
 
 pub mod atomic;
 pub mod delta;
-pub mod distro_update_parity;
 pub mod manager;
+
+pub use manager::{
+    PreflightCheckResult, SovereignSystemUpdateManager, SystemUpdatePayload, SystemUpdatePolicy,
+    SystemUpdateStrategy, UpdateHealthVerifier, UpdateLedgerEntry, UpdateSeverity,
+    UpdateTransactionLedger,
+};
+pub mod distro_update_parity;
+pub mod rollback_manager;
 
 pub use distro_update_parity::{
     ArchRollingReleaseUpdater, DebianUnattendedUpgradesEngine, FreeBsdPatchEntry,
@@ -24,9 +31,3 @@ pub use distro_update_parity::{
     PartitionSlot, PostQuantumSignedUpdateVerifier, SovereignSystemUpdateAndTestingEngine,
     SystemDiagnosticReport, UnattendedUpgradeRule,
 };
-pub use manager::{
-    PreflightCheckResult, SovereignSystemUpdateManager, SystemUpdatePayload, SystemUpdatePolicy,
-    SystemUpdateStrategy, UpdateHealthVerifier, UpdateLedgerEntry, UpdateSeverity,
-    UpdateTransactionLedger,
-};
-pub mod rollback_manager;

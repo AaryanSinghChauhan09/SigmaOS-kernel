@@ -3,15 +3,10 @@
 pub mod panic_handler;
 pub use panic_handler::*;
 
-pub mod sovereign_smp_xhci_apc_synthesis;
-pub use sovereign_smp_xhci_apc_synthesis::*;
 pub mod architecture;
 pub mod atomic_extended;
 pub mod block_dev;
 pub mod bore;
-pub mod breakthrough;
-pub mod breakthroughs;
-pub mod breakthroughs_v2;
 pub mod bus;
 pub mod cgroup_controllers;
 pub mod cgroup_v2;
@@ -39,15 +34,9 @@ pub mod kqueue;
 pub mod kqueue_event;
 pub mod linux_absorb;
 pub mod linux_bsd_innovations;
-pub mod linux_parity;
-pub mod missing_linux_kernel_components;
 pub mod process_monitor;
 pub mod sysctl;
 pub mod sysfs_manager;
-pub use linux_parity::{
-    CmaRegion, KernelTimer, LinuxCmaAllocatorEngine, LinuxKernelTimerWheel,
-    LinuxKernelWorkqueueEngine, LinuxRcuSynchronizationEngine, RcuCallback, WorkItem,
-};
 pub use sysctl::*;
 pub mod memory;
 pub mod meta;
@@ -56,7 +45,6 @@ pub mod module_loading_control;
 pub mod module_tools;
 pub mod namespaces;
 pub mod net;
-pub mod nextgen_breakthroughs;
 pub mod numa_allocator;
 pub mod numa_scheduler;
 pub mod object;
@@ -76,13 +64,6 @@ pub mod structures;
 pub mod uts_namespace;
 pub mod virtual_cpu;
 
-pub use missing_linux_kernel_components::{
-    BpfRingBufferStreamEngine, EpollCtlOp, EpollEvent, KernelAuditRecord, KernelAuditRecordType,
-    KprobeEntry, LinuxEpollEventPollEngine, LinuxKernelAuditSubsystemEngine,
-    LinuxKprobesTracepointEngine, LinuxMemoryCgroupV2OomKillerEngine,
-    LinuxSeccompBpfSyscallFilterEngine, MemcgProcessEntry, SeccompAction, UffdFaultEvent, UffdMode,
-    UffdRegisteredRange, UserfaultfdSubsystemEngine, VirtioBalloonDriverEngine,
-};
 pub mod traits;
 pub mod vmm_paging;
 
@@ -115,10 +96,6 @@ pub use crate::kernel::linux_bsd_innovations::{
 };
 #[allow(ambiguous_glob_reexports)]
 pub use architecture::*;
-pub use breakthroughs::{
-    AiNativeRuntime, EnergyAwareScheduler, PrivacyFirstSandbox, SelfHealingKernel, SigmaFsPlusPlus,
-    UniversalAbiTranslator, UserDefinedKernelFunctions,
-};
 pub use bus::*;
 pub use cgroup_v2_hierarchy::*;
 pub use gap_closing::{
@@ -129,7 +106,6 @@ pub use generation_manager::{Generation, GenerationManager};
 pub use io_uring::{CompletionQueueEntry, IoUringEngine, IoUringOpcode, SubmissionQueueEntry};
 pub use ipc::{Channel, IpcError, IpcManager, Message};
 pub use kqueue_event::{FilterFlags, FilterType, Interest, Kevent, Kqueue, KqueueManager};
-pub use linux_parity::*;
 pub use memory::{
     BuddyAllocator, ContainerResourceGovernor, DmaRingBufferAllocator, HardenedGuardPageAllocator,
     MemoryBlock, PcieResourceAllocator, ResourceLimits, SigmaResourceAllocatorHub,
@@ -139,7 +115,6 @@ pub use meta::{
     ABIManager, KernelGraph, KernelPersona, KernelPlugin, KernelPluginManager, LegacyScheduler,
     MetaKernel, MicroDriver, NetPod,
 };
-pub use nextgen_breakthroughs::*;
 pub use paging::{PageTable, PageTableEntry, PageTableFlags, VirtualMemoryManagerV2};
 pub use pipes::*;
 pub use policy_mechanism::*;
@@ -177,14 +152,8 @@ pub use sovereign_kernel_pr_gateway::*;
 pub mod sovereign_linux_bsd_kernel_innovations_pr;
 pub use sovereign_linux_bsd_kernel_innovations_pr::*;
 
-pub mod sovereign_kernel_open_source_os_innovations_pr;
-pub use sovereign_kernel_open_source_os_innovations_pr::*;
-
 pub mod sovereign_kernel_nextgen_distro_innovations_pr;
 pub use sovereign_kernel_nextgen_distro_innovations_pr::*;
-
-pub mod sovereign_kernel_open_source_os_distro_breakthroughs_pr;
-pub use sovereign_kernel_open_source_os_distro_breakthroughs_pr::*;
 
 pub mod sovereign_clean_code_and_os_principles_engine;
 pub use sovereign_clean_code_and_os_principles_engine::{
@@ -263,12 +232,9 @@ pub mod crash_dump;
 pub mod hardware_firmware_subsystem;
 pub mod kasan;
 pub mod kmsan;
-pub mod qemu_runtime_foundational_parity_suite;
 pub mod serial_console;
 pub mod smp_load_balancer;
-pub mod sovereign_parity_apex_v100;
 pub mod wx_pte_hardening;
-pub use qemu_runtime_foundational_parity_suite::*;
 // Kernel Subsystem Foundations - inspired by Linux/BSD parity analysis
 
 /// Virtual Filesystem (VFS) foundation - inspired by Linux VFS layer
@@ -978,12 +944,15 @@ pub mod compatibility_foundations {
 // ─── SigmaOS Kernel Synthesis Modules ─────────────────────────────────────────
 // Principles: MODULAR KERNEL DESIGN, LAYERED DESIGN, SEPARATION OF CONCERNS
 
+pub mod breakthroughs;
 pub mod dos;
 pub mod hurd_translator;
 pub mod mach_port;
 pub mod minix_reincarnation;
 pub mod nt_object_manager;
 pub mod pe_loader;
+pub mod sovereign_kernel_open_source_os_distro_breakthroughs_pr;
+pub mod sovereign_kernel_open_source_os_innovations_pr;
 pub mod xnu_iokit;
 
 pub use dos::*;
@@ -993,3 +962,12 @@ pub use minix_reincarnation::*;
 pub use nt_object_manager::*;
 pub use pe_loader::*;
 pub use xnu_iokit::*;
+
+pub use breakthroughs::{
+    AiNativeRuntime, EnergyAwareScheduler, PrivacyFirstSandbox, SelfHealingKernel, SigmaFsPlusPlus,
+    UniversalAbiTranslator, UserDefinedKernelFunctions,
+};
+
+pub use sovereign_kernel_open_source_os_innovations_pr::*;
+
+pub use sovereign_kernel_open_source_os_distro_breakthroughs_pr::*;

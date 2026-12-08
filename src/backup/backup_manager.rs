@@ -138,7 +138,7 @@ impl BackupJob {
             status: BackupStatus::Pending,
             created_at: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
+                .unwrap_or_default()
                 .as_secs(),
             completed_at: None,
             size: 0,
@@ -152,7 +152,7 @@ impl BackupJob {
             self.completed_at = Some(
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
+                    .unwrap_or_default()
                     .as_secs(),
             );
         }
