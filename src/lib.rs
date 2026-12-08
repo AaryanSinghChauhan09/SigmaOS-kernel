@@ -811,7 +811,6 @@ pub use media::sovereign_web_browser_advancements_v82_pr::*;
 pub use media::sovereign_web_browser_advancements_v86_pr::*;
 pub mod microphone;
 pub mod mm;
-pub mod monitor;
 pub mod monitoring;
 pub mod net;
 pub use net::*;
