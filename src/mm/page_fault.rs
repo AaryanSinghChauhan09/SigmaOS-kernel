@@ -134,9 +134,14 @@ impl VirtualMemoryArea {
     }
 }
 
-// ── Physical page allocator (simulated) ───────────────────────────────────────
+// ── Physical page allocator (software model) ──────────────────────────────────
 
-/// Simulated physical page frame
+/// A physical page frame backing store.
+///
+/// On bare metal `data` would be the actual DRAM contents at `pfn`; in
+/// this software model each frame owns a real 4 KiB buffer so page
+/// contents, copies, and CoW semantics behave exactly as they would with
+/// real frames.
 #[derive(Debug, Clone)]
 pub struct PhysPage {
     pub pfn: u64,
@@ -162,11 +167,14 @@ impl PhysPage {
     }
 }
 
-/// Simulated frame allocator
+/// Frame allocator: hands out zeroed physical pages and tracks which
+/// PFNs are currently allocated so `free_page` is exact (double-free safe).
 #[derive(Debug)]
 pub struct FrameAllocator {
     next_pfn: u64,
     free_pages: u64,
+    /// PFNs currently checked out — used to validate frees.
+    allocated: std::collections::HashSet<u64>,
 }
 
 impl FrameAllocator {
@@ -174,6 +182,7 @@ impl FrameAllocator {
         Self {
             next_pfn: 1,
             free_pages: total_pages,
+            allocated: std::collections::HashSet::new(),
         }
     }
 
@@ -184,7 +193,26 @@ impl FrameAllocator {
         let pfn = self.next_pfn;
         self.next_pfn += 1;
         self.free_pages -= 1;
+        self.allocated.insert(pfn);
         Some(PhysPage::new(pfn))
+    }
+
+    /// Return a page frame to the allocator.
+    ///
+    /// Returns `true` if the frame was actually allocated (i.e. the free
+    /// was valid); `false` on double-free or foreign PFN.
+    pub fn free_page(&mut self, page: &PhysPage) -> bool {
+        if self.allocated.remove(&page.pfn) {
+            self.free_pages += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Number of frames currently checked out.
+    pub fn allocated_pages(&self) -> u64 {
+        self.allocated.len() as u64
     }
 
     pub fn free_pages_remaining(&self) -> u64 {
@@ -192,9 +220,12 @@ impl FrameAllocator {
     }
 }
 
-// ── Page table (simulated) ────────────────────────────────────────────────────
+// ── Page table (software model) ───────────────────────────────────────────────
 
-/// Simulated page table: maps virtual page → physical page frame
+/// Software page table model: maps virtual page → physical page frame.
+/// On bare metal this role is played by the hardware page-table hierarchy
+/// walked by the MMU; here it is an explicit map so fault handling logic
+/// can be exercised and tested.
 #[derive(Debug, Default)]
 pub struct PageTable {
     /// virt_page_addr → PhysPage
@@ -244,17 +275,19 @@ pub enum PageFaultResult {
 
 // ── Page fault handler ────────────────────────────────────────────────────────
 
-/// OOM killer simulation: returns true if a process was killed (freeing memory)
+/// OOM killer hook: returns true if a process was killed (freeing memory).
+///
+/// The real kernel selects a victim by `oom_score` across all processes;
+/// that process table is not modelled here, so this hook always reports
+/// "no victim". Callers needing OOM-kill behaviour should invoke their own
+/// victim-selection logic and retry the allocation.
 fn oom_kill_process(allocator: &FrameAllocator) -> bool {
-    // In a real kernel we'd walk all processes and kill the one with highest
-    // oom_score. Here we simply return false (no victim available).
     let _ = allocator;
     false
 }
 
 /// Demand-paging handler: allocate a new zeroed page and map it.
 fn do_demand_paging(
-    vma: &VirtualMemoryArea,
     fault_addr: u64,
     pt: &mut PageTable,
     allocator: &mut FrameAllocator,
@@ -265,14 +298,12 @@ fn do_demand_paging(
             PageFaultResult::Handled
         }
         None => {
-            if oom_kill_process(allocator) {
-                // Retry after OOM kill
-                PageFaultResult::OomKill
-            } else {
-                // Cannot satisfy — SIGSEGV
-                let _ = vma;
-                PageFaultResult::Segfault(fault_addr)
-            }
+            // Out of frames: the kernel invokes the OOM killer here. With
+            // no victim available in this model the allocation cannot be
+            // satisfied — report OomKill (distinct from a protection
+            // Segfault) so callers can run victim selection and retry.
+            let _ = oom_kill_process(allocator);
+            PageFaultResult::OomKill
         }
     }
 }
@@ -360,7 +391,7 @@ pub fn handle_page_fault(
 
     // ── Not-present: demand paging ────────────────────────────────────────────
     if !flags.present() {
-        return do_demand_paging(vma, cr2, pt, allocator);
+        return do_demand_paging(cr2, pt, allocator);
     }
 
     // Unhandled case
@@ -401,8 +432,25 @@ mod tests {
         let mut alloc = FrameAllocator::new(0); // no free pages
 
         let res = handle_page_fault(0x1000, 0, &vmas, &mut pt, &mut alloc);
-        // Should get OomKill or Segfault (we return Segfault in our sim)
-        assert!(res == PageFaultResult::OomKill || res == PageFaultResult::Segfault(0x1000));
+        // Exhausted allocator → OOM path, not a protection fault.
+        assert_eq!(res, PageFaultResult::OomKill);
+    }
+
+    #[test]
+    fn test_frame_alloc_free() {
+        let mut alloc = FrameAllocator::new(2);
+        let p1 = alloc.alloc_page().unwrap();
+        let p2 = alloc.alloc_page().unwrap();
+        assert_eq!(alloc.free_pages_remaining(), 0);
+        assert_eq!(alloc.allocated_pages(), 2);
+        assert!(alloc.alloc_page().is_none());
+
+        // Real free returns the frame; double-free is rejected.
+        assert!(alloc.free_page(&p1));
+        assert!(!alloc.free_page(&p1));
+        assert_eq!(alloc.free_pages_remaining(), 1);
+        assert!(alloc.alloc_page().is_some());
+        assert!(alloc.free_page(&p2));
     }
 
     #[test]
