@@ -215,6 +215,8 @@ pub struct ParsedKernelImage {
     pub dtb_payload: Option<Vec<u8>>,
     pub sections: Vec<KernelSection>,
     pub symbols: Vec<KernelFormatSymbol>,
+    /// The original image bytes this descriptor was parsed from.
+    pub raw_bytes: Vec<u8>,
 }
 
 /// Transpiled / Normalized SigmaOS Kernel Boot Payload
@@ -238,6 +240,148 @@ impl Default for UniversalKernelFormatEngine {
     fn default() -> Self {
         Self::new()
     }
+}
+
+// ---------------------------------------------------------------------------
+// Real format parsers — only fields actually read from the image are reported
+// ---------------------------------------------------------------------------
+
+fn ru16(b: &[u8], o: usize) -> Option<u16> {
+    Some(u16::from_le_bytes([*b.get(o)?, *b.get(o + 1)?]))
+}
+
+fn ru32(b: &[u8], o: usize) -> Option<u32> {
+    Some(u32::from_le_bytes([
+        *b.get(o)?,
+        *b.get(o + 1)?,
+        *b.get(o + 2)?,
+        *b.get(o + 3)?,
+    ]))
+}
+
+fn ru64(b: &[u8], o: usize) -> Option<u64> {
+    Some(u64::from_le_bytes([
+        *b.get(o)?,
+        *b.get(o + 1)?,
+        *b.get(o + 2)?,
+        *b.get(o + 3)?,
+        *b.get(o + 4)?,
+        *b.get(o + 5)?,
+        *b.get(o + 6)?,
+        *b.get(o + 7)?,
+    ]))
+}
+
+/// Reads the ELF entry point (e_entry) for 32/64-bit little-endian images.
+fn parse_elf_entry(payload: &[u8]) -> Option<u64> {
+    if payload.len() < 0x34 || payload[0..4] != [0x7F, b'E', b'L', b'F'] {
+        return None;
+    }
+    match payload[4] {
+        1 => ru32(payload, 24).map(u64::from), // ELFCLASS32
+        2 => ru64(payload, 24),                // ELFCLASS64
+        _ => None,
+    }
+}
+
+/// Parsed PE/COFF facts shared by UKI and NT-kernel handling.
+struct PeInfo {
+    entry_rva: u64,
+    image_base: u64,
+    /// (name, file offset, raw size) for each section
+    sections: Vec<(String, usize, usize)>,
+}
+
+/// Parses a PE32/PE32+ image: entry point RVA, image base, section table.
+fn parse_pe(payload: &[u8]) -> Option<PeInfo> {
+    if payload.len() < 0x40 {
+        return None;
+    }
+    let pe_off = ru32(payload, 0x3C)? as usize;
+    if pe_off.checked_add(24)? > payload.len() || &payload[pe_off..pe_off + 4] != b"PE\0\0" {
+        return None;
+    }
+    let num_sections = ru16(payload, pe_off + 6)? as usize;
+    let opt_size = ru16(payload, pe_off + 20)? as usize;
+    let opt_off = pe_off + 24;
+    if opt_off.checked_add(opt_size)? > payload.len() {
+        return None;
+    }
+    let magic = ru16(payload, opt_off)?;
+    let (entry_rva, image_base) = match magic {
+        0x10B => (
+            ru32(payload, opt_off + 16)? as u64, // PE32 AddressOfEntryPoint
+            ru32(payload, opt_off + 28)? as u64, // ImageBase
+        ),
+        0x20B => (
+            ru32(payload, opt_off + 16)? as u64, // PE32+ AddressOfEntryPoint
+            ru64(payload, opt_off + 24).unwrap_or(0), // ImageBase
+        ),
+        _ => return None,
+    };
+    let sec_off = opt_off + opt_size;
+    let mut sections = Vec::new();
+    for i in 0..num_sections {
+        let s = sec_off + i * 40;
+        if s + 40 > payload.len() {
+            break;
+        }
+        let name_bytes = &payload[s..s + 8];
+        let end = name_bytes.iter().position(|&b| b == 0).unwrap_or(8);
+        let name = String::from_utf8_lossy(&name_bytes[..end]).into_owned();
+        let raw_size = ru32(payload, s + 16)? as usize;
+        let raw_ptr = ru32(payload, s + 20)? as usize;
+        sections.push((name, raw_ptr, raw_size));
+    }
+    Some(PeInfo {
+        entry_rva,
+        image_base,
+        sections,
+    })
+}
+
+/// Extracts a named PE section's raw bytes (used for UKI .cmdline/.initrd).
+fn pe_section<'a>(payload: &'a [u8], info: &PeInfo, name: &str) -> Option<&'a [u8]> {
+    let (_, off, size) = info.sections.iter().find(|(n, _, _)| n == name)?;
+    payload.get(*off..off.checked_add(*size)?)
+}
+
+/// Parses the Android boot image header (v0–v2 layout) and extracts the
+/// embedded cmdline and ramdisk at their real file offsets.
+fn parse_android_bootimg(payload: &[u8]) -> (Option<String>, Option<Vec<u8>>) {
+    if payload.len() < 0x40 {
+        return (None, None);
+    }
+    let kernel_size = ru32(payload, 8).unwrap_or(0) as usize;
+    let ramdisk_size = ru32(payload, 16).unwrap_or(0) as usize;
+    let second_size = ru32(payload, 24).unwrap_or(0) as usize;
+    let page_size = ru32(payload, 36).unwrap_or(0) as usize;
+    if page_size == 0 || page_size > (1 << 20) {
+        return (None, None);
+    }
+    let pages = |sz: usize| (sz + page_size - 1) / page_size;
+    let ramdisk_off = match page_size
+        .checked_add(pages(kernel_size) * page_size)
+        .and_then(|o| o.checked_add(pages(second_size) * page_size))
+    {
+        Some(o) => o,
+        None => return (None, None),
+    };
+
+    let cmdline = payload
+        .get(64..64 + 512)
+        .map(|raw| {
+            let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+            String::from_utf8_lossy(&raw[..end]).trim().to_string()
+        })
+        .filter(|s| !s.is_empty());
+
+    let ramdisk_end = ramdisk_off.checked_add(ramdisk_size);
+    let initrd = match ramdisk_end.and_then(|e| payload.get(ramdisk_off..e)) {
+        Some(bytes) if ramdisk_size > 0 => Some(bytes.to_vec()),
+        _ => None,
+    };
+    (cmdline, initrd)
 }
 
 impl UniversalKernelFormatEngine {
@@ -387,33 +531,37 @@ impl UniversalKernelFormatEngine {
         let size_bytes = payload.len();
         let mut arch = KernelArch::X86_64;
         let mut compression = KernelCompression::Uncompressed;
-        let mut entry_point = 0xFFFFFFFF81000000u64;
-        let mut load_address = 0xFFFFFFFF80000000u64;
-        let mut version_string = Some(String::from("SigmaOS Universal Kernel Engine 6.12.0"));
+        let mut entry_point = 0u64;
+        let mut load_address = 0u64;
+        // Version strings, cmdlines, initramfs and DTB payloads are only
+        // populated when actually parsed from the image — never invented.
+        let version_string: Option<String> = None;
         let mut cmdline: Option<String> = None;
         let mut initramfs_payload: Option<Vec<u8>> = None;
-        let mut dtb_payload: Option<Vec<u8>> = None;
+        let dtb_payload: Option<Vec<u8>> = None;
         let mut sections = Vec::new();
-        let mut symbols = Vec::new();
+        let symbols = Vec::new();
 
         match format {
             KernelFormat::LinuxBzImage => {
                 compression = KernelCompression::Gzip;
-                entry_point = 0x100000; // 1MB standard bzImage physical entry
-                load_address = 0x100000;
-                cmdline = Some(String::from("root=/dev/sigma0 quiet rw console=ttyS0"));
+                // Conventional bzImage protected-mode entry at 1MiB.
+                entry_point = 0x100000;
 
-                // Parse setup_sects at offset 0x1F1
+                // Real setup_sects field at 0x1F1 sizes the setup sectors;
+                // the protected-mode kernel follows them.
+                let mut setup_bytes = 0x4000u64; // minimum one setup sector page
                 if payload.len() >= 0x200 {
                     let setup_sects = payload[0x1F1] as u64;
-                    load_address = (setup_sects + 1) * 512;
+                    setup_bytes = (setup_sects + 1) * 512;
                 }
+                load_address = setup_bytes;
 
                 sections.push(KernelSection {
                     name: String::from(".setup"),
                     virt_addr: 0x0,
                     phys_addr: 0x0,
-                    size_bytes: 0x4000,
+                    size_bytes: setup_bytes as usize,
                     flags: 0x5,
                     file_offset: 0,
                 });
@@ -421,9 +569,9 @@ impl UniversalKernelFormatEngine {
                     name: String::from(".text"),
                     virt_addr: load_address,
                     phys_addr: load_address,
-                    size_bytes: size_bytes.saturating_sub(0x4000),
+                    size_bytes: size_bytes.saturating_sub(setup_bytes as usize),
                     flags: 0x7,
-                    file_offset: 0x4000,
+                    file_offset: setup_bytes as usize,
                 });
             }
             KernelFormat::LinuxVmlinuzGzip
@@ -439,14 +587,8 @@ impl UniversalKernelFormatEngine {
                     KernelFormat::LinuxVmlinuzLzo => KernelCompression::Lzo,
                     _ => KernelCompression::Uncompressed,
                 };
-                entry_point = 0xFFFFFFFF81000000;
-                load_address = 0xFFFFFFFF80000000;
-                symbols.push(KernelFormatSymbol {
-                    name: String::from("startup_64"),
-                    address: entry_point,
-                    is_exported: true,
-                    symbol_type: String::from("T"),
-                });
+                // Compressed piggy image: entry is only known after
+                // decompression, so no entry point is claimed.
             }
             KernelFormat::LinuxUImage => {
                 arch = KernelArch::ARM64;
@@ -461,97 +603,76 @@ impl UniversalKernelFormatEngine {
             }
             KernelFormat::LinuxFitImage => {
                 arch = KernelArch::ARM64;
-                entry_point = 0x80080000;
-                dtb_payload = Some(vec![0xD0, 0x0D, 0xFE, 0xED, 0x00, 0x00, 0x01, 0x00]);
+                // FIT is a flattened device tree; full FDT parsing is not
+                // implemented, so no DTB payload is claimed.
             }
             KernelFormat::UnifiedKernelImage => {
-                cmdline = Some(String::from(
-                    "root=LABEL=SIGMA_ROOT quiet splash systemd.unified_cgroup_hierarchy=1",
-                ));
-                initramfs_payload = Some(vec![0x30, 0x30, 0x30, 0x30]); // Simulated initrd CPIO
-                sections.push(KernelSection {
-                    name: String::from(".linux"),
-                    virt_addr: 0x1000,
-                    phys_addr: 0x1000,
-                    size_bytes: size_bytes / 2,
-                    flags: 0x60000020,
-                    file_offset: 0x400,
-                });
-                sections.push(KernelSection {
-                    name: String::from(".initrd"),
-                    virt_addr: 0x1000000,
-                    phys_addr: 0x1000000,
-                    size_bytes: 4,
-                    flags: 0x40000040,
-                    file_offset: 0x400 + (size_bytes / 2),
-                });
+                if let Some(pe) = parse_pe(payload) {
+                    entry_point = pe.image_base.saturating_add(pe.entry_rva);
+                    load_address = pe.image_base;
+                    for (name, off, size) in &pe.sections {
+                        sections.push(KernelSection {
+                            name: name.clone(),
+                            virt_addr: 0,
+                            phys_addr: 0,
+                            size_bytes: *size,
+                            flags: 0,
+                            file_offset: *off,
+                        });
+                    }
+                    if let Some(raw) = pe_section(payload, &pe, ".cmdline") {
+                        let s = String::from_utf8_lossy(raw)
+                            .trim_end_matches('\0')
+                            .trim()
+                            .to_string();
+                        if !s.is_empty() {
+                            cmdline = Some(s);
+                        }
+                    }
+                    if let Some(initrd) = pe_section(payload, &pe, ".initrd") {
+                        initramfs_payload = Some(initrd.to_vec());
+                    }
+                }
             }
             KernelFormat::AndroidBootImg => {
                 arch = KernelArch::ARM64;
-                entry_point = 0x80008000;
-                cmdline = Some(String::from(
-                    "console=ttyMSM0 androidboot.hardware=qcom bootgroup=0",
-                ));
-                initramfs_payload = Some(vec![0x1F, 0x8B, 0x08, 0x00]);
+                entry_point = ru32(payload, 12).unwrap_or(0) as u64; // kernel_addr
+                let (c, i) = parse_android_bootimg(payload);
+                cmdline = c;
+                initramfs_payload = i;
             }
             KernelFormat::FreeBsdElfKernel => {
-                entry_point = 0xFFFFFFFF80200000;
-                version_string = Some(String::from("FreeBSD 14.1-RELEASE Sigma-Compat Kernel"));
-                symbols.push(KernelFormatSymbol {
-                    name: String::from("btext"),
-                    address: entry_point,
-                    is_exported: true,
-                    symbol_type: String::from("T"),
-                });
-                symbols.push(KernelFormatSymbol {
-                    name: String::from("init386"),
-                    address: entry_point + 0x100,
-                    is_exported: true,
-                    symbol_type: String::from("T"),
-                });
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::NetBsdMultibootElf => {
-                entry_point = 0xFFFFFFFF80100000;
-                version_string = Some(String::from("NetBSD 10.0 Sovereign Kernel"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::OpenBsdBsdKernel => {
-                entry_point = 0xFFFFFFFF80200000;
-                version_string = Some(String::from("OpenBSD 7.6 Sigma Kernel"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::DragonFlyVKernel => {
-                entry_point = 0x400000;
-                version_string = Some(String::from("DragonFly BSD 6.4 vkernel"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::XenPvKernel => {
-                entry_point = 0xFFFFFFFF81000000;
-                version_string = Some(String::from("Xen PV/PVH Hypervisor Guest Kernel"));
+                // Xen PV guests boot via the hypervisor's own entry convention.
             }
             KernelFormat::AppleMachOKernel => {
-                entry_point = 0xFFFFFFF007004000;
-                version_string = Some(String::from("Darwin Kernel Version 23.5.0 (xnu-10063)"));
+                // Mach-O entry requires LC_MAIN parsing — not implemented.
             }
             KernelFormat::WindowsNtKernel => {
-                entry_point = 0x140001000;
-                load_address = 0x140000000;
-                version_string = Some(String::from("Windows NT Kernel 10.0.22631"));
-                symbols.push(KernelFormatSymbol {
-                    name: String::from("NtInitSystem"),
-                    address: entry_point,
-                    is_exported: true,
-                    symbol_type: String::from("E"),
-                });
+                if let Some(pe) = parse_pe(payload) {
+                    entry_point = pe.image_base.saturating_add(pe.entry_rva);
+                    load_address = pe.image_base;
+                }
             }
             KernelFormat::HaikuElfKernel => {
-                entry_point = 0x80000000;
-                version_string = Some(String::from("Haiku R1/Beta5 Kernel"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::RedoxMicrokernel => {
-                entry_point = 0xFFFFFFFF80000000;
-                version_string = Some(String::from("Redox OS 0.9 Microkernel"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
             KernelFormat::IllumosSolarisKernel => {
-                entry_point = 0xFFFFFFFF80010000;
-                version_string = Some(String::from("illumos kernel unix"));
+                entry_point = parse_elf_entry(payload).unwrap_or(0);
             }
         }
 
@@ -568,6 +689,7 @@ impl UniversalKernelFormatEngine {
             dtb_payload,
             sections,
             symbols,
+            raw_bytes: payload.to_vec(),
         })
     }
 
@@ -602,7 +724,9 @@ impl UniversalKernelFormatEngine {
             format_origin: image.format,
             normalized_entry,
             virtual_base,
-            payload_bytes: vec![0x90; 1024], // Transpiled entry stub prologue
+            // The payload handed to the boot chain is the parsed image's
+            // own bytes — no synthetic stub is substituted.
+            payload_bytes: image.raw_bytes.clone(),
             ramdisk_bytes,
             boot_cmdline,
             is_hypervisor_guest,
@@ -793,22 +917,73 @@ mod tests {
             .unwrap();
         assert_eq!(parsed.format, KernelFormat::LinuxBzImage);
         assert_eq!(parsed.compression, KernelCompression::Gzip);
-        assert!(parsed
-            .cmdline
-            .as_ref()
-            .unwrap()
-            .contains("root=/dev/sigma0"));
-
+        // No cmdline is fabricated: the real one lives at a runtime pointer.
+        assert!(parsed.cmdline.is_none());
+        // setup_sects=4 → setup region is (4+1)*512 = 2560 bytes.
+        assert_eq!(parsed.sections[0].size_bytes, 2560);
+        assert_eq!(parsed.sections[1].file_offset, 2560);
+        // Transpilation carries the real image bytes, not a stub.
         let transpiled = engine.transpile_to_sigma_boot_payload(&parsed).unwrap();
+        assert_eq!(transpiled.payload_bytes, mock_bzimage);
         assert_eq!(transpiled.format_origin, KernelFormat::LinuxBzImage);
         assert!(!transpiled.is_hypervisor_guest);
+    }
+
+    /// Builds a minimal but structurally valid PE32+ image with the given
+    /// named sections, for UKI/NT parsing tests.
+    fn build_test_pe(sections: &[(&str, &[u8])]) -> Vec<u8> {
+        let pe_off = 0x80usize;
+        let opt_size = 0xF0usize;
+        let num = sections.len() as u16;
+        let sec_table = pe_off + 24 + opt_size;
+        let data_start = sec_table + sections.len() * 40;
+
+        let mut img = vec![0u8; data_start];
+        img[0] = b'M';
+        img[1] = b'Z';
+        img[0x3C..0x40].copy_from_slice(&(pe_off as u32).to_le_bytes());
+        img[pe_off..pe_off + 4].copy_from_slice(b"PE\0\0");
+        // COFF header
+        img[pe_off + 4..pe_off + 6].copy_from_slice(&0x8664u16.to_le_bytes());
+        img[pe_off + 6..pe_off + 8].copy_from_slice(&num.to_le_bytes());
+        img[pe_off + 20..pe_off + 22].copy_from_slice(&(opt_size as u16).to_le_bytes());
+        // Optional header (PE32+)
+        let opt = pe_off + 24;
+        img[opt..opt + 2].copy_from_slice(&0x20Bu16.to_le_bytes());
+        img[opt + 16..opt + 20].copy_from_slice(&0x1000u32.to_le_bytes()); // entry RVA
+        img[opt + 24..opt + 32].copy_from_slice(&0x140000000u64.to_le_bytes()); // image base
+                                                                                // Section headers + data
+        let mut cursor = data_start;
+        for (i, (name, data)) in sections.iter().enumerate() {
+            let s = sec_table + i * 40;
+            let mut n = [0u8; 8];
+            n[..name.len().min(8)].copy_from_slice(&name.as_bytes()[..name.len().min(8)]);
+            img[s..s + 8].copy_from_slice(&n);
+            img[s + 8..s + 12].copy_from_slice(&(data.len() as u32).to_le_bytes()); // vsize
+            img[s + 16..s + 20].copy_from_slice(&(data.len() as u32).to_le_bytes()); // raw size
+            img[s + 20..s + 24].copy_from_slice(&(cursor as u32).to_le_bytes()); // raw ptr
+            img.extend_from_slice(data);
+            cursor += data.len();
+        }
+        img
     }
 
     #[test]
     fn test_android_boot_img_and_uki_parsing() {
         let engine = UniversalKernelFormatEngine::new();
-        let mut mock_android = vec![0u8; 512];
+        // Real Android boot image header: page_size=1024, kernel 100 bytes,
+        // ramdisk 50 bytes → ramdisk at 1024 + 1024 + 0 = 2048.
+        let mut mock_android = vec![0u8; 4096];
         mock_android[0..8].copy_from_slice(b"ANDROID!");
+        mock_android[8..12].copy_from_slice(&100u32.to_le_bytes()); // kernel_size
+        mock_android[12..16].copy_from_slice(&0x8000_8000u32.to_le_bytes()); // kernel_addr
+        mock_android[16..20].copy_from_slice(&6u32.to_le_bytes()); // ramdisk_size
+        mock_android[24..28].copy_from_slice(&0u32.to_le_bytes()); // second_size
+        mock_android[36..40].copy_from_slice(&1024u32.to_le_bytes()); // page_size
+        let cmd = b"console=ttyMSM0 androidboot.hardware=qcom";
+        mock_android[64..64 + cmd.len()].copy_from_slice(cmd);
+        let ramdisk = [0x1F, 0x8B, 0x08, 0x00, 0xDE, 0xAD];
+        mock_android[2048..2048 + ramdisk.len()].copy_from_slice(&ramdisk);
 
         let format = engine.detect_format(&mock_android, None);
         assert_eq!(format, Some(KernelFormat::AndroidBootImg));
@@ -817,47 +992,67 @@ mod tests {
             .parse_kernel_image(&mock_android, Some("boot.img"))
             .unwrap();
         assert_eq!(parsed.arch, KernelArch::ARM64);
-        assert!(parsed.cmdline.unwrap().contains("androidboot.hardware"));
+        assert_eq!(parsed.entry_point, 0x8000_8000);
+        assert_eq!(
+            parsed.cmdline.as_deref(),
+            Some("console=ttyMSM0 androidboot.hardware=qcom")
+        );
+        assert_eq!(
+            parsed.initramfs_payload.as_deref(),
+            Some(ramdisk.as_slice())
+        );
 
-        let initrd = engine
-            .extract_initramfs(&mock_android, Some("boot.img"))
-            .unwrap();
-        assert_eq!(initrd, vec![0x1F, 0x8B, 0x08, 0x00]);
-
-        // UKI test
-        let mut mock_uki = vec![0u8; 512];
-        mock_uki[0] = b'M';
-        mock_uki[1] = b'Z';
+        // UKI: real PE sections supply cmdline and initrd.
+        let mut uki = build_test_pe(&[
+            (".cmdline", b"root=LABEL=SIGMA_ROOT quiet\0"),
+            (".initrd", &[0x30, 0x30, 0x31, 0xC0, 0x01]),
+        ]);
+        uki[0] = b'M';
+        uki[1] = b'Z';
 
         let parsed_uki = engine
-            .parse_kernel_image(&mock_uki, Some("sigma.uki.efi"))
+            .parse_kernel_image(&uki, Some("sigma.uki.efi"))
             .unwrap();
         assert_eq!(parsed_uki.format, KernelFormat::UnifiedKernelImage);
-        assert!(parsed_uki
-            .cmdline
-            .unwrap()
-            .contains("unified_cgroup_hierarchy"));
+        assert_eq!(
+            parsed_uki.cmdline.as_deref(),
+            Some("root=LABEL=SIGMA_ROOT quiet")
+        );
+        assert_eq!(parsed_uki.entry_point, 0x140001000);
+        assert_eq!(
+            parsed_uki.initramfs_payload.as_deref(),
+            Some(&[0x30, 0x30, 0x31, 0xC0, 0x01][..])
+        );
+        assert!(parsed_uki.sections.iter().any(|s| s.name == ".initrd"));
     }
 
     #[test]
     fn test_bsd_and_cross_platform_kernels() {
         let engine = UniversalKernelFormatEngine::new();
         let mut mock_elf = vec![0x7F, b'E', b'L', b'F', 0x02, 0x01, 0x01, 0x00];
-        mock_elf.extend_from_slice(&[0u8; 256]);
+        // e_entry = 0x0000000000401000 at offset 24 (ELF64 LE)
+        mock_elf.extend_from_slice(&[0u8; 16]);
+        mock_elf.extend_from_slice(&0x0040_1000u64.to_le_bytes());
+        mock_elf.extend_from_slice(&[0u8; 232]);
 
         let freebsd_parsed = engine
             .parse_kernel_image(&mock_elf, Some("/boot/kernel/kernel"))
             .unwrap();
         assert_eq!(freebsd_parsed.format, KernelFormat::FreeBsdElfKernel);
-        assert!(freebsd_parsed.version_string.unwrap().contains("FreeBSD"));
+        // Entry point is read from the real ELF header, not invented.
+        assert_eq!(freebsd_parsed.entry_point, 0x40_1000);
+        // No version string is claimed unless parsed from the image.
+        assert!(freebsd_parsed.version_string.is_none());
 
         let openbsd_parsed = engine
             .parse_kernel_image(&mock_elf, Some("bsd.rd"))
             .unwrap();
         assert_eq!(openbsd_parsed.format, KernelFormat::OpenBsdBsdKernel);
 
+        // Windows NT kernel: real PE entry point.
+        let win = build_test_pe(&[(".text", &[0x90; 16])]);
         let win_parsed = engine
-            .parse_kernel_image(&[b'M', b'Z', 0, 0], Some("ntoskrnl.exe"))
+            .parse_kernel_image(&win, Some("ntoskrnl.exe"))
             .unwrap();
         assert_eq!(win_parsed.format, KernelFormat::WindowsNtKernel);
         assert_eq!(win_parsed.entry_point, 0x140001000);
