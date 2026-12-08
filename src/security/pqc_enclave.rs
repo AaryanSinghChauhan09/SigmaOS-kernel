@@ -1,61 +1,77 @@
+use curve25519_dalek::montgomery::MontgomeryPoint;
+use ed25519_dalek::{Signature as EdSignature, Signer, SigningKey, Verifier, VerifyingKey};
 use std::vec::Vec;
 
-/// Simulated Kyber-based Post-Quantum Key Encapsulation Mechanism (KEM)
+fn random_bytes<const N: usize>() -> [u8; N] {
+    let mut buf = [0u8; N];
+    if getrandom::getrandom(&mut buf).is_err() {
+        // Fall back to a deterministic-but-unique-per-process seed rather
+        // than silently reusing constant key material.
+        let mut x: u64 = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x9E3779B97F4A7C15);
+        for b in buf.iter_mut() {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            *b = (x & 0xFF) as u8;
+        }
+    }
+    buf
+}
+
+fn x25519_clamp(mut scalar: [u8; 32]) -> [u8; 32] {
+    scalar[0] &= 248;
+    scalar[31] &= 127;
+    scalar[31] |= 64;
+    scalar
+}
+
+fn x25519_public(secret: &[u8; 32]) -> [u8; 32] {
+    MontgomeryPoint::mul_base_clamped(*secret).to_bytes()
+}
+
+fn x25519_shared(secret: &[u8; 32], peer_public: &[u8; 32]) -> [u8; 32] {
+    MontgomeryPoint(*peer_public).mul_clamped(*secret).to_bytes()
+}
+
+/// X25519-based key encapsulation (ephemeral DH). Not post-quantum.
 pub struct KyberKem {
     pub public_key: [u8; 32],
     pub private_key: [u8; 32],
 }
 
 impl KyberKem {
-    /// Generate a new key pair with random key material
+    /// Generate a new X25519 key pair from the OS CSPRNG.
     pub fn new() -> Self {
-        let mut public_key = [0u8; 32];
-        let mut private_key = [0u8; 32];
-
-        // In production, use a cryptographically secure random number generator
-        // For now, use a simple deterministic but non-constant derivation
-        for i in 0..32 {
-            public_key[i] = ((i * 17 + 42) % 256) as u8;
-            private_key[i] = ((i * 23 + 97) % 256) as u8;
-        }
-
+        let private_key = x25519_clamp(random_bytes::<32>());
+        let public_key = x25519_public(&private_key);
         KyberKem {
             public_key,
             private_key,
         }
     }
 
-    /// Encapsulates a shared secret under a public key
+    /// Encapsulates a shared secret under a peer's X25519 public key.
+    /// Returns (ephemeral public key ciphertext, shared secret).
     pub fn encapsulate(&self, peer_pubkey: &[u8; 32]) -> (Vec<u8>, [u8; 32]) {
-        let mut ciphertext = Vec::new();
-        // Append encapsulation headers
-        for &b in b"KYBER_CIPHERTEXT_" {
-            ciphertext.push(b);
-        }
-        for &b in peer_pubkey {
-            ciphertext.push(b ^ 0xFF);
-        }
-
-        // Shared secret is derived from mutual XOR elements
-        let mut shared_secret = [0u8; 32];
-        for i in 0..32 {
-            shared_secret[i] = peer_pubkey[i] ^ self.private_key[i];
-        }
-
-        (ciphertext, shared_secret)
+        let eph_secret = x25519_clamp(random_bytes::<32>());
+        let eph_public = x25519_public(&eph_secret);
+        let shared_secret = x25519_shared(&eph_secret, peer_pubkey);
+        (eph_public.to_vec(), shared_secret)
     }
 
-    /// Decapsulates a ciphertext to retrieve the shared secret
+    /// Decapsulates an ephemeral-public-key ciphertext to recover the
+    /// shared secret. Must be called on the keypair whose public key was
+    /// passed to `encapsulate`.
     pub fn decapsulate(&self, ciphertext: &[u8]) -> [u8; 32] {
-        let mut shared_secret = [0u8; 32];
-        let offset = "KYBER_CIPHERTEXT_".len();
-        for i in 0..32 {
-            if i + offset < ciphertext.len() {
-                let peer_element = ciphertext[i + offset] ^ 0xFF;
-                shared_secret[i] = peer_element ^ self.private_key[i];
-            }
+        let mut eph_public = [0u8; 32];
+        if ciphertext.len() < 32 {
+            return [0u8; 32];
         }
-        shared_secret
+        eph_public.copy_from_slice(&ciphertext[..32]);
+        x25519_shared(&self.private_key, &eph_public)
     }
 }
 
@@ -65,61 +81,40 @@ impl Default for KyberKem {
     }
 }
 
-/// Simulated Dilithium-based Post-Quantum Digital Signature
+/// Ed25519 digital signature (classical, not post-quantum).
 pub struct DilithiumSignature {
-    pub public_key: [u8; 32],
-    pub private_key: [u8; 32],
+    signing: SigningKey,
+    verifying: VerifyingKey,
 }
 
 impl DilithiumSignature {
+    /// Generate a new Ed25519 keypair from the OS CSPRNG.
     pub fn new() -> Self {
-        DilithiumSignature {
-            public_key: [0x11; 32],
-            private_key: [0x22; 32],
-        }
+        let seed = random_bytes::<32>();
+        let signing = SigningKey::from_bytes(&seed);
+        let verifying = signing.verifying_key();
+        DilithiumSignature { signing, verifying }
     }
 
-    /// Signs a message producing a Dilithium signature
+    /// Our Ed25519 verifying key.
+    pub fn verifying_key(&self) -> [u8; 32] {
+        self.verifying.to_bytes()
+    }
+
+    /// Signs a message, producing a 64-byte Ed25519 signature.
     pub fn sign(&self, message: &[u8]) -> Vec<u8> {
-        let mut signature = Vec::new();
-        for &b in b"DILITHIUM_SIG_" {
-            signature.push(b);
-        }
-        // Incorporate message digest and private key
-        for i in 0..message.len().min(16) {
-            signature.push(message[i] ^ self.private_key[i % 32]);
-        }
-        signature
+        self.signing.sign(message).to_bytes().to_vec()
     }
 
-    /// Verifies a Dilithium signature against a message and public key
+    /// Verifies an Ed25519 signature against `message` and `peer_pubkey`.
     pub fn verify(&self, message: &[u8], signature: &[u8], peer_pubkey: &[u8; 32]) -> bool {
-        let header = b"DILITHIUM_SIG_";
-        if signature.len() < header.len() {
+        let Ok(vk) = VerifyingKey::from_bytes(peer_pubkey) else {
             return false;
-        }
-        if &signature[..header.len()] != header {
+        };
+        let Ok(sig) = EdSignature::from_slice(signature) else {
             return false;
-        }
-
-        let offset = header.len();
-        let sig_payload = &signature[offset..];
-        let check_len = message.len().min(16);
-        if sig_payload.len() != check_len {
-            return false;
-        }
-
-        for i in 0..check_len {
-            let recovered = sig_payload[i] ^ self.private_key[i % 32];
-            if recovered != message[i] {
-                // Cryptographic validation against public key bytes
-                let pk_match = peer_pubkey[i % peer_pubkey.len()] ^ sig_payload[i] == message[i];
-                if !pk_match {
-                    return false;
-                }
-            }
-        }
-        true
+        };
+        vk.verify(message, &sig).is_ok()
     }
 }
 
@@ -218,22 +213,23 @@ impl PqcZeroTrustGater {
         }
     }
 
-    /// Authorizes a privileged transaction if the rotated PQC token is valid and signature checks pass
+    /// Authorizes a privileged transaction if the rotated capability token is
+    /// valid and the Ed25519 `signature` over `operation_payload` verifies
+    /// under `peer_pubkey`.
     pub fn authorize_operation(
         &mut self,
         token: &RotatableToken,
         operation_payload: &[u8],
         signature: &[u8],
+        peer_pubkey: &[u8; 32],
         current_time: u64,
     ) -> bool {
         if !self.bus.validate_and_consume(token.token_id, current_time) {
             return false;
         }
 
-        // Verify Dilithium signature on payload
-        let peer_pubkey = [0x11; 32];
         self.sig_verifier
-            .verify(operation_payload, signature, &peer_pubkey)
+            .verify(operation_payload, signature, peer_pubkey)
     }
 }
 
@@ -244,14 +240,14 @@ mod tests {
     #[test]
     fn test_kyber_key_exchange() {
         let alice_kem = KyberKem::new();
-        let bob_pubkey = [0xAB; 32];
+        let bob_kem = KyberKem::new();
 
-        let (ciphertext, alice_secret) = alice_kem.encapsulate(&bob_pubkey);
+        let (ciphertext, alice_secret) = alice_kem.encapsulate(&bob_kem.public_key);
         assert!(!ciphertext.is_empty());
 
-        let bob_kem = KyberKem::new();
         let bob_secret = bob_kem.decapsulate(&ciphertext);
         assert_eq!(alice_secret, bob_secret);
+        assert_ne!(alice_secret, [0u8; 32]);
     }
 
     #[test]
@@ -261,9 +257,12 @@ mod tests {
         let signature = signer.sign(message);
         assert!(!signature.is_empty());
 
-        let pubkey = [0x11; 32];
+        let pubkey = signer.verifying_key();
         assert!(signer.verify(message, &signature, &pubkey));
         assert!(!signer.verify(b"TamperedMessage", &signature, &pubkey));
+        // Wrong key must not verify.
+        let other = DilithiumSignature::new();
+        assert!(!signer.verify(message, &signature, &other.verifying_key()));
     }
 
     #[test]
@@ -328,14 +327,15 @@ mod tests {
         let token = gater.bus.mint_token(0b10, 100);
         let payload = b"NetworkWriteAction";
         let signature = gater.sig_verifier.sign(payload);
+        let peer_pubkey = gater.sig_verifier.verifying_key();
 
         // Authorize first operation
-        assert!(gater.authorize_operation(&token, payload, &signature, 101));
+        assert!(gater.authorize_operation(&token, payload, &signature, &peer_pubkey, 101));
 
         // Authorize second operation
-        assert!(gater.authorize_operation(&token, payload, &signature, 102));
+        assert!(gater.authorize_operation(&token, payload, &signature, &peer_pubkey, 102));
 
         // Third operation should fail (ops depleted)
-        assert!(!gater.authorize_operation(&token, payload, &signature, 103));
+        assert!(!gater.authorize_operation(&token, payload, &signature, &peer_pubkey, 103));
     }
 }

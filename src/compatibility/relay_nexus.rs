@@ -353,7 +353,7 @@ impl BuildChronicle for LegacyCChronicle {
         if source_code.is_empty() {
             return Err("Empty C source");
         }
-        Ok(42) // compiled binary size placeholder
+        compile_source_to_object(&["cc", "-c"], source_code, "c")
     }
     fn language_name(&self) -> &'static str {
         "C"
@@ -366,7 +366,7 @@ impl BuildChronicle for LegacyCppChronicle {
         if source_code.is_empty() {
             return Err("Empty C++ source");
         }
-        Ok(84)
+        compile_source_to_object(&["c++", "-c"], source_code, "cpp")
     }
     fn language_name(&self) -> &'static str {
         "C++"
@@ -379,11 +379,52 @@ impl BuildChronicle for LegacyAsmChronicle {
         if source_code.is_empty() {
             return Err("Empty ASM source");
         }
-        Ok(12)
+        compile_source_to_object(&["as"], source_code, "s")
     }
     fn language_name(&self) -> &'static str {
         "ASM"
     }
+}
+
+/// Compiles `source_code` to an object file with the given toolchain prefix
+/// and returns the real object size in bytes.
+fn compile_source_to_object(
+    toolchain: &[&str],
+    source_code: &[u8],
+    ext: &str,
+) -> Result<usize, &'static str> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    let id = COUNTER.fetch_add(1, Ordering::SeqCst);
+    let src = std::env::temp_dir().join(format!(
+        "sigmaos-chronicle-{}-{}.{}",
+        std::process::id(),
+        id,
+        ext
+    ));
+    let obj = src.with_extension("o");
+
+    std::fs::write(&src, source_code).map_err(|_| "cannot write source file")?;
+    let status = std::process::Command::new(toolchain[0])
+        .args(&toolchain[1..])
+        .arg("-o")
+        .arg(&obj)
+        .arg(&src)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map_err(|_| "compiler unavailable")?;
+    let _ = std::fs::remove_file(&src);
+    if !status.success() {
+        let _ = std::fs::remove_file(&obj);
+        return Err("compilation failed");
+    }
+    let size = std::fs::metadata(&obj)
+        .map(|m| m.len() as usize)
+        .map_err(|_| "cannot stat object")?;
+    let _ = std::fs::remove_file(&obj);
+    Ok(size)
 }
 
 pub struct BuildChronicleManager {
@@ -647,7 +688,8 @@ mod tests {
         let size = manager
             .execute_chronicle_build(&c_build, b"int main() { return 0; }")
             .unwrap();
-        assert_eq!(size, 42);
+        // Real object file size — nonzero and toolchain-dependent.
+        assert!(size > 0);
         assert_eq!(manager.chronicle_runs.load(Ordering::SeqCst), 1);
     }
 

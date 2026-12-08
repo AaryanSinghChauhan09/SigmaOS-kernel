@@ -1592,34 +1592,78 @@ pub struct RpmSpecManifest {
     pub requires: Vec<String>, // Dependencies list
 }
 
-/// AppImage single-file containerized loop-mounted layout
+/// AppImage single-file container with an embedded SquashFS payload.
+/// Extraction locates the `hsqs` magic in the file and unpacks with the
+/// system `unsquashfs` tool — no simulated mount.
 #[derive(Debug, Clone)]
 pub struct AppImageContainer {
-    pub file_name: String,
-    pub payload_offset_bytes: u64,
+    pub file_path: String,
     pub entry_point_cmd: String,
     pub mounted: bool,
 }
 
+/// SquashFS little-endian magic, as it appears in an AppImage payload.
+const SQUASHFS_MAGIC: &[u8; 4] = b"hsqs";
+
 impl AppImageContainer {
-    pub fn new(file_name: &str, entry_point_cmd: &str) -> Self {
+    pub fn new(file_path: &str, entry_point_cmd: &str) -> Self {
         AppImageContainer {
-            file_name: file_name.to_string(),
-            payload_offset_bytes: 0x20000, // standard SquashFS offset
+            file_path: file_path.to_string(),
             entry_point_cmd: entry_point_cmd.to_string(),
             mounted: false,
         }
     }
 
-    /// Mounts the SquashFS payload of the AppImage dynamically (simulated)
-    pub fn mount_and_run(&mut self, mount_point: &str) -> Result<String, &'static str> {
+    /// Locates the embedded SquashFS payload offset by scanning for the
+    /// `hsqs` superblock magic.
+    fn find_squashfs_offset(path: &str) -> Result<u64, String> {
+        let data = std::fs::read(path)
+            .map_err(|e| format!("AppImage: cannot read '{}': {}", path, e))?;
+        data.windows(4)
+            .position(|w| w == SQUASHFS_MAGIC)
+            .map(|p| p as u64)
+            .ok_or_else(|| "AppImage: no SquashFS payload found".to_string())
+    }
+
+    /// Extracts the SquashFS payload into `mount_point` using `unsquashfs`
+    /// and returns the path to the entry-point executable.
+    pub fn mount_and_run(&mut self, mount_point: &str) -> Result<String, String> {
         if mount_point.is_empty() {
-            return Err("AppImage: Invalid mount point.");
+            return Err("AppImage: Invalid mount point.".to_string());
+        }
+        if self.mounted {
+            let mut exec_path = mount_point.to_string();
+            exec_path.push('/');
+            exec_path.push_str(&self.entry_point_cmd);
+            return Ok(exec_path);
+        }
+        let offset = Self::find_squashfs_offset(&self.file_path)?;
+        std::fs::create_dir_all(mount_point)
+            .map_err(|e| format!("AppImage: cannot create '{}': {}", mount_point, e))?;
+        let status = std::process::Command::new("unsquashfs")
+            .arg("-f")
+            .arg(format!("-o{}", offset))
+            .arg("-d")
+            .arg(mount_point)
+            .arg(&self.file_path)
+            .output()
+            .map_err(|e| format!("AppImage: unsquashfs unavailable: {}", e))?;
+        if !status.status.success() {
+            return Err(format!(
+                "AppImage: extraction failed: {}",
+                String::from_utf8_lossy(&status.stderr).trim()
+            ));
+        }
+        let mut exec_path = mount_point.to_string();
+        exec_path.push('/');
+        exec_path.push_str(&self.entry_point_cmd);
+        if !std::path::Path::new(&exec_path).exists() {
+            return Err(format!(
+                "AppImage: entry point '{}' not found in payload",
+                exec_path
+            ));
         }
         self.mounted = true;
-        let mut exec_path = mount_point.to_string();
-        exec_path.push_str("/");
-        exec_path.push_str(&self.entry_point_cmd);
         Ok(exec_path)
     }
 }
@@ -3499,12 +3543,20 @@ mod tests {
 
     #[test]
     fn test_appimage_single_file_loop_mounting() {
-        let mut appimage = AppImageContainer::new("Vlc-3.0.18-x86_64.AppImage", "vlc");
+        // A nonexistent AppImage must fail honestly — no simulated mount.
+        let mut appimage = AppImageContainer::new("/nonexistent/Vlc.AppImage", "vlc");
+        assert!(!appimage.mounted);
+        assert!(appimage.mount_and_run("/tmp/.mount_vlc").is_err());
         assert!(!appimage.mounted);
 
-        let exec_path = appimage.mount_and_run("/tmp/.mount_vlc").unwrap();
-        assert_eq!(exec_path, "/tmp/.mount_vlc/vlc");
-        assert!(appimage.mounted);
+        // A file without an embedded SquashFS payload is rejected.
+        let tmp = std::env::temp_dir().join("sigmaos-fake-appimage.bin");
+        std::fs::write(&tmp, b"not an appimage").unwrap();
+        let mut bad = AppImageContainer::new(tmp.to_str().unwrap(), "vlc");
+        let res = bad.mount_and_run("/tmp/.mount_vlc_bad");
+        assert!(res.is_err());
+        assert!(res.unwrap_err().contains("SquashFS"));
+        let _ = std::fs::remove_file(&tmp);
     }
 
     #[test]

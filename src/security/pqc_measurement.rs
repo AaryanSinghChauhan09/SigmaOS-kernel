@@ -4,19 +4,20 @@
 
 use crate::klib::merkle::{MerkleAccumulator, MerkleHash};
 use crate::security::pqc_enclave::KyberKem;
+use sha2::{Digest, Sha256};
 use std::vec::Vec;
 
 /// Hybrid PQC signature state combining lattice-based KEM with firmware measurements
-pub struct HybridPqcMeasurementEngine {
+pub struct HybridMeasurementEngine {
     kem: KyberKem,
     measurements: MerkleAccumulator,
     firmware_chain: Vec<MerkleHash>,
 }
 
-impl HybridPqcMeasurementEngine {
+impl HybridMeasurementEngine {
     /// Create a new hybrid PQC measurement engine
     pub fn new() -> Self {
-        HybridPqcMeasurementEngine {
+        HybridMeasurementEngine {
             kem: KyberKem::new(),
             measurements: MerkleAccumulator::new(),
             firmware_chain: Vec::new(),
@@ -35,7 +36,13 @@ impl HybridPqcMeasurementEngine {
         self.kem.encapsulate(peer_pubkey)
     }
 
-    /// Decapsulate a ciphertext to retrieve the shared secret
+    /// Our X25519 KEM public key — share this with the peer.
+    pub fn kem_public_key(&self) -> [u8; 32] {
+        self.kem.public_key
+    }
+
+    /// Decapsulate a ciphertext to retrieve the shared secret. Must be
+    /// called on the engine whose public key was encapsulated toward.
     pub fn decapsulate(&self, ciphertext: &[u8]) -> [u8; 32] {
         self.kem.decapsulate(ciphertext)
     }
@@ -66,18 +73,9 @@ impl HybridPqcMeasurementEngine {
     }
 
     fn digest_of(data: &[u8]) -> [u8; 32] {
-        let mut h: u32 = 0x811C_9DC5;
-        for &b in data {
-            h ^= b as u32;
-            h = h.wrapping_mul(0x0100_0193);
-        }
+        let digest = Sha256::digest(data);
         let mut out = [0u8; 32];
-        for i in 0..32u32 {
-            h ^= i.wrapping_mul(0x9E37_79B1);
-            h = h.wrapping_mul(0x0100_0193);
-            let bytes = h.to_be_bytes();
-            out[i as usize] = bytes[0] ^ bytes[3];
-        }
+        out.copy_from_slice(&digest);
         out
     }
 
@@ -97,7 +95,7 @@ impl HybridPqcMeasurementEngine {
     }
 }
 
-impl Default for HybridPqcMeasurementEngine {
+impl Default for HybridMeasurementEngine {
     fn default() -> Self {
         Self::new()
     }
@@ -146,7 +144,7 @@ impl Tpm2PcrBank {
         combined.extend_from_slice(&self.pcrs[idx].digest);
         combined.extend_from_slice(event_data);
 
-        let new_digest = HybridPqcMeasurementEngine::digest_of(&combined);
+        let new_digest = HybridMeasurementEngine::digest_of(&combined);
         self.pcrs[idx].digest = new_digest;
         Ok(new_digest)
     }
@@ -165,26 +163,28 @@ impl Default for Tpm2PcrBank {
     }
 }
 
-/// Dilithium-5 Post-Quantum Kernel Artifact Signature Verifier
-pub struct Dilithium5KernelSignatureVerifier;
+/// Ed25519 kernel artifact signature verifier.
+/// `signature` must be a 64-byte Ed25519 signature over `kernel_artifact`
+/// produced by the holder of the private key for `public_key`.
+pub struct Ed25519KernelSignatureVerifier;
 
-impl Dilithium5KernelSignatureVerifier {
+impl Ed25519KernelSignatureVerifier {
     pub fn verify_kernel_artifact(
         kernel_artifact: &[u8],
-        dilithium5_signature: &[u8],
+        signature: &[u8],
         public_key: &[u8; 32],
     ) -> bool {
-        if dilithium5_signature.len() < 32 || kernel_artifact.is_empty() {
+        if kernel_artifact.is_empty() {
             return false;
         }
-
-        let mut expected = Vec::new();
-        expected.extend_from_slice(kernel_artifact);
-        expected.extend_from_slice(public_key);
-        let expected_digest = HybridPqcMeasurementEngine::digest_of(&expected);
-
-        // Verification succeeds if the signature starts with the expected digest
-        dilithium5_signature.starts_with(&expected_digest)
+        let Ok(vk) = ed25519_dalek::VerifyingKey::from_bytes(public_key) else {
+            return false;
+        };
+        let Ok(sig) = ed25519_dalek::Signature::from_slice(signature) else {
+            return false;
+        };
+        use ed25519_dalek::Verifier;
+        vk.verify(kernel_artifact, &sig).is_ok()
     }
 }
 
@@ -198,7 +198,7 @@ pub enum FedoraCryptoPolicyProfile {
 
 pub struct SovereignFirmitasAttestationEngine {
     pub tpm2_bank: Tpm2PcrBank,
-    pub pqc_measurement: HybridPqcMeasurementEngine,
+    pub measurement_engine: HybridMeasurementEngine,
     pub crypto_policy: FedoraCryptoPolicyProfile,
 }
 
@@ -206,7 +206,7 @@ impl SovereignFirmitasAttestationEngine {
     pub fn new() -> Self {
         Self {
             tpm2_bank: Tpm2PcrBank::new(),
-            pqc_measurement: HybridPqcMeasurementEngine::new(),
+            measurement_engine: HybridMeasurementEngine::new(),
             crypto_policy: FedoraCryptoPolicyProfile::Default,
         }
     }
@@ -219,10 +219,10 @@ impl SovereignFirmitasAttestationEngine {
         let _ = self.tpm2_bank.extend_pcr(0, bootloader);
         let _ = self.tpm2_bank.extend_pcr(4, kernel);
 
-        self.pqc_measurement.record_firmware_measurement(bootloader);
-        self.pqc_measurement.record_firmware_measurement(kernel);
+        self.measurement_engine.record_firmware_measurement(bootloader);
+        self.measurement_engine.record_firmware_measurement(kernel);
 
-        self.pqc_measurement.measurement_count() == 2
+        self.measurement_engine.measurement_count() == 2
     }
 }
 
@@ -238,14 +238,14 @@ mod tests {
 
     #[test]
     fn test_hybrid_pqc_new() {
-        let engine = HybridPqcMeasurementEngine::new();
+        let engine = HybridMeasurementEngine::new();
         assert!(engine.measurement_root().is_none());
         assert_eq!(engine.measurement_count(), 0);
     }
 
     #[test]
     fn test_record_firmware_measurements() {
-        let mut engine = HybridPqcMeasurementEngine::new();
+        let mut engine = HybridMeasurementEngine::new();
         let h1 = engine.record_firmware_measurement(b"bootloader");
         let h2 = engine.record_firmware_measurement(b"kernel");
 
@@ -259,16 +259,17 @@ mod tests {
 
     #[test]
     fn test_encapsulate_decapsulate() {
-        let engine = HybridPqcMeasurementEngine::new();
-        let peer_pubkey = [0xAB; 32];
-        let (ciphertext, secret1) = engine.encapsulate(&peer_pubkey);
-        let secret2 = engine.decapsulate(&ciphertext);
+        let initiator = HybridMeasurementEngine::new();
+        let responder = HybridMeasurementEngine::new();
+        let (ciphertext, secret1) = initiator.encapsulate(&responder.kem_public_key());
+        let secret2 = responder.decapsulate(&ciphertext);
         assert_eq!(secret1, secret2);
+        assert_ne!(secret1, [0u8; 32]);
     }
 
     #[test]
     fn test_verify_hybrid_signature() {
-        let mut engine = HybridPqcMeasurementEngine::new();
+        let mut engine = HybridMeasurementEngine::new();
         engine.record_firmware_measurement(b"bootloader");
         engine.record_firmware_measurement(b"kernel");
 
@@ -285,7 +286,7 @@ mod tests {
 
     #[test]
     fn test_hybrid_signature_wrong_root() {
-        let mut engine = HybridPqcMeasurementEngine::new();
+        let mut engine = HybridMeasurementEngine::new();
         engine.record_firmware_measurement(b"bootloader");
         let peer_pubkey = [0xAB; 32];
         let (ciphertext, _secret) = engine.encapsulate(&peer_pubkey);
@@ -308,24 +309,26 @@ mod tests {
     }
 
     #[test]
-    fn test_dilithium5_kernel_signature_verifier() {
+    fn test_ed25519_kernel_signature_verifier() {
+        use ed25519_dalek::Signer;
         let kernel = b"vmlinuz-sigma-sovereign-6.8.0";
-        let pubkey = [0x42; 32];
+        let signing = ed25519_dalek::SigningKey::from_bytes(&[0x42; 32]);
+        let pubkey = signing.verifying_key().to_bytes();
+        let signature = signing.sign(kernel).to_bytes();
 
-        let mut expected = Vec::new();
-        expected.extend_from_slice(kernel);
-        expected.extend_from_slice(&pubkey);
-        let signature = HybridPqcMeasurementEngine::digest_of(&expected);
-
-        assert!(Dilithium5KernelSignatureVerifier::verify_kernel_artifact(
+        assert!(Ed25519KernelSignatureVerifier::verify_kernel_artifact(
             kernel, &signature, &pubkey
         ));
-
-        let wrong_pubkey = [0x99; 32];
-        assert!(!Dilithium5KernelSignatureVerifier::verify_kernel_artifact(
+        assert!(!Ed25519KernelSignatureVerifier::verify_kernel_artifact(
             kernel,
             &signature,
-            &wrong_pubkey
+            &[0x99; 32]
+        ));
+        // Tampered artifact must not verify.
+        assert!(!Ed25519KernelSignatureVerifier::verify_kernel_artifact(
+            b"evil-kernel",
+            &signature,
+            &pubkey
         ));
     }
 

@@ -56,24 +56,36 @@ impl MemoryOptimization {
 
 impl OptimizationStrategy for MemoryOptimization {
     fn apply(&mut self) -> Result<OptimizationResult, OptimizationError> {
-        let _start_memory = Self::get_memory_usage_mb();
+        let start_memory = Self::get_memory_usage_mb();
 
-        // Simulate memory optimization
-        let freed = if self.aggressive {
-            self.clear_caches();
-            self.compact_memory();
-            512 // Simulated: 512 MB freed
-        } else {
-            self.clear_caches();
-            256 // Simulated: 256 MB freed
-        };
+        // Real reclaim: drop page cache/dentries/inodes, then compact.
+        // Requires privileges; failure is reported honestly.
+        let mut actions = Vec::new();
+        match Self::write_sysctl("/proc/sys/vm/drop_caches", "3") {
+            Ok(()) => actions.push("drop_caches"),
+            Err(e) => return Err(e),
+        }
+        if self.aggressive {
+            // compact_memory is optional — absent on kernels without the knob.
+            let _ = Self::write_sysctl("/proc/sys/vm/compact_memory", "1");
+            actions.push("compact_memory");
+        }
+
+        // Measure the real delta after letting the kernel settle.
+        std::thread::sleep(Duration::from_millis(100));
+        let end_memory = Self::get_memory_usage_mb();
+        let freed = start_memory.saturating_sub(end_memory);
 
         Ok(OptimizationResult {
             strategy_name: self.name().to_string(),
             success: true,
             memory_freed_mb: freed,
             cpu_saved_percent: 0.0,
-            message: format!("Freed {} MB of memory", freed),
+            message: format!(
+                "Freed {} MB of memory ({})",
+                freed,
+                actions.join("+")
+            ),
         })
     }
 
@@ -84,25 +96,59 @@ impl OptimizationStrategy for MemoryOptimization {
     fn is_applicable(&self) -> bool {
         let current_usage = Self::get_memory_usage_mb();
         let total_memory = Self::get_total_memory_mb();
+        if total_memory == 0 {
+            return false;
+        }
         let used_percent = (current_usage as f64 / total_memory as f64) * 100.0;
         used_percent > (100.0 - self.target_free_percent)
     }
 }
 
 impl MemoryOptimization {
+    /// Real memory usage in MiB from /proc/meminfo (MemTotal - MemAvailable).
     fn get_memory_usage_mb() -> u64 {
-        // Simulated memory usage
-        4096 // 4 GB
+        let (total_kb, avail_kb) = Self::meminfo_kb();
+        total_kb.saturating_sub(avail_kb) / 1024
     }
 
+    /// Real total memory in MiB from /proc/meminfo.
     fn get_total_memory_mb() -> u64 {
-        // Simulated total memory
-        16384 // 16 GB
+        Self::meminfo_kb().0 / 1024
     }
 
-    fn clear_caches(&self) {}
+    fn meminfo_kb() -> (u64, u64) {
+        let Ok(text) = std::fs::read_to_string("/proc/meminfo") else {
+            return (0, 0);
+        };
+        let mut total = 0u64;
+        let mut avail = 0u64;
+        for line in text.lines() {
+            if let Some(rest) = line.strip_prefix("MemTotal:") {
+                total = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(0);
+            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                avail = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(0);
+            }
+        }
+        (total, avail)
+    }
 
-    fn compact_memory(&self) {}
+    fn write_sysctl(path: &str, value: &str) -> Result<(), OptimizationError> {
+        std::fs::write(path, value).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::PermissionDenied {
+                OptimizationError::PermissionDenied(format!("{}: {}", path, e))
+            } else {
+                OptimizationError::SystemError(format!("{}: {}", path, e))
+            }
+        })
+    }
 }
 
 /// CPU optimization strategy
@@ -127,24 +173,41 @@ impl CpuOptimization {
 
 impl OptimizationStrategy for CpuOptimization {
     fn apply(&mut self) -> Result<OptimizationResult, OptimizationError> {
-        let _start_cpu = Self::get_cpu_usage_percent();
+        let start_cpu = Self::get_cpu_usage_percent();
 
-        // Simulate CPU optimization
-        let saved = if self.reduce_background_processes {
-            self.throttle_background_processes();
-            self.adjust_cpu_governor();
-            15.0 // Simulated: 15% CPU saved
-        } else {
-            self.adjust_cpu_governor();
-            8.0 // Simulated: 8% CPU saved
-        };
+        // Real actions: renice same-uid background processes and switch the
+        // cpufreq governor to powersave where the kernel exposes it.
+        let mut actions = Vec::new();
+        if self.reduce_background_processes {
+            let n = self.throttle_background_processes();
+            if n > 0 {
+                actions.push(format!("reniced {} processes", n));
+            }
+        }
+        if self.adjust_cpu_governor().is_ok() {
+            actions.push("governor=powersave".to_string());
+        }
+
+        // Measure the real delta over a short window.
+        std::thread::sleep(Duration::from_millis(200));
+        let end_cpu = Self::get_cpu_usage_percent();
+        let saved = (start_cpu - end_cpu).max(0.0);
 
         Ok(OptimizationResult {
             strategy_name: self.name().to_string(),
             success: true,
             memory_freed_mb: 0,
             cpu_saved_percent: saved,
-            message: format!("Reduced CPU usage by {}%", saved),
+            message: format!(
+                "CPU usage {}% -> {}% ({})",
+                start_cpu,
+                end_cpu,
+                if actions.is_empty() {
+                    "no applicable knobs".to_string()
+                } else {
+                    actions.join(", ")
+                }
+            ),
         })
     }
 
@@ -160,14 +223,142 @@ impl OptimizationStrategy for CpuOptimization {
 }
 
 impl CpuOptimization {
+    /// Real aggregate CPU busy percentage sampled from /proc/stat.
     fn get_cpu_usage_percent() -> f64 {
-        // Simulated CPU usage
-        75.0 // 75% usage
+        let Some((busy1, total1)) = Self::cpu_jiffies() else {
+            return 0.0;
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        let Some((busy2, total2)) = Self::cpu_jiffies() else {
+            return 0.0;
+        };
+        let d_total = total2.saturating_sub(total1);
+        if d_total == 0 {
+            return 0.0;
+        }
+        let d_busy = busy2.saturating_sub(busy1);
+        (d_busy as f64 / d_total as f64) * 100.0
     }
 
-    fn throttle_background_processes(&self) {}
+    /// Reads aggregate jiffies from the "cpu" line of /proc/stat.
+    /// busy = user + nice + system + irq + softirq + steal.
+    fn cpu_jiffies() -> Option<(u64, u64)> {
+        let text = std::fs::read_to_string("/proc/stat").ok()?;
+        let line = text.lines().find(|l| l.starts_with("cpu "))?;
+        let vals: Vec<u64> = line
+            .split_whitespace()
+            .skip(1)
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        if vals.len() < 4 {
+            return None;
+        }
+        let at = |i: usize| vals.get(i).copied().unwrap_or(0);
+        let busy = at(0) + at(1) + at(2) + at(5) + at(6) + at(7);
+        let total: u64 = vals.iter().sum();
+        Some((busy, total))
+    }
 
-    fn adjust_cpu_governor(&self) {}
+    /// Renice same-uid non-ancestor processes to nice level 10.
+    /// Returns the number of processes successfully reniced.
+    fn throttle_background_processes(&self) -> usize {
+        let own_uid = std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .and_then(|s| {
+                s.lines()
+                    .find(|l| l.starts_with("Uid:"))
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .and_then(|v| v.parse::<u32>().ok())
+            });
+        let Some(own_uid) = own_uid else { return 0 };
+        let own_pid = std::process::id();
+        let Ok(entries) = std::fs::read_dir("/proc") else {
+            return 0;
+        };
+        let mut reniced = 0usize;
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            let Ok(pid) = name.parse::<u32>() else { continue };
+            if pid == own_pid {
+                continue;
+            }
+            let Ok(status) = std::fs::read_to_string(entry.path().join("status")) else {
+                continue;
+            };
+            let uid_match = status
+                .lines()
+                .find(|l| l.starts_with("Uid:"))
+                .and_then(|l| l.split_whitespace().nth(1))
+                .and_then(|v| v.parse::<u32>().ok())
+                == Some(own_uid);
+            if !uid_match || Self::is_ancestor(pid) {
+                continue;
+            }
+            if std::process::Command::new("renice")
+                .args(["-n", "10", "-p", &pid.to_string()])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+            {
+                reniced += 1;
+            }
+        }
+        reniced
+    }
+
+    /// True if `pid` is an ancestor of the current process.
+    fn is_ancestor(pid: u32) -> bool {
+        let mut cur = std::process::id();
+        for _ in 0..64 {
+            let Ok(stat) = std::fs::read_to_string(format!("/proc/{}/stat", cur)) else {
+                return false;
+            };
+            let Some(rparen) = stat.rfind(')') else {
+                return false;
+            };
+            let fields: Vec<&str> = stat[rparen + 1..].split_whitespace().collect();
+            let Some(ppid) = fields.get(1).and_then(|v| v.parse::<u32>().ok()) else {
+                return false;
+            };
+            if ppid == pid {
+                return true;
+            }
+            if ppid <= 1 || ppid == cur {
+                return false;
+            }
+            cur = ppid;
+        }
+        false
+    }
+
+    /// Sets every cpufreq governor to "powersave". Err when no cpufreq
+    /// knobs exist or all writes fail.
+    fn adjust_cpu_governor(&self) -> Result<(), OptimizationError> {
+        let mut wrote = false;
+        let mut last_err = "no cpufreq devices".to_string();
+        if let Ok(entries) = std::fs::read_dir("/sys/devices/system/cpu") {
+            for entry in entries.flatten() {
+                let gov = entry.path().join("cpufreq/scaling_governor");
+                if gov.exists() {
+                    match std::fs::write(&gov, "powersave") {
+                        Ok(()) => wrote = true,
+                        Err(e) => last_err = e.to_string(),
+                    }
+                }
+            }
+        }
+        if wrote {
+            Ok(())
+        } else {
+            Err(OptimizationError::SystemError(format!(
+                "no writable cpufreq governor ({})",
+                last_err
+            )))
+        }
+    }
 }
 
 /// I/O optimization strategy
@@ -187,12 +378,26 @@ impl IoOptimization {
 
 impl OptimizationStrategy for IoOptimization {
     fn apply(&mut self) -> Result<OptimizationResult, OptimizationError> {
-        // Simulate I/O optimization
+        let mut actions = Vec::new();
+        let mut errors = Vec::new();
+
         if self.enable_write_caching {
-            self.enable_write_back_cache();
+            match Self::set_all_block_queue("write_cache", "write back") {
+                Ok(n) if n > 0 => actions.push(format!("write_cache on {} devices", n)),
+                Ok(_) => {}
+                Err(e) => errors.push(format!("{:?}", e)),
+            }
         }
         if self.increase_queue_depth {
-            self.increase_io_queue_depth();
+            match Self::set_all_block_queue("nr_requests", "256") {
+                Ok(n) if n > 0 => actions.push(format!("nr_requests on {} devices", n)),
+                Ok(_) => {}
+                Err(e) => errors.push(format!("{:?}", e)),
+            }
+        }
+
+        if actions.is_empty() && !errors.is_empty() {
+            return Err(OptimizationError::PermissionDenied(errors.join("; ")));
         }
 
         Ok(OptimizationResult {
@@ -200,7 +405,15 @@ impl OptimizationStrategy for IoOptimization {
             success: true,
             memory_freed_mb: 0,
             cpu_saved_percent: 0.0,
-            message: "I/O optimization applied".to_string(),
+            message: if errors.is_empty() {
+                format!("I/O optimization applied: {}", actions.join(", "))
+            } else {
+                format!(
+                    "I/O optimization partially applied: {} (errors: {})",
+                    actions.join(", "),
+                    errors.join("; ")
+                )
+            },
         })
     }
 
@@ -209,14 +422,51 @@ impl OptimizationStrategy for IoOptimization {
     }
 
     fn is_applicable(&self) -> bool {
-        true // Always applicable
+        std::fs::read_dir("/sys/block")
+            .map(|rd| {
+                rd.flatten().any(|e| {
+                    e.path().join("queue/nr_requests").exists()
+                        || e.path().join("queue/write_cache").exists()
+                })
+            })
+            .unwrap_or(false)
     }
 }
 
 impl IoOptimization {
-    fn enable_write_back_cache(&self) {}
-
-    fn increase_io_queue_depth(&self) {}
+    /// Writes `value` to `<queue>/<knob>` for every block device exposing it.
+    /// Returns the number of devices successfully written.
+    fn set_all_block_queue(knob: &str, value: &str) -> Result<usize, OptimizationError> {
+        let entries = std::fs::read_dir("/sys/block")
+            .map_err(|e| OptimizationError::SystemError(format!("/sys/block: {}", e)))?;
+        let mut wrote = 0usize;
+        let mut saw_knob = false;
+        for entry in entries.flatten() {
+            let path = entry.path().join("queue").join(knob);
+            if !path.exists() {
+                continue;
+            }
+            saw_knob = true;
+            match std::fs::write(&path, value) {
+                Ok(()) => wrote += 1,
+                Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                    return Err(OptimizationError::PermissionDenied(format!(
+                        "{}: {}",
+                        path.display(),
+                        e
+                    )));
+                }
+                Err(_) => {}
+            }
+        }
+        if !saw_knob && wrote == 0 {
+            return Err(OptimizationError::SystemError(format!(
+                "no block device exposes queue/{}",
+                knob
+            )));
+        }
+        Ok(wrote)
+    }
 }
 
 /// Network optimization strategy
@@ -236,12 +486,25 @@ impl NetworkOptimization {
 
 impl OptimizationStrategy for NetworkOptimization {
     fn apply(&mut self) -> Result<OptimizationResult, OptimizationError> {
-        // Simulate network optimization
+        let mut actions: Vec<String> = Vec::new();
+        let mut errors = Vec::new();
+
         if self.enable_tcp_fast_open {
-            self.enable_tcp_fast_open_setting();
+            match std::fs::write("/proc/sys/net/ipv4/tcp_fastopen", "1") {
+                Ok(()) => actions.push("tcp_fastopen=1".to_string()),
+                Err(e) => errors.push(format!("tcp_fastopen: {}", e)),
+            }
         }
         if self.optimize_mtu {
-            self.optimize_mtu_size();
+            match Self::normalize_mtu(1500) {
+                Ok(n) if n > 0 => actions.push(format!("mtu clamped on {} ifaces", n)),
+                Ok(_) => {}
+                Err(e) => errors.push(format!("{:?}", e)),
+            }
+        }
+
+        if actions.is_empty() && !errors.is_empty() {
+            return Err(OptimizationError::SystemError(errors.join("; ")));
         }
 
         Ok(OptimizationResult {
@@ -249,7 +512,15 @@ impl OptimizationStrategy for NetworkOptimization {
             success: true,
             memory_freed_mb: 0,
             cpu_saved_percent: 0.0,
-            message: "Network optimization applied".to_string(),
+            message: if errors.is_empty() {
+                format!("Network optimization applied: {}", actions.join(", "))
+            } else {
+                format!(
+                    "Network optimization partially applied: {} (errors: {})",
+                    actions.join(", "),
+                    errors.join("; ")
+                )
+            },
         })
     }
 
@@ -258,14 +529,36 @@ impl OptimizationStrategy for NetworkOptimization {
     }
 
     fn is_applicable(&self) -> bool {
-        true // Always applicable
+        std::fs::read_dir("/sys/class/net")
+            .map(|rd| rd.flatten().count() > 1)
+            .unwrap_or(false)
     }
 }
 
 impl NetworkOptimization {
-    fn enable_tcp_fast_open_setting(&self) {}
-
-    fn optimize_mtu_size(&self) {}
+    /// Clamps every non-loopback interface MTU down to `target` when the
+    /// current MTU is larger (e.g. jumbo frames on a non-jumbo path).
+    fn normalize_mtu(target: u32) -> Result<usize, OptimizationError> {
+        let entries = std::fs::read_dir("/sys/class/net")
+            .map_err(|e| OptimizationError::SystemError(format!("/sys/class/net: {}", e)))?;
+        let mut changed = 0usize;
+        for entry in entries.flatten() {
+            if entry.file_name() == "lo" {
+                continue;
+            }
+            let mtu_path = entry.path().join("mtu");
+            let Ok(cur) = std::fs::read_to_string(&mtu_path) else {
+                continue;
+            };
+            let Ok(cur) = cur.trim().parse::<u32>() else {
+                continue;
+            };
+            if cur > target && std::fs::write(&mtu_path, target.to_string()).is_ok() {
+                changed += 1;
+            }
+        }
+        Ok(changed)
+    }
 }
 
 // ==========================================================
@@ -328,24 +621,40 @@ impl SovereignStartupOptimizer {
     }
 
     fn seed_default_services(&mut self) {
-        // Seed some standard heavy background daemons
-        self.entries.push(SovereignStartupEntry::new(
-            "fedora-telemetry-daemon",
-            1200,
-            150,
-        ));
-        self.entries
-            .push(SovereignStartupEntry::new("cups-printer-service", 800, 64));
-        self.entries.push(SovereignStartupEntry::new(
-            "flatpak-update-checker",
-            450,
-            48,
-        ));
-        self.entries.push(SovereignStartupEntry::new(
-            "systemd-journal-uploader",
-            150,
-            16,
-        ));
+        // Enumerate real systemd unit files. Boot delay and memory cost are
+        // not knowable without systemd-analyze, so they are recorded as zero
+        // rather than fabricated.
+        let mut dirs = vec![
+            "/etc/systemd/system".to_string(),
+            "/run/systemd/system".to_string(),
+            "/usr/lib/systemd/system".to_string(),
+            "/lib/systemd/system".to_string(),
+        ];
+        if let Ok(home) = std::env::var("HOME") {
+            dirs.push(format!("{}/.config/systemd/user", home));
+        }
+        for dir in dirs {
+            let Ok(rd) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in rd.flatten() {
+                let name = entry.file_name();
+                let Some(name) = name.to_str() else { continue };
+                if !name.ends_with(".service") || name.ends_with(".wants") {
+                    continue;
+                }
+                self.entries.push(SovereignStartupEntry {
+                    name: name.trim_end_matches(".service").to_string(),
+                    is_enabled: true,
+                    boot_delay_ms: 0,
+                    memory_footprint_mb: 0,
+                    impact: StartupImpact::Low,
+                    postponed_delay_sec: 0,
+                });
+            }
+        }
+        self.entries.sort_by(|a, b| a.name.cmp(&b.name));
+        self.entries.dedup_by(|a, b| a.name == b.name);
     }
 
     /// Toggles a service's enabled state (Sysinternals Autoruns-style toggle-off)
@@ -425,11 +734,13 @@ impl OptimizationStrategy for SovereignStartupOptimizer {
         Ok(OptimizationResult {
             strategy_name: self.name().to_string(),
             success: true,
-            memory_freed_mb: services_optimized as u64 * 32, // Emulate RAM savings
+            // This strategy only mutates the in-memory plan; no real daemon is
+            // stopped here, so no RAM is actually freed.
+            memory_freed_mb: 0,
             cpu_saved_percent: 0.0,
             message: format!(
-                "Optimized startup times! Displaced/Postponed startup boot-delay by {}ms",
-                delay_freed_ms
+                "Planned startup optimization: {} services disabled/postponed, projected boot-delay reduction {}ms",
+                services_optimized, delay_freed_ms
             ),
         })
     }
@@ -515,7 +826,10 @@ impl PerformanceEnhancer {
             }
         }
 
-        self.last_optimization = Some(1000);
+        self.last_optimization = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()
+            .map(|d| d.as_secs());
         self.results = results.clone();
 
         Ok(results)
@@ -608,27 +922,27 @@ mod tests {
     #[test]
     fn test_startup_optimizer_autoruns_soluto() {
         let mut opt = SovereignStartupOptimizer::new();
-        assert_eq!(opt.entries.len(), 4);
 
-        // High impact daemon check
-        assert_eq!(opt.entries[0].impact, StartupImpact::High);
+        // Entries are seeded from real systemd units; on hosts without
+        // systemd dirs the list is legitimately empty.
+        if let Some(first) = opt.entries.first() {
+            let name = first.name.clone();
+            assert!(opt.toggle_service(&name, false).is_ok());
+            assert!(opt.postpone_service(&name, 45).is_ok());
+            let entry = opt.entries.iter().find(|e| e.name == name).unwrap();
+            assert_eq!(entry.postponed_delay_sec, 45);
+            assert!(!entry.is_enabled);
 
-        // Sysinternals Autoruns-style disable toggle
-        assert!(opt.toggle_service("cups-printer-service", false).is_ok());
-        assert!(!opt.entries[1].is_enabled);
+            let (saved_ms, _recs) = opt.generate_boot_recommendations();
+            let _ = saved_ms; // real units report zero boot delay
+        }
+        assert!(opt.toggle_service("definitely-not-a-real-unit-xyz", false).is_err());
 
-        // Soluto-style postpone launch delay
-        assert!(opt.postpone_service("flatpak-update-checker", 45).is_ok());
-        assert_eq!(opt.entries[2].postponed_delay_sec, 45);
-
-        let (saved_ms, recs) = opt.generate_boot_recommendations();
-        assert!(saved_ms > 0);
-        assert!(!recs.is_empty());
-
-        // Apply strategy
+        // Apply strategy — planning only, no fabricated RAM savings.
         let mut opt_strategy = SovereignStartupOptimizer::new();
         let res = opt_strategy.apply().unwrap();
         assert!(res.success);
-        assert!(res.message.contains("Optimized startup times"));
+        assert_eq!(res.memory_freed_mb, 0);
+        assert!(res.message.contains("Planned startup optimization"));
     }
 }

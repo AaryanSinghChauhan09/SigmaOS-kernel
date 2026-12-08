@@ -268,11 +268,7 @@ impl PostQuantumCryptoManager {
         if !secret_key.is_valid() {
             return Err("Invalid secret key");
         }
-
-        let sig_data = vec![0u8; DILITHIUM_SIG_BYTES];
-        self.operation_count.fetch_add(1, Ordering::SeqCst);
-
-        DilithiumSignature::new(&sig_data)
+        Err("ML-DSA signing unavailable; refusing to emit placeholder signature")
     }
 
     pub fn verify_dilithium(
@@ -289,8 +285,7 @@ impl PostQuantumCryptoManager {
             return Err("Invalid signature");
         }
 
-        self.operation_count.fetch_add(1, Ordering::SeqCst);
-        Ok(true)
+        Err("ML-DSA verification unavailable; refusing to accept placeholder signature")
     }
 
     pub fn encapsulate_kyber(
@@ -301,15 +296,7 @@ impl PostQuantumCryptoManager {
             return Err("Invalid public key");
         }
 
-        let ct_data = vec![0u8; KYBER_CT_BYTES];
-        let ss_data = vec![0u8; KYBER_SS_BYTES];
-
-        self.operation_count.fetch_add(1, Ordering::SeqCst);
-
-        Ok((
-            KyberCiphertext::new(&ct_data)?,
-            KyberSharedSecret::new(&ss_data)?,
-        ))
+        Err("ML-KEM encapsulation unavailable; refusing to emit placeholder ciphertext")
     }
 
     pub fn decapsulate_kyber(
@@ -325,11 +312,7 @@ impl PostQuantumCryptoManager {
             return Err("Invalid ciphertext");
         }
 
-        let ss_data = vec![0u8; KYBER_SS_BYTES];
-
-        self.operation_count.fetch_add(1, Ordering::SeqCst);
-
-        KyberSharedSecret::new(&ss_data)
+        Err("ML-KEM decapsulation unavailable; refusing to emit placeholder shared secret")
     }
 
     pub fn get_key_count(&self) -> u32 {

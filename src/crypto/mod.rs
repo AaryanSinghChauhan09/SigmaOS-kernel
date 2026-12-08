@@ -18,12 +18,9 @@ pub mod aes;
 pub mod encryption;
 pub mod keys;
 pub mod post_quantum;
-pub mod postquantum;
-pub mod pqc_dilithium;
 pub mod primitives;
 pub mod random;
 pub mod rsa;
-pub mod vectorized_pqc;
 
 pub use aegis_vault::{
     AegisEncryptedContainer, AegisVaultEncryptionCompressionEngine, AegisVaultError,

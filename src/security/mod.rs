@@ -166,7 +166,7 @@ pub use pledge::{
     PledgePromise as OriginalPledgePromise,
 };
 pub use pqc_measurement::{
-    Dilithium5KernelSignatureVerifier, FedoraCryptoPolicyProfile, HybridPqcMeasurementEngine,
+    Ed25519KernelSignatureVerifier, FedoraCryptoPolicyProfile, HybridMeasurementEngine,
     SovereignFirmitasAttestationEngine, Tpm2PcrBank, Tpm2PcrRegister, TPM2_PCR_COUNT,
 };
 pub use qubes_isolation::*;

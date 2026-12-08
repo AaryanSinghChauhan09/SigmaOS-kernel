@@ -67,17 +67,31 @@ impl MakePkgEngine {
         pkgbuild: &PkgBuildScript,
         source_data: &[u8],
     ) -> Result<(), PacmanError> {
-        // Step 1: Validate SHA-256 integrity (Simple CRC/checksum mock verification for tests)
-        let mut checksum = 0u8;
-        for &b in source_data {
-            checksum ^= b;
+        // Step 1: Validate SHA-256 integrity. An all-zero digest is the
+        // PKGBUILD "SKIP" convention and bypasses verification.
+        let skip_verify = pkgbuild.sha256sum.iter().all(|&b| b == 0);
+        if !skip_verify {
+            use sha2::{Digest, Sha256};
+            let digest = Sha256::digest(source_data);
+            if digest[..] != pkgbuild.sha256sum[..] {
+                return Err(PacmanError::ShaMismatch);
+            }
         }
 
-        if pkgbuild.sha256sum[0] != 0 && checksum != pkgbuild.sha256sum[0] {
-            return Err(PacmanError::ShaMismatch);
+        // Step 2: Real build. Compilation is delegated to `makepkg` running
+        // against a PKGBUILD directory supplied via SIGMAOS_MAKEPKG_DIR.
+        // Without a build directory there is no honest way to produce a
+        // package, so report failure instead of claiming success.
+        let build_dir = std::env::var("SIGMAOS_MAKEPKG_DIR")
+            .map_err(|_| PacmanError::CompileError)?;
+        let status = std::process::Command::new("makepkg")
+            .arg("-f")
+            .current_dir(&build_dir)
+            .output()
+            .map_err(|_| PacmanError::CompileError)?;
+        if !status.status.success() {
+            return Err(PacmanError::CompileError);
         }
-
-        // Step 2: Simulating compile steps: prepare(), build(), package()
         self.compile_count.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
@@ -343,28 +357,32 @@ mod tests {
 
     #[test]
     fn test_arch_makepkg_compilation() {
-        let mut mock_sha = [0u8; 32];
-        mock_sha[0] = 0x55; // simple checksum expectation
+        use sha2::{Digest, Sha256};
+
+        let source_data = b"real source tarball bytes";
+        let mut sha = [0u8; 32];
+        sha.copy_from_slice(&Sha256::digest(source_data));
 
         let pkgbuild = PkgBuildScript::new(
             b"arch-cli",
             b"1.0.0",
             1,
             b"https://archlinux.org/src.tar",
-            &mock_sha,
+            &sha,
         );
         let makepkg = MakePkgEngine::new();
 
-        // Valid source data matching XOR checksum
-        let source_data = [0x55u8];
-        assert!(makepkg.build_package(&pkgbuild, &source_data).is_ok());
-        assert_eq!(makepkg.compile_count.load(Ordering::SeqCst), 1);
+        // Correct checksum passes verification; build fails honestly because
+        // no makepkg build directory is configured in the test environment.
+        let err = makepkg.build_package(&pkgbuild, source_data).unwrap_err();
+        assert_eq!(err as usize, PacmanError::CompileError as usize);
+        assert_eq!(makepkg.compile_count.load(Ordering::SeqCst), 0);
 
-        // Invalid source data (checksum mismatch)
-        let invalid_source = [0xAAu8];
+        // Wrong checksum is rejected before any build is attempted.
+        let invalid_source = b"tampered source";
         assert_eq!(
             makepkg
-                .build_package(&pkgbuild, &invalid_source)
+                .build_package(&pkgbuild, invalid_source)
                 .unwrap_err() as usize,
             PacmanError::ShaMismatch as usize
         );

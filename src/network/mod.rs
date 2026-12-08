@@ -86,8 +86,12 @@ pub use tc_qdisc_sovereign::{
 pub mod wireguard_sovereign;
 pub use wireguard_sovereign::{SovereignWireGuardTunnel, WgPeer, WgSessionState};
 
-// ─── Phase 1: Post-Quantum WireGuard Bridge ───────────────────────────────────
-pub mod wireguard_pqc_bridge;
+// ─── Secure peer tunnel (X25519 + Ed25519 + ChaCha20-Poly1305) ────────────────
+pub mod secure_tunnel;
+pub use secure_tunnel::{
+    Ed25519Identity, SecureTunnel, SessionState, TunnelSession, TunnelStats,
+    X25519Keypair, x25519_keypair_from_seed, x25519_shared,
+};
 
 pub mod virtual_switch;
 pub use virtual_switch::{
