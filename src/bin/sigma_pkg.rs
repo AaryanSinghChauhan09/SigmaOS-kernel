@@ -848,7 +848,7 @@ fn cmd_install(args: &[String]) {
                             Version::parse("1.0.0").unwrap(),
                             format!("Imported package from {}", target),
                             Vec::new(),
-                            format!("sha256-{}", target),
+                            payload_checksum(&data),
                         );
                         (pkg, data)
                     }
@@ -875,7 +875,7 @@ fn cmd_install(args: &[String]) {
                 Version::parse("1.0.0").unwrap(),
                 format!("Universal [{}] package {}", fmt_desc, canonical_name),
                 dependencies,
-                format!("placeholder-checksum-{}", target),
+                String::new(),
             );
             (pkg, Vec::new())
         };
@@ -1256,6 +1256,15 @@ fn cmd_mirror(args: &[String]) {
             exit(1);
         }
     }
+}
+
+
+/// Real SHA-256 hex digest of package payload bytes — used for the
+/// `Package.checksum` metadata field instead of fabricated placeholders.
+fn payload_checksum(data: &[u8]) -> String {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(data);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn cmd_snapshot(args: &[String]) {
