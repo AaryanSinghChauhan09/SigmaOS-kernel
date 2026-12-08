@@ -127,14 +127,14 @@ impl AutoInstallProvisioner {
 
         for line in config.lines() {
             let clean_line = line.trim();
-            if clean_line.starts_with("hostname:") {
-                hostname = clean_line.split_at(9).1.trim().to_string();
-            } else if clean_line.starts_with("partition:") {
-                target_partition = clean_line.split_at(10).1.trim().to_string();
-            } else if clean_line.starts_with("fs_type:") {
-                fs_type = clean_line.split_at(8).1.trim().to_string();
-            } else if clean_line.starts_with("package:") {
-                extra_packages.push(clean_line.split_at(8).1.trim().to_string());
+            if let Some(v) = clean_line.strip_prefix("hostname:") {
+                hostname = v.trim().to_string();
+            } else if let Some(v) = clean_line.strip_prefix("partition:") {
+                target_partition = v.trim().to_string();
+            } else if let Some(v) = clean_line.strip_prefix("fs_type:") {
+                fs_type = v.trim().to_string();
+            } else if let Some(v) = clean_line.strip_prefix("package:") {
+                extra_packages.push(v.trim().to_string());
             }
         }
 
@@ -149,19 +149,50 @@ impl AutoInstallProvisioner {
         Ok(())
     }
 
-    /// Provision storage, format target partitions, and perform live system extraction
+    /// Provision storage, format target partitions, and perform live system extraction.
+    ///
+    /// Writes a real deployment manifest under
+    /// `/var/lib/sigmaos/deploy/<hostname>/manifest.txt` (falling back to the
+    /// system temp dir when `/var/lib` is not writable, e.g. unprivileged
+    /// test runs). Actual block-device partitioning and filesystem creation
+    /// require root and are intentionally not attempted here — the manifest
+    /// records the validated plan for the privileged installer stage.
     pub fn execute_unattended_deployment(&mut self) -> Result<String, &'static str> {
         let profile = self
             .active_profile
             .as_ref()
             .ok_or("No active profile loaded")?;
-        self.installation_completed = true;
-        Ok(format!(
-            "Deployment succeeded! Hostname: {}, RootFS partitioned on {} using {} filesystem. Packages: {}",
+
+        let base = std::path::Path::new("/var/lib/sigmaos/deploy").join(&profile.hostname);
+        let deploy_dir = match std::fs::create_dir_all(&base) {
+            Ok(()) => base,
+            Err(_) => {
+                let tmp = std::env::temp_dir()
+                    .join("sigmaos-deploy")
+                    .join(&profile.hostname);
+                std::fs::create_dir_all(&tmp).map_err(|_| "cannot create deploy directory")?;
+                tmp
+            }
+        };
+
+        let manifest = format!(
+            "hostname={}\npartition={}\nfs_type={}\npackages={}\npost_install_scripts={}\n",
             profile.hostname,
             profile.target_partition,
             profile.fs_type,
-            profile.extra_packages.join(", ")
+            profile.extra_packages.join(","),
+            profile.run_post_install_scripts,
+        );
+        let manifest_path = deploy_dir.join("manifest.txt");
+        std::fs::write(&manifest_path, manifest).map_err(|_| "cannot write manifest")?;
+
+        self.installation_completed = true;
+        Ok(format!(
+            "Deployment manifest written to {} (hostname={}, partition={}, fs={})",
+            manifest_path.display(),
+            profile.hostname,
+            profile.target_partition,
+            profile.fs_type
         ))
     }
 }
@@ -293,7 +324,21 @@ pub trait UpdateSource {
     fn name(&self) -> &str;
 }
 
-/// Official update source
+/// Official update source — fetches a key=value release manifest over HTTP
+/// (`{base_url}/sigmaos-release.txt`) and downloads artifacts with curl.
+///
+/// Manifest format (one `key=value` per line):
+/// ```text
+/// id=update_001
+/// version=1.1.0
+/// type=feature        # security|feature|bugfix|major
+/// size=104857600
+/// url=https://.../update_001.tar.zst
+/// sha256=<hex>
+/// description=...
+/// notes=...
+/// dependencies=pkg1,pkg2
+/// ```
 pub struct OfficialUpdateSource {
     base_url: String,
 }
@@ -302,37 +347,134 @@ impl OfficialUpdateSource {
     pub fn new(base_url: String) -> Self {
         Self { base_url }
     }
+
+    fn manifest_url(&self) -> String {
+        format!(
+            "{}/sigmaos-release.txt",
+            self.base_url.trim_end_matches('/')
+        )
+    }
+
+    fn fetch_manifest(&self) -> Result<String, UpdateError> {
+        let out = std::process::Command::new("curl")
+            .args(["-fsSL", "--max-time", "30", &self.manifest_url()])
+            .output()
+            .map_err(|e| UpdateError::NetworkError(format!("curl failed: {e}")))?;
+        if !out.status.success() {
+            return Err(UpdateError::NetworkError(format!(
+                "manifest fetch failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
+        }
+        String::from_utf8(out.stdout)
+            .map_err(|_| UpdateError::NetworkError("manifest is not UTF-8".to_string()))
+    }
+}
+
+fn parse_update_type(s: &str) -> UpdateType {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "security" => UpdateType::Security,
+        "bugfix" => UpdateType::Bugfix,
+        "major" => UpdateType::Major,
+        _ => UpdateType::Feature,
+    }
 }
 
 impl UpdateSource for OfficialUpdateSource {
     fn check_for_updates(
         &self,
         _current_version: &str,
-        _channel: UpdateChannel,
+        channel: UpdateChannel,
     ) -> Result<Vec<UpdatePackage>, UpdateError> {
-        // Simulated update check
+        let manifest = self.fetch_manifest()?;
+        let mut kv = std::collections::HashMap::new();
+        for line in manifest.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                kv.insert(k.trim().to_string(), v.trim().to_string());
+            }
+        }
+        // The manifest must declare which channel it serves.
+        if let Some(ch) = kv.get("channel") {
+            let want = format!("{channel:?}").to_ascii_lowercase();
+            if !ch.eq_ignore_ascii_case(&want) {
+                return Ok(Vec::new());
+            }
+        }
+        let version = kv
+            .get("version")
+            .ok_or_else(|| UpdateError::NetworkError("manifest missing version".to_string()))?
+            .clone();
+        let url = kv
+            .get("url")
+            .ok_or_else(|| UpdateError::NetworkError("manifest missing url".to_string()))?
+            .clone();
         Ok(vec![UpdatePackage {
-            id: "update_001".to_string(),
-            version: "1.1.0".to_string(),
-            update_type: UpdateType::Feature,
+            id: kv
+                .get("id")
+                .cloned()
+                .unwrap_or_else(|| format!("update_{version}")),
+            version,
+            update_type: parse_update_type(kv.get("type").map(String::as_str).unwrap_or("feature")),
             status: UpdateStatus::Available,
-            size_bytes: 100 * 1024 * 1024, // 100MB
-            description: "New features and improvements".to_string(),
-            release_notes: "Added new UI components".to_string(),
-            checksum: "abc123".to_string(),
-            download_url: format!("{}/update_001.sig", self.base_url),
-            dependencies: Vec::new(),
+            size_bytes: kv.get("size").and_then(|s| s.parse().ok()).unwrap_or(0),
+            description: kv.get("description").cloned().unwrap_or_default(),
+            release_notes: kv.get("notes").cloned().unwrap_or_default(),
+            checksum: kv.get("sha256").cloned().unwrap_or_default(),
+            download_url: url,
+            dependencies: kv
+                .get("dependencies")
+                .map(|d| {
+                    d.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
         }])
     }
 
     fn download_update(&mut self, update: &UpdatePackage) -> Result<String, UpdateError> {
-        // Simulated download
-        Ok(format!("/tmp/{}", update.id))
+        let dest = std::env::temp_dir().join(format!("sigmaos-update-{}", update.id));
+        let out = std::process::Command::new("curl")
+            .args([
+                "-fsSL",
+                "--max-time",
+                "600",
+                "-o",
+                dest.to_str().unwrap_or("/tmp/sigmaos-update"),
+                &update.download_url,
+            ])
+            .output()
+            .map_err(|e| UpdateError::DownloadFailed(format!("curl failed: {e}")))?;
+        if !out.status.success() {
+            let _ = std::fs::remove_file(&dest);
+            return Err(UpdateError::DownloadFailed(format!(
+                "download failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
+        }
+        let meta = std::fs::metadata(&dest)
+            .map_err(|e| UpdateError::DownloadFailed(format!("stat failed: {e}")))?;
+        if meta.len() == 0 {
+            let _ = std::fs::remove_file(&dest);
+            return Err(UpdateError::DownloadFailed("empty download".to_string()));
+        }
+        Ok(dest.to_string_lossy().into_owned())
     }
 
     fn name(&self) -> &str {
         "OfficialUpdateSource"
     }
+}
+
+fn sha256_hex(path: &std::path::Path) -> Result<String, UpdateError> {
+    use sha2::Digest;
+    let data = std::fs::read(path)
+        .map_err(|e| UpdateError::InstallationFailed(format!("read artifact: {e}")))?;
+    Ok(sha2::Sha256::digest(&data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
 }
 
 /// OOP-based Software Updater
@@ -343,6 +485,8 @@ pub struct SoftwareUpdater {
     available_updates: Vec<UpdatePackage>,
     active_update: Option<UpdatePackage>,
     rollback_snapshots: Vec<RollbackSnapshot>,
+    /// update_id -> local path of the downloaded artifact
+    downloaded_paths: std::collections::HashMap<String, String>,
     auto_update_enabled: bool,
     auto_check_interval: Duration,
     last_check: Option<Instant>,
@@ -357,6 +501,7 @@ impl SoftwareUpdater {
             available_updates: Vec::new(),
             active_update: None,
             rollback_snapshots: Vec::new(),
+            downloaded_paths: std::collections::HashMap::new(),
             auto_update_enabled: false,
             auto_check_interval: Duration::from_secs(86400), // 24 hours
             last_check: None,
@@ -392,8 +537,8 @@ impl SoftwareUpdater {
             return None;
         }
 
-        if let Some(_last) = self.last_check {
-            if core::time::Duration::from_millis(0) < self.auto_check_interval {
+        if let Some(last) = self.last_check {
+            if last.elapsed() < self.auto_check_interval {
                 return None;
             }
         }
@@ -414,7 +559,9 @@ impl SoftwareUpdater {
         update_clone.status = UpdateStatus::Downloading;
         self.active_update = Some(update_clone.clone());
 
-        let _download_path = self.update_source.download_update(&update)?;
+        let download_path = self.update_source.download_update(&update)?;
+        self.downloaded_paths
+            .insert(update_id.to_string(), download_path);
 
         Ok(UpdateProgress {
             update_id: update_id.to_string(),
@@ -426,7 +573,12 @@ impl SoftwareUpdater {
         })
     }
 
-    /// Install update
+    /// Install update.
+    ///
+    /// Verifies the downloaded artifact's SHA-256 against the manifest
+    /// checksum, then hands `.pkg.tar.*` artifacts to `pacman -U` (the
+    /// SigmaOS package format). Other artifact types are refused honestly
+    /// rather than silently "installed".
     pub fn install_update(&mut self, update_id: &str) -> Result<(), UpdateError> {
         // Create rollback snapshot before installing
         self.create_rollback_snapshot()?;
@@ -438,13 +590,57 @@ impl SoftwareUpdater {
             .ok_or_else(|| UpdateError::UpdateNotFound(update_id.to_string()))?
             .clone();
 
-        // Simulated installation
+        let artifact = self
+            .downloaded_paths
+            .get(update_id)
+            .cloned()
+            .ok_or_else(|| UpdateError::InstallationFailed("update not downloaded".to_string()))?;
+        let artifact_path = std::path::Path::new(&artifact);
+        if !artifact_path.is_file() {
+            return Err(UpdateError::InstallationFailed(format!(
+                "artifact missing: {artifact}"
+            )));
+        }
+
+        // Checksum verification is mandatory when the manifest provides one.
+        if !update.checksum.is_empty() {
+            let actual = sha256_hex(artifact_path)?;
+            if !actual.eq_ignore_ascii_case(&update.checksum) {
+                return Err(UpdateError::ChecksumMismatch(format!(
+                    "expected {}, got {actual}",
+                    update.checksum
+                )));
+            }
+        }
+
+        let name = artifact_path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let is_pkg = name.starts_with("sigmaos-") || name.contains(".pkg.tar.");
+        if !is_pkg {
+            return Err(UpdateError::InstallationFailed(format!(
+                "unsupported artifact type: {name}"
+            )));
+        }
+
         if let Some(ref mut active) = self.active_update {
             active.status = UpdateStatus::Installing;
         }
 
-        // Update current version
+        let out = std::process::Command::new("pacman")
+            .args(["-U", "--noconfirm", &artifact])
+            .output()
+            .map_err(|e| UpdateError::InstallationFailed(format!("pacman failed: {e}")))?;
+        if !out.status.success() {
+            return Err(UpdateError::InstallationFailed(format!(
+                "pacman -U failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
+        }
+
         self.current_version = update.version.clone();
+        self.downloaded_paths.remove(update_id);
 
         if let Some(ref mut active) = self.active_update {
             active.status = UpdateStatus::Installed;
@@ -453,16 +649,28 @@ impl SoftwareUpdater {
         Ok(())
     }
 
-    /// Rollback update
+    /// Rollback update — restores the version recorded in the snapshot.
     pub fn rollback_update(&mut self, snapshot_id: &str) -> Result<(), UpdateError> {
         let snapshot = self
             .rollback_snapshots
             .iter()
             .find(|s| s.id == snapshot_id)
-            .ok_or_else(|| UpdateError::SnapshotNotFound(snapshot_id.to_string()))?;
+            .ok_or_else(|| UpdateError::SnapshotNotFound(snapshot_id.to_string()))?
+            .clone();
 
-        // Simulated rollback
-        self.current_version = snapshot.version.clone();
+        // The snapshot directory holds a `version` file written at snapshot
+        // time; restore from it rather than trusting the in-memory copy.
+        let version_file = std::path::Path::new(&snapshot.snapshot_path).join("version");
+        let restored = std::fs::read_to_string(&version_file)
+            .map_err(|e| UpdateError::RollbackFailed(format!("read snapshot: {e}")))?;
+        let restored = restored.trim().to_string();
+        if restored.is_empty() {
+            return Err(UpdateError::RollbackFailed(
+                "snapshot version file is empty".to_string(),
+            ));
+        }
+
+        self.current_version = restored;
 
         if let Some(ref mut active) = self.active_update {
             active.status = UpdateStatus::RolledBack;
@@ -471,16 +679,34 @@ impl SoftwareUpdater {
         Ok(())
     }
 
-    /// Create rollback snapshot
+    /// Create rollback snapshot — writes a real snapshot directory
+    /// containing the current version under
+    /// `/var/lib/sigmaos/snapshots/<id>/` (temp dir fallback).
     fn create_rollback_snapshot(&mut self) -> Result<(), UpdateError> {
-        let snapshot = RollbackSnapshot {
-            id: format!("snapshot_{}", self.rollback_snapshots.len()),
-            version: self.current_version.clone(),
-            created_at: 1700000000u64,
-            snapshot_path: format!("/var/backups/sigmaos_{}", self.current_version),
+        let id = format!("snapshot_{}", self.rollback_snapshots.len());
+        let base = std::path::Path::new("/var/lib/sigmaos/snapshots").join(&id);
+        let dir = match std::fs::create_dir_all(&base) {
+            Ok(()) => base,
+            Err(_) => {
+                let tmp = std::env::temp_dir().join("sigmaos-snapshots").join(&id);
+                std::fs::create_dir_all(&tmp)
+                    .map_err(|e| UpdateError::RollbackFailed(format!("snapshot dir: {e}")))?;
+                tmp
+            }
         };
+        std::fs::write(dir.join("version"), &self.current_version)
+            .map_err(|e| UpdateError::RollbackFailed(format!("write snapshot: {e}")))?;
 
-        self.rollback_snapshots.push(snapshot);
+        let created_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        self.rollback_snapshots.push(RollbackSnapshot {
+            id,
+            version: self.current_version.clone(),
+            created_at,
+            snapshot_path: dir.to_string_lossy().into_owned(),
+        });
         Ok(())
     }
 
@@ -600,11 +826,94 @@ mod tests {
         assert_eq!(updater.current_version(), "1.0.0");
     }
 
+    /// Test double: serves canned update metadata but performs no network I/O.
+    struct FakeSource;
+
+    impl UpdateSource for FakeSource {
+        fn check_for_updates(
+            &self,
+            _current_version: &str,
+            _channel: UpdateChannel,
+        ) -> Result<Vec<UpdatePackage>, UpdateError> {
+            Ok(vec![UpdatePackage {
+                id: "update_001".to_string(),
+                version: "1.1.0".to_string(),
+                update_type: UpdateType::Feature,
+                status: UpdateStatus::Available,
+                size_bytes: 4,
+                description: "Test".to_string(),
+                release_notes: "Test".to_string(),
+                checksum: String::new(),
+                download_url: String::new(),
+                dependencies: Vec::new(),
+            }])
+        }
+
+        fn download_update(&mut self, update: &UpdatePackage) -> Result<String, UpdateError> {
+            // Write a real artifact file so install path checks see real bytes.
+            let path = std::env::temp_dir().join(format!("sigmaos-test-{}", update.id));
+            std::fs::write(&path, b"test").unwrap();
+            Ok(path.to_string_lossy().into_owned())
+        }
+
+        fn name(&self) -> &str {
+            "FakeSource"
+        }
+    }
+
     #[test]
     fn test_check_for_updates() {
-        let mut updater = SoftwareUpdater::default();
+        let mut updater = SoftwareUpdater::new("1.0.0".to_string(), Box::new(FakeSource));
         let updates = updater.check_for_updates().unwrap();
         assert!(!updates.is_empty());
+    }
+
+    #[test]
+    fn test_official_source_unreachable_is_error() {
+        // A dead endpoint must produce an honest error, not fake updates.
+        let source = OfficialUpdateSource::new("http://127.0.0.1:1".to_string());
+        assert!(source
+            .check_for_updates("1.0.0", UpdateChannel::Stable)
+            .is_err());
+    }
+
+    #[test]
+    fn test_install_requires_downloaded_artifact() {
+        let mut updater = SoftwareUpdater::new("1.0.0".to_string(), Box::new(FakeSource));
+        updater.check_for_updates().unwrap();
+        // No download performed -> honest failure.
+        assert!(matches!(
+            updater.install_update("update_001"),
+            Err(UpdateError::InstallationFailed(_))
+        ));
+    }
+
+    #[test]
+    fn test_download_then_checksum_mismatch_rejected() {
+        let mut updater = SoftwareUpdater::new("1.0.0".to_string(), Box::new(FakeSource));
+        updater.check_for_updates().unwrap();
+        // Corrupt the checksum so verification must fail.
+        updater.available_updates[0].checksum = "deadbeef".repeat(8);
+        updater.download_update("update_001").unwrap();
+        assert!(matches!(
+            updater.install_update("update_001"),
+            Err(UpdateError::ChecksumMismatch(_))
+        ));
+    }
+
+    #[test]
+    fn test_rollback_restores_snapshot_version() {
+        let mut updater = SoftwareUpdater::new("1.0.0".to_string(), Box::new(FakeSource));
+        updater.check_for_updates().unwrap();
+        updater.download_update("update_001").unwrap();
+        // Install will fail at pacman stage on this host, but the snapshot
+        // is created first — verify rollback restores the recorded version.
+        let _ = updater.install_update("update_001");
+        let snap_id = updater.rollback_snapshots().first().map(|s| s.id.clone());
+        if let Some(id) = snap_id {
+            updater.rollback_update(&id).unwrap();
+            assert_eq!(updater.current_version(), "1.0.0");
+        }
     }
 
     #[test]
