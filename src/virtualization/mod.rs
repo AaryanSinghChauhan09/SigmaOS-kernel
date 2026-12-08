@@ -38,7 +38,6 @@ pub use vendor_hardware::{
     NvidiaVgpuMediatedInstance, VirtualizationVendorType,
 };
 
-
 pub mod namespaces;
 pub use namespaces::*;
 pub mod container;

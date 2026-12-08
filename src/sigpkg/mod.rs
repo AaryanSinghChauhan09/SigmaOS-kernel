@@ -86,85 +86,11 @@ pub use crate::package::sovereign_distro_package_matrix::*;
 pub use crate::package::sovereign_pr_package_gateway::SovereignUniversalPrGatewayEngine;
 pub use crate::package::sovereign_universal_pm_pr_bridge::SovereignUniversalPmPrBridgeEngine;
 
-pub use crate::package::sovereign_distro_package_advancements_v12::*;
-pub use crate::package::sovereign_distro_package_advancements_v13::*;
-pub use crate::package::sovereign_distro_package_advancements_v16::*;
-pub use crate::package::sovereign_distro_package_advancements_v17::*;
-pub use crate::package::sovereign_distro_package_advancements_v20::*;
-pub use crate::package::sovereign_distro_package_advancements_v26::*;
-pub use crate::package::sovereign_distro_package_advancements_v29::*;
-pub use crate::package::sovereign_distro_package_advancements_v3::*;
-pub use crate::package::sovereign_distro_package_advancements_v30::*;
-pub use crate::package::sovereign_distro_package_advancements_v31::*;
-pub use crate::package::sovereign_distro_package_advancements_v33::*;
-pub use crate::package::sovereign_distro_package_advancements_v37::*;
-pub use crate::package::sovereign_distro_package_advancements_v4::*;
-pub use crate::package::sovereign_distro_package_advancements_v40::*;
-pub use crate::package::sovereign_distro_package_advancements_v41::*;
-pub use crate::package::sovereign_distro_package_advancements_v42::*;
-pub use crate::package::sovereign_distro_package_advancements_v5::*;
-pub use crate::package::sovereign_distro_package_advancements_v52::*;
-pub use crate::package::sovereign_distro_package_advancements_v6::*;
-pub use crate::package::sovereign_distro_package_advancements_v7::*;
 pub use crate::package::sovereign_package_smp_engine::*;
 
 #[path = "../package/sovereign_package_smp_engine.rs"]
 pub mod sovereign_package_smp_engine;
 pub use sovereign_package_smp_engine::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v4.rs"]
-pub mod sovereign_distro_package_advancements_v4;
-pub use sovereign_distro_package_advancements_v4::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v5.rs"]
-pub mod sovereign_distro_package_advancements_v5;
-pub use sovereign_distro_package_advancements_v5::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v6.rs"]
-pub mod sovereign_distro_package_advancements_v6;
-pub use sovereign_distro_package_advancements_v6::*;
-#[path = "../package/sovereign_distro_package_advancements_v7.rs"]
-pub mod sovereign_distro_package_advancements_v7;
-pub use sovereign_distro_package_advancements_v7::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v12.rs"]
-pub mod sovereign_distro_package_advancements_v12;
-pub use sovereign_distro_package_advancements_v12::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v13.rs"]
-pub mod sovereign_distro_package_advancements_v13;
-pub use sovereign_distro_package_advancements_v13::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v16.rs"]
-pub mod sovereign_distro_package_advancements_v16;
-pub use sovereign_distro_package_advancements_v16::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v17.rs"]
-pub mod sovereign_distro_package_advancements_v17;
-pub use sovereign_distro_package_advancements_v17::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v20.rs"]
-pub mod sovereign_distro_package_advancements_v20;
-pub use sovereign_distro_package_advancements_v20::*;
-
-pub use crate::package::sovereign_distro_package_advancements_v26::*;
-pub use crate::package::sovereign_distro_package_advancements_v29::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v30.rs"]
-pub mod sovereign_distro_package_advancements_v30;
-pub use sovereign_distro_package_advancements_v30::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v31.rs"]
-pub mod sovereign_distro_package_advancements_v31;
-pub use sovereign_distro_package_advancements_v31::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v33.rs"]
-pub mod sovereign_distro_package_advancements_v33;
-pub use sovereign_distro_package_advancements_v33::*;
-
-#[path = "../package/sovereign_distro_package_advancements_v34.rs"]
-pub mod sovereign_distro_package_advancements_v34;
-pub use sovereign_distro_package_advancements_v34::*;
 
 #[path = "../package/bsd_linux_package_innovations.rs"]
 pub mod bsd_linux_package_innovations;
@@ -436,25 +362,3 @@ pub use nix_store::{
     NixGcRoot, NixHash, NixHashAlgo, NixOutput, NixProfile, NixProfileGeneration, NixStore,
     NixStorePath,
 };
-
-pub use crate::package::sovereign_distro_package_advancements_v37::*;
-pub use crate::package::sovereign_distro_package_advancements_v47::*;
-pub use crate::package::sovereign_distro_package_advancements_v50::*;
-pub use crate::package::sovereign_distro_package_advancements_v52::*;
-pub use crate::package::sovereign_distro_package_advancements_v61::*;
-pub use crate::package::sovereign_distro_package_advancements_v62::*;
-pub use crate::package::sovereign_distro_package_advancements_v63::*;
-pub use crate::package::sovereign_distro_package_advancements_v66::*;
-pub use crate::package::sovereign_distro_package_advancements_v67::*;
-pub use crate::package::sovereign_distro_package_advancements_v68::*;
-pub use crate::package::sovereign_distro_package_advancements_v69::*;
-pub use crate::package::sovereign_distro_package_advancements_v70::*;
-pub use crate::package::sovereign_distro_package_advancements_v73::*;
-pub use crate::package::sovereign_distro_package_advancements_v74::*;
-pub use crate::package::sovereign_distro_package_advancements_v78::*;
-pub use crate::package::sovereign_distro_package_advancements_v85::*;
-pub use crate::package::sovereign_distro_package_advancements_v86::*;
-pub use crate::package::sovereign_distro_package_advancements_v87::*;
-pub use crate::package::sovereign_distro_package_advancements_v88::*;
-pub use crate::package::sovereign_distro_package_advancements_v89::*;
-pub use crate::package::sovereign_distro_package_advancements_v90::*;

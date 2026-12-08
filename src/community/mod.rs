@@ -14,7 +14,6 @@ pub use infrastructure::{
     IssueStatus, MentorshipProgram, OnboardingStage, Sponsor,
 };
 
-
 pub use toolkit::{
     ArticleCategory, CommunityHandbookCatalog, HandbookArticle, PackageRecipe, RecipeSourceFormat,
     ReproduciblePackageRecipeManager, SecurityModelType, SecurityProfileTemplateStore,

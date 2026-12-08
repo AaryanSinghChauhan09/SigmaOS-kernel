@@ -78,16 +78,7 @@ pub mod sigmaos_plugin;
 pub mod wallpaper_palette;
 pub use package::{
     ForeignRepoIndexParser, PkgConfig, SandboxActionType, SandboxedScriptletResult, SigmaPkg,
-    SovereignDistroPackageAdvancementsSuiteV10, SovereignDistroPackageAdvancementsSuiteV11,
-    SovereignDistroPackageAdvancementsSuiteV14, SovereignDistroPackageAdvancementsSuiteV19,
-    SovereignDistroPackageAdvancementsSuiteV20, SovereignDistroPackageAdvancementsSuiteV32,
-    SovereignDistroPackageAdvancementsSuiteV33, SovereignDistroPackageAdvancementsSuiteV40,
-    SovereignDistroPackageAdvancementsSuiteV41, SovereignDistroPackageAdvancementsSuiteV47,
-    SovereignDistroPackageAdvancementsSuiteV50, SovereignDistroPackageAdvancementsSuiteV64,
-    SovereignDistroPackageAdvancementsSuiteV66, SovereignDistroPackageAdvancementsSuiteV67,
-    SovereignDistroPackageAdvancementsSuiteV68, SovereignDistroPackageAdvancementsSuiteV86,
-    SovereignUniversalPackageVerifier, UniversalDistroPackageOrchestrator,
-    UniversalForeignPackageFormat, UniversalForeignPackageFormatConverter, UniversalPackageFormat,
+    SovereignUniversalPackageVerifier, UniversalDistroPackageOrchestrator, UniversalPackageFormat,
     UniversalPackageImporter, UniversalPackageTriggerEngine, UniversalPackageTriggerType,
     UniversalPackageVerificationResult,
 };
@@ -107,10 +98,7 @@ pub use filesystem::{
     SovereignFscryptAutofsEngine, SovereignMultiDistroFhsHierarchyEngine,
     SyntheticProcSysfsProvider,
 };
-pub use package::{
-    SovereignDistroPackageAdvancementsSuiteV5, SovereignDistroPackageAdvancementsSuiteV8,
-    SovereignUniversalPackageFormatMasterEngine, UniversalPackageFormatKind,
-};
+pub use package::{SovereignUniversalPackageFormatMasterEngine, UniversalPackageFormatKind};
 pub use sigpkg::{
     SovereignUniversalPackageManagerInteropEngine, SovereignUniversalPackageTranslationBridge,
 };
@@ -156,12 +144,6 @@ pub use distro::sovereign_universal_subsystem_interop::*;
 pub use distro::tech_media_publication_innovations::*;
 pub use distro::SovereignMasterSubsystemDistroHarmonizer;
 pub use kernel::tss_ring3_user_mode::*;
-pub use package::sovereign_distro_package_advancements_v73::*;
-pub use package::sovereign_distro_package_advancements_v74::*;
-pub use package::sovereign_distro_package_advancements_v87::*;
-pub use package::sovereign_distro_package_advancements_v88::*;
-pub use package::sovereign_distro_package_advancements_v89::*;
-pub use package::sovereign_distro_package_advancements_v90::*;
 pub use tools::tech_media_extended_suite::*;
 pub mod unimplemented_features;
 pub mod unimplemented_tools;
@@ -459,7 +441,6 @@ pub mod wireless;
 pub mod workflow;
 
 pub mod io;
-
 
 pub mod screen;
 pub mod software_manager;
