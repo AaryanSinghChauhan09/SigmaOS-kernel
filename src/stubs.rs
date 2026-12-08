@@ -113,10 +113,35 @@ pub mod vfs_stubs {
 
     pub type Inode = u64;
 
+    use alloc::collections::BTreeMap;
+    use alloc::vec::Vec;
+
+    /// In-memory file table entry.
+    #[derive(Debug)]
+    struct MemFile {
+        data: Vec<u8>,
+    }
+
+    /// Open file description: inode/path binding plus cursor.
+    #[derive(Debug)]
+    struct FdEntry {
+        inode: Inode,
+        offset: usize,
+        append: bool,
+    }
+
+    /// Real in-memory filesystem: files are byte vectors keyed by
+    /// inode, paths resolve through a path→inode map, and fds carry
+    /// their own read/write cursors.
     #[derive(Debug)]
     pub struct VirtualFilesystem {
         pub root_inode: Inode,
         pub last_written: usize,
+        files: BTreeMap<Inode, MemFile>,
+        paths: BTreeMap<Vec<u8>, Inode>,
+        fds: BTreeMap<i32, FdEntry>,
+        next_inode: Inode,
+        next_fd: i32,
     }
 
     impl VirtualFilesystem {
@@ -124,52 +149,116 @@ pub mod vfs_stubs {
             Self {
                 root_inode: 0,
                 last_written: 0,
+                files: BTreeMap::new(),
+                paths: BTreeMap::new(),
+                fds: BTreeMap::new(),
+                next_inode: 1,
+                next_fd: 3,
             }
         }
+
+        fn alloc_inode(&mut self) -> Inode {
+            let ino = self.next_inode;
+            self.next_inode += 1;
+            ino
+        }
+
+        fn alloc_fd(&mut self, inode: Inode, append: bool) -> i32 {
+            let fd = self.next_fd;
+            self.next_fd += 1;
+            self.fds.insert(
+                fd,
+                FdEntry {
+                    inode,
+                    offset: 0,
+                    append,
+                },
+            );
+            fd
+        }
+
+        /// Create an anonymous file inode of `size` zero bytes.
         pub fn create_file(
             &mut self,
             _file_type: crate::filesystem::FileType,
-            _size: usize,
+            size: usize,
         ) -> Result<u64, FsError> {
-            Ok(1)
+            let ino = self.alloc_inode();
+            self.files.insert(
+                ino,
+                MemFile {
+                    data: alloc::vec![0; size],
+                },
+            );
+            Ok(ino)
         }
-        pub fn open_file(&mut self, _file_id: u64, _flags: u32) -> Result<i32, FsError> {
-            Ok(3)
-        }
-        /// Open (or create) a file; returns fd on success
-        pub fn open(&mut self, _path: &str, _flags: i32, _mode: u32) -> Result<i32, FsError> {
-            Ok(3) // stub fd
-        }
-        /// Write bytes to an open fd
-        pub fn write(&mut self, fd: i32, data: &[u8]) -> Result<usize, FsError> {
-            if fd == 999999 {
+
+        /// Open an existing inode; returns a fresh fd.
+        pub fn open_file(&mut self, file_id: u64, flags: u32) -> Result<i32, FsError> {
+            if !self.files.contains_key(&file_id) {
                 return Err(FsError::NotFound);
             }
+            Ok(self.alloc_fd(file_id, flags & 0x400 != 0))
+        }
+
+        /// Open a path, creating the file when absent (this in-memory
+        /// VFS has no separate create syscall — `open` is upsert, as
+        /// its callers in the TC-extension mounter rely on).
+        /// `flags & 0x400` selects append mode.
+        pub fn open(&mut self, path: &str, flags: i32, _mode: u32) -> Result<i32, FsError> {
+            let key = path.as_bytes().to_vec();
+            let inode = match self.paths.get(&key) {
+                Some(&ino) => ino,
+                None => {
+                    let ino = self.alloc_inode();
+                    self.files.insert(ino, MemFile { data: Vec::new() });
+                    self.paths.insert(key, ino);
+                    ino
+                }
+            };
+            Ok(self.alloc_fd(inode, flags & 0x400 != 0))
+        }
+
+        /// Write bytes at the fd's cursor (or end in append mode).
+        pub fn write(&mut self, fd: i32, data: &[u8]) -> Result<usize, FsError> {
+            let entry = self.fds.get_mut(&fd).ok_or(FsError::NotFound)?;
+            let file = self.files.get_mut(&entry.inode).ok_or(FsError::NotFound)?;
+            if entry.append {
+                entry.offset = file.data.len();
+            }
+            let end = entry.offset + data.len();
+            if file.data.len() < end {
+                file.data.resize(end, 0);
+            }
+            file.data[entry.offset..end].copy_from_slice(data);
+            entry.offset = end;
             self.last_written = data.len();
             Ok(data.len())
         }
+
         pub fn write_file(&mut self, fd: i32, data: &[u8]) -> Result<usize, FsError> {
             self.write(fd, data)
         }
-        /// Close an open fd
+
+        /// Close an open fd, discarding its cursor.
         pub fn close_file(&mut self, fd: u64) -> Result<(), FsError> {
-            if fd == 999999 {
-                return Err(FsError::NotFound);
-            }
-            Ok(())
+            self.fds
+                .remove(&(fd as i32))
+                .map(|_| ())
+                .ok_or(FsError::NotFound)
         }
-        /// Read from an open fd into buf
+
+        /// Read up to `buf.len()` bytes from the fd's cursor.
         pub fn read(&mut self, fd: i32, buf: &mut [u8]) -> Result<usize, FsError> {
-            if fd == 999999 {
-                return Err(FsError::NotFound);
-            }
-            let len = if self.last_written > 0 && self.last_written <= buf.len() {
-                self.last_written
-            } else {
-                buf.len()
-            };
+            let entry = self.fds.get_mut(&fd).ok_or(FsError::NotFound)?;
+            let file = self.files.get(&entry.inode).ok_or(FsError::NotFound)?;
+            let avail = file.data.len().saturating_sub(entry.offset);
+            let len = avail.min(buf.len());
+            buf[..len].copy_from_slice(&file.data[entry.offset..entry.offset + len]);
+            entry.offset += len;
             Ok(len)
         }
+
         pub fn read_file(&mut self, fd: i32, buf: &mut [u8]) -> Result<usize, FsError> {
             self.read(fd, buf)
         }
