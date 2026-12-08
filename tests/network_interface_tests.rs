@@ -11,7 +11,7 @@
 
 #[cfg(test)]
 mod tests {
-    use sigmaos::net::{
+    use sigmaos_kernel::net::{
         FirewallAction, FirewallRule, NamespaceRoute as Route, NetworkInterface,
         NetworkNamespaceId, NetworkNamespaceManager, NetworkSyscalls, SockAddr, SocketFd, AF_INET,
         IPPROTO_TCP, IPPROTO_UDP, SOCK_DGRAM, SOCK_STREAM,

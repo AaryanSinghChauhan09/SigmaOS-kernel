@@ -3,7 +3,7 @@ extern crate alloc;
 use alloc::string::ToString;
 use alloc::vec;
 
-use sigmaos::distro_inspirations::{
+use sigmaos_kernel::distro_inspirations::{
     AppStreamModuleStream, BlackarchCategory, BlackarchRepository, BlackmanBuild,
     CaineForensicsEnforcer, ClearLinuxAutoOptimizer, ElevateMigration, FlatcarImmutableRootfs,
     ForensicsDevicePolicy, FormFactor, FreePolicyVerdict, GamescopeCompositor, InterfaceFlag,

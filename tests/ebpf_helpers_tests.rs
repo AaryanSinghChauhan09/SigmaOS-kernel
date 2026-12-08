@@ -3,9 +3,9 @@
 
 #[cfg(test)]
 mod ebpf_integration_tests {
-    use sigmaos::kernel::ebpf_verification::BpfProgramVerifier;
-    use sigmaos::kernel::ebpf_vm::{BpfInstruction, BpfVm};
-    use sigmaos::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
+    use sigmaos_kernel::kernel::ebpf_verification::BpfProgramVerifier;
+    use sigmaos_kernel::kernel::ebpf_vm::{BpfInstruction, BpfVm};
+    use sigmaos_kernel::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
 
     // ============ eBPF HELPER TESTS ============
 
@@ -16,7 +16,7 @@ mod ebpf_integration_tests {
         let registry = registry.lock().unwrap();
 
         let helper = registry
-            .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_KTIME_GET_NS)
+            .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_KTIME_GET_NS)
             .expect("ktime_get_ns helper not found");
 
         drop(registry); // Release lock
@@ -35,7 +35,7 @@ mod ebpf_integration_tests {
         let registry = registry.lock().unwrap();
 
         let helper = registry
-            .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_PID_TGID)
+            .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_PID_TGID)
             .expect("pid_tgid helper not found");
 
         drop(registry);
@@ -58,7 +58,7 @@ mod ebpf_integration_tests {
         let registry = registry.lock().unwrap();
 
         let helper = registry
-            .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_UID_GID)
+            .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_UID_GID)
             .expect("uid_gid helper not found");
 
         drop(registry);
@@ -81,7 +81,7 @@ mod ebpf_integration_tests {
         let registry = registry.lock().unwrap();
 
         let helper = registry
-            .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_GET_PRANDOM_U32)
+            .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_GET_PRANDOM_U32)
             .expect("prandom_u32 helper not found");
 
         drop(registry);
@@ -113,7 +113,7 @@ mod ebpf_integration_tests {
         let registry = registry.lock().unwrap();
 
         let helper = registry
-            .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_MAP_LOOKUP_ELEM)
+            .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_MAP_LOOKUP_ELEM)
             .expect("map_lookup_elem helper not found");
 
         drop(registry);
@@ -500,19 +500,19 @@ mod ebpf_integration_tests {
         // Verify all standard helpers are present
         assert!(
             registry
-                .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_KTIME_GET_NS)
+                .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_KTIME_GET_NS)
                 .is_some(),
             "ktime_get_ns should exist"
         );
         assert!(
             registry
-                .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_PID_TGID)
+                .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_GET_CURRENT_PID_TGID)
                 .is_some(),
             "pid_tgid should exist"
         );
         assert!(
             registry
-                .get_helper(sigmaos::kernel::ebpf_vm::helper_ids::BPF_GET_PRANDOM_U32)
+                .get_helper(sigmaos_kernel::kernel::ebpf_vm::helper_ids::BPF_GET_PRANDOM_U32)
                 .is_some(),
             "prandom_u32 should exist"
         );

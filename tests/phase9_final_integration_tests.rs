@@ -3,13 +3,13 @@
 
 #[cfg(test)]
 mod phase9_e2e_tests {
-    use sigmaos::kernel::cgroup_controllers::{
+    use sigmaos_kernel::kernel::cgroup_controllers::{
         Controller, DeviceController, DeviceRule, DeviceType, HugepageSize, HugetlbController,
         NetClsController, PidsController, RdmaController,
     };
-    use sigmaos::kernel::ebpf_vm::BpfInstruction;
-    use sigmaos::security::seccomp_ebpf::{BpfSeccompFilter, SyscallInfo};
-    use sigmaos::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
+    use sigmaos_kernel::kernel::ebpf_vm::BpfInstruction;
+    use sigmaos_kernel::security::seccomp_ebpf::{BpfSeccompFilter, SyscallInfo};
+    use sigmaos_kernel::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
 
     // ============ MULTI-FEATURE INTEGRATION TESTS ============
 
@@ -294,7 +294,7 @@ mod phase9_e2e_tests {
 
     #[test]
     fn test_multiple_filter_contexts() {
-        use sigmaos::security::seccomp_ebpf::BpfSeccompFilterContext;
+        use sigmaos_kernel::security::seccomp_ebpf::BpfSeccompFilterContext;
 
         let mut context = BpfSeccompFilterContext::new();
 

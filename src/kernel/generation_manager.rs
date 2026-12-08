@@ -28,6 +28,46 @@ pub struct Generation {
     pub created_at: u64,
 }
 
+/// Represents a purely functional content-addressed derivation.
+///
+/// `output_path` is a deterministic content address: SHA-256 over the
+/// derivation name, sorted inputs, and builder script, rendered as
+/// `/nix/store/<hash>-<name>` — same inputs always produce the same path.
+#[derive(Debug, Clone)]
+pub struct NixDerivation {
+    pub name: &'static str,
+    pub inputs: Vec<&'static str>,    // Input derivation hashes/paths
+    pub builder_script: &'static str, // Build instructions
+    pub output_path: String,          // Computed unique content-addressed path
+}
+
+impl NixDerivation {
+    pub fn new(
+        name: &'static str,
+        inputs: Vec<&'static str>,
+        builder_script: &'static str,
+    ) -> Self {
+        use sha2::Digest;
+        let mut hasher = sha2::Sha256::new();
+        hasher.update(name.as_bytes());
+        let mut sorted = inputs.clone();
+        sorted.sort_unstable();
+        for input in &sorted {
+            hasher.update(input.as_bytes());
+            hasher.update([0u8]);
+        }
+        hasher.update(builder_script.as_bytes());
+        let digest = hasher.finalize();
+        let hash: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        Self {
+            name,
+            inputs,
+            builder_script,
+            output_path: format!("/nix/store/{}-{}", &hash[..32], name),
+        }
+    }
+}
+
 pub struct GenerationManager {
     generations: Vec<Generation>,
     active_generation_idx: Option<usize>,
@@ -73,6 +113,23 @@ impl GenerationManager {
     pub fn get_active_generation(&self) -> Option<&Generation> {
         self.active_generation_idx.map(|idx| &self.generations[idx])
     }
+
+    /// Get the total number of generations
+    pub fn generation_count(&self) -> usize {
+        self.generations.len()
+    }
+
+    /// Remove old generations to reclaim space (keeps last N generations)
+    pub fn cleanup_old_generations(&mut self, keep_count: usize) {
+        while self.generations.len() > keep_count {
+            self.generations.remove(0);
+            if let Some(idx) = self.active_generation_idx {
+                if idx > 0 {
+                    self.active_generation_idx = Some(idx - 1);
+                }
+            }
+        }
+    }
 }
 
 impl Default for GenerationManager {
@@ -102,5 +159,60 @@ mod tests {
         let rollback_inode = manager.swap_active_generation(1).unwrap();
         assert_eq!(rollback_inode, 0x1000);
         assert_eq!(manager.get_active_generation().unwrap().id, 1);
+    }
+
+    #[test]
+    fn test_generation_cleanup() {
+        let mut manager = GenerationManager::new();
+
+        // Create 5 generations
+        for i in 1..=5 {
+            manager
+                .create_generation(i * 0x1000, 1718900000 + i)
+                .unwrap();
+        }
+
+        assert_eq!(manager.generation_count(), 5);
+
+        // Keep only 3 generations
+        manager.cleanup_old_generations(3);
+
+        assert_eq!(manager.generation_count(), 3);
+    }
+
+    #[test]
+    fn test_invalid_generation_swap() {
+        let mut manager = GenerationManager::new();
+        manager.create_generation(0x1000, 1718900000).unwrap();
+
+        // Try to swap to non-existent generation
+        let result = manager.swap_active_generation(999);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_nix_derivation_deterministic_content_address() {
+        let deriv = NixDerivation::new(
+            "neofetch",
+            vec!["/nix/store/glibc-hash", "/nix/store/bash-hash"],
+            "make install",
+        );
+
+        assert_eq!(deriv.name, "neofetch");
+        assert_eq!(deriv.inputs.len(), 2);
+        assert!(deriv.output_path.starts_with("/nix/store/"));
+        assert!(deriv.output_path.ends_with("-neofetch"));
+
+        // Same inputs (any order) + script → identical content address
+        let deriv2 = NixDerivation::new(
+            "neofetch",
+            vec!["/nix/store/bash-hash", "/nix/store/glibc-hash"],
+            "make install",
+        );
+        assert_eq!(deriv.output_path, deriv2.output_path);
+
+        // Different inputs → different address
+        let deriv3 = NixDerivation::new("neofetch", vec!["/nix/store/other"], "make install");
+        assert_ne!(deriv.output_path, deriv3.output_path);
     }
 }

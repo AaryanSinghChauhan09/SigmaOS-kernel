@@ -21,6 +21,7 @@ pub mod inotify_syscalls;
 pub mod interface;
 pub mod kevent_syscalls;
 pub mod namespace_syscalls;
+pub mod posix_compat;
 pub mod posix_linux_bsd_api;
 pub mod table;
 pub mod user_syscalls;

@@ -1,6 +1,6 @@
 // Standalone Test Suite for SigmaOS Distro-Inspired Tasks & Reminders Subsystem
 
-use sigmaos::productivity::tasks::*;
+use sigmaos_kernel::productivity::tasks::*;
 
 #[test]
 fn test_distro_inspired_reminders_standalone() {

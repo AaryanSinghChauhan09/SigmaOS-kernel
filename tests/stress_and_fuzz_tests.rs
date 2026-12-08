@@ -1,11 +1,11 @@
 // SigmaOS Modular Test Suite (Unit, Integration, System, Stress, Fuzz & Matrix)
 // Validates file I/O, process scheduling, memory allocation, devices, networking, security, and boot sequences.
 
-use sigmaos::boot::{BootType, KernelCmdlineOptions, UefiBootloader};
-use sigmaos::filesystem::{FileType, VirtualFilesystem};
-use sigmaos::kernel::BuddyAllocator;
-use sigmaos::network::{DhcpClient, DhcpState, DnsResolver};
-use sigmaos::security::unveil::{UnveilManager, UnveilPermission};
+use sigmaos_kernel::boot::{BootType, KernelCmdlineOptions, UefiBootloader};
+use sigmaos_kernel::filesystem::{FileType, VirtualFilesystem};
+use sigmaos_kernel::kernel::BuddyAllocator;
+use sigmaos_kernel::network::{DhcpClient, DhcpState, DnsResolver};
+use sigmaos_kernel::security::unveil::{UnveilManager, UnveilPermission};
 
 #[test]
 fn test_matrix_file_io() {

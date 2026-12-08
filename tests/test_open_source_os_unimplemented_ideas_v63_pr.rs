@@ -2,7 +2,7 @@
 // Integration Test for Sovereign Open Source OS Unimplemented Ideas V63 PR Suite
 // (`tests/test_open_source_os_unimplemented_ideas_v63_pr.rs`)
 
-use sigmaos::distro::open_source_os_unimplemented_ideas_v63_pr::{
+use sigmaos_kernel::distro::open_source_os_unimplemented_ideas_v63_pr::{
     DragonFly68Hammer3MultiMasterSyncEngine, FreeBsd151CapsicumV3CapabilityEngine,
     HaikuBfsRelationalQuerySqlEngineV63, IllumosCrossbowVswitchMeshEngineV63,
     Linux619SchedExtPredictiveGovernorEngine, NetBsd111RumpHypercallV3BridgeEngine,

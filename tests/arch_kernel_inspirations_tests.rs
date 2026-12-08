@@ -2,7 +2,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use sigmaos::arch_kernel_inspirations::{
+use sigmaos_kernel::arch_kernel_inspirations::{
     AdvisorySeverity, AdvisoryStatus, AdvisoryType, AlpmPackage, AlpmResolutionError,
     AlpmTransactionEngine, DistroOrigin, Expectation, ExpectationKind, HookAction, KUnitEngine,
     MkinitcpioHookFramework, PackageSignoff, RebuildOrderSolver, ReproducibleBuildVerdict,

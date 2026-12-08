@@ -3,11 +3,11 @@
 
 #[cfg(test)]
 mod phase9_benchmarks {
-    use sigmaos::kernel::cgroup_controllers::{
+    use sigmaos_kernel::kernel::cgroup_controllers::{
         Controller, HugepageSize, HugetlbController, PidsController, RdmaController,
     };
-    use sigmaos::kernel::ebpf_vm::BpfInstruction;
-    use sigmaos::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
+    use sigmaos_kernel::kernel::ebpf_vm::BpfInstruction;
+    use sigmaos_kernel::syscall::bpf_syscalls::{BpfProgType, BpfProgramRegistry};
     use std::time::Instant;
 
     fn measure_time<F>(f: F) -> u128

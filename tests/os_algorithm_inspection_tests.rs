@@ -3,16 +3,16 @@
 // Demand paging page-fault resolution, VFS hard link & inode life-cycle,
 // Packet ring-buffer analysis, and Kernel Security Hardening (KASLR, SMEP/SMAP, Syscall dispatch).
 
-use sigmaos::distro::linux_bsd_inspirations::{
+use sigmaos_kernel::distro::linux_bsd_inspirations::{
     BoreTaskProfile, CachyBoreScheduler, CoreTypePreference,
 };
-use sigmaos::kernel::paging::{
+use sigmaos_kernel::kernel::paging::{
     DemandPageType, DemandPageZone, DemandPagingSubsystem, PageFaultReason,
 };
-use sigmaos::kernel::sched::comprehensive_schedulers::{
+use sigmaos_kernel::kernel::sched::comprehensive_schedulers::{
     AnticipatoryIoScheduler, DiskIoRequest, IoRequestType,
 };
-use sigmaos::security::kernel_hardening::{
+use sigmaos_kernel::security::kernel_hardening::{
     HardenedSyscallDispatcher, PledgePromise, SmepSmapEnforcer, SovereignKaslrEngine,
 };
 use std::collections::HashMap;

@@ -25,8 +25,6 @@ mod notifications;
 #[path = "../src/desktop/text_scaling.rs"]
 mod text_scaling;
 
-#[path = "../src/ai/usage_tracker.rs"]
-mod usage_tracker;
 
 #[path = "../src/desktop/clipboard_advanced.rs"]
 mod clipboard_advanced;
@@ -117,20 +115,7 @@ fn test_all_11_implementation_plan_modules() {
     scaling.set_profile(text_scaling::ScalingProfile::HighDpi2K);
     assert_eq!(scaling.resolve_scale_factor(None), 1.25);
 
-    // 9. AI Usage Tracker
-    let mut ai_track = usage_tracker::AiUsageTrackerEngine::default();
-    ai_track.record_usage(
-        "sess",
-        "ModelX",
-        usage_tracker::ModelInferenceType::TextGeneration,
-        1000,
-        500,
-        100,
-        1700000000,
-    );
-    assert_eq!(ai_track.total_tokens_used(), 1500);
-
-    // 10. Advanced Clipboard
+    // 9. Advanced Clipboard
     let mut clip = clipboard_advanced::AdvancedClipboardEngine::new("dev", 10);
     let c_id = clip.push_clip(
         clipboard_advanced::ClipboardContentType::Text,

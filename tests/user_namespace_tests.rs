@@ -4,11 +4,11 @@
 //! covering core structures, UID/GID mapping, subuid/subgid support,
 //! and syscall integration.
 
-use sigmaos::security::user_namespace::{
+use sigmaos_kernel::security::user_namespace::{
     parse_subgid_file, parse_subuid_file, CapabilitySet, SubgidEntry, SubuidAllocationTracker,
     SubuidEntry, UidGidMapping, UserContext, UserNamespace, UserNamespaceId, UserNamespaceManager,
 };
-use sigmaos::syscall::user_syscalls::{
+use sigmaos_kernel::syscall::user_syscalls::{
     new_user_namespace_manager, parse_subgid_allocations, parse_subuid_allocations,
     sys_check_capability, sys_clone_user, sys_grant_capability, sys_map_gid64, sys_map_uid64,
     sys_revoke_capability, sys_setgid64, sys_setns_user, sys_setuid64, sys_unshare_user,

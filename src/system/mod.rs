@@ -305,7 +305,6 @@ pub mod declarative_state;
 pub mod defrag;
 pub mod dmesg;
 pub mod duplicate;
-pub mod generation_manager;
 pub mod memory;
 pub mod oom_guard;
 pub mod optimizer;
@@ -358,7 +357,6 @@ pub use duplicate::{
     DuplicateError, DuplicateFinder, DuplicateGroup, FileMetadata, HashAlgorithm, ScanStats,
     Sha256Algorithm,
 };
-pub use generation_manager::{Generation, GenerationManager};
 pub use memory::{
     AllocationRecord, AllocationType, FiftyPercentRamTargetPool, LeakDetectionStrategy,
     LeakLocation, LeakReport, MemoryLeakDetector, ReferenceCountingDetector,

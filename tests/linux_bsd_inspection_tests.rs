@@ -3,41 +3,41 @@
 
 extern crate alloc;
 
-pub use sigmaos::boot::firmware;
-pub use sigmaos::boot::sigma_boot;
-pub use sigmaos::compatibility::abi_extended;
-pub use sigmaos::compatibility::community_foundation;
-pub use sigmaos::compatibility::distro_bridge;
-pub use sigmaos::compatibility::gap_closure;
-pub use sigmaos::compatibility::garuda_zen;
-pub use sigmaos::compatibility::zorin;
-pub use sigmaos::distro::linux_bsd_inspirations;
-pub use sigmaos::distro::linux_bsd_parity;
-pub use sigmaos::distro::missing_distro_innovations;
-pub use sigmaos::distro::ready_to_use;
-pub use sigmaos::distro::sovereign_distro_dominance;
-pub use sigmaos::drivers::legacy_keyboard as keyboard_driver;
-pub use sigmaos::filesystem::bsd_linux_innovations as fs_bsd_linux_innovations;
-pub use sigmaos::kernel::bore;
-pub use sigmaos::kernel::linux_bsd_innovations;
-pub use sigmaos::kernel::module_loader;
-pub use sigmaos::klib;
-pub use sigmaos::network::protocols;
-pub use sigmaos::package::repository as package_repository;
-pub use sigmaos::process::advanced_process_control;
-pub use sigmaos::process::sovereign_process_engine;
-pub use sigmaos::security::hardening;
-pub use sigmaos::security::root_improvement;
-pub use sigmaos::shell::sovereign_shell_parity;
-pub use sigmaos::unimplemented_features;
-pub use sigmaos::virtualization::kvm_vcpu;
-pub use sigmaos::virtualization::vm_manager;
+pub use sigmaos_kernel::boot::firmware;
+pub use sigmaos_kernel::boot::sigma_boot;
+pub use sigmaos_kernel::compatibility::abi_extended;
+pub use sigmaos_kernel::compatibility::community_foundation;
+pub use sigmaos_kernel::compatibility::distro_bridge;
+pub use sigmaos_kernel::compatibility::gap_closure;
+pub use sigmaos_kernel::compatibility::garuda_zen;
+pub use sigmaos_kernel::compatibility::zorin;
+pub use sigmaos_kernel::distro::linux_bsd_inspirations;
+pub use sigmaos_kernel::distro::linux_bsd_parity;
+pub use sigmaos_kernel::distro::missing_distro_innovations;
+pub use sigmaos_kernel::distro::ready_to_use;
+pub use sigmaos_kernel::distro::sovereign_distro_dominance;
+pub use sigmaos_kernel::drivers::legacy_keyboard as keyboard_driver;
+pub use sigmaos_kernel::filesystem::bsd_linux_innovations as fs_bsd_linux_innovations;
+pub use sigmaos_kernel::kernel::bore;
+pub use sigmaos_kernel::kernel::linux_bsd_innovations;
+pub use sigmaos_kernel::kernel::module_loader;
+pub use sigmaos_kernel::klib;
+pub use sigmaos_kernel::network::protocols;
+pub use sigmaos_kernel::package::repository as package_repository;
+pub use sigmaos_kernel::process::advanced_process_control;
+pub use sigmaos_kernel::process::sovereign_process_engine;
+pub use sigmaos_kernel::security::hardening;
+pub use sigmaos_kernel::security::root_improvement;
+pub use sigmaos_kernel::shell::sovereign_shell_parity;
+pub use sigmaos_kernel::unimplemented_features;
+pub use sigmaos_kernel::virtualization::kvm_vcpu;
+pub use sigmaos_kernel::virtualization::vm_manager;
 
-pub use sigmaos::compatibility::bsd::*;
-pub use sigmaos::compatibility::gap_closure::{ZorinAppearanceSwitcher, ZorinLayoutPreset};
-pub use sigmaos::security::unveil::{UnveilManager, UnveilPermission};
-pub use sigmaos::unimplemented_features::*;
-pub use sigmaos::virtualization::kvm_vcpu::{
+pub use sigmaos_kernel::compatibility::bsd::*;
+pub use sigmaos_kernel::compatibility::gap_closure::{ZorinAppearanceSwitcher, ZorinLayoutPreset};
+pub use sigmaos_kernel::security::unveil::{UnveilManager, UnveilPermission};
+pub use sigmaos_kernel::unimplemented_features::*;
+pub use sigmaos_kernel::virtualization::kvm_vcpu::{
     KvmExitCode, KvmVcpu, VirtioDeviceBackend, VirtioDeviceType, RAX_HLT_SIGNAL,
 };
 
@@ -167,8 +167,8 @@ fn test_kernel_classic_algorithms_inspection() {
 
 #[test]
 fn test_wiki_distro_innovations_inspection() {
-    use sigmaos::distro::wiki_ideas_implementation;
-    use sigmaos::distro::wiki_ideas_implementation::{
+    use sigmaos_kernel::distro::wiki_ideas_implementation;
+    use sigmaos_kernel::distro::wiki_ideas_implementation::{
         ArchRecipeSandboxCompiler, EbpfSyscallPolicyVerifier, FreeBsdCapsicumDescriptorDelegate,
         NixDeclarativeSystemState, PolicyAction, RealtimeTask, SchedulerClass,
         SigmaZeroCopySpliceEngine, SnapperTransactionGuard, SovereignHybridSchedulerInnovations,
@@ -333,7 +333,7 @@ fn test_wiki_distro_innovations_inspection() {
     assert_eq!(kmod_mgr.loaded_modules.len(), 0);
 
     // 13. System Log Innovations (Journald Compression, Rate Limiting, Audit Filtering, Structured Queries)
-    use sigmaos::logging::unified::{
+    use sigmaos_kernel::logging::unified::{
         AuditLogFilter, JournaldCompressedBlock, LogLevel, LogRateLimiter,
         StructuredLogQueryEngine, SyslogFacility, UnifiedLogEntry,
     };
@@ -453,7 +453,7 @@ fn test_advanced_process_control_inspection() {
 
 #[test]
 fn test_zenith_desktop_applets_and_themes_inspection() {
-    use sigmaos::desktop::zenith_advanced_features::{
+    use sigmaos_kernel::desktop::zenith_advanced_features::{
         AppletCategory, DesktopApplet, DesktopAppletEngine, ZenithThemePreset,
         ZenithThemePresetManager,
     };
@@ -997,7 +997,7 @@ fn test_dragonfly_hammer2_pfs_cluster_delta_inspection() {
 
 #[test]
 fn test_sysctl_parameter_registry_inspection() {
-    use sigmaos::kernel::sysctl::{SysctlRegistry, SysctlValue};
+    use sigmaos_kernel::kernel::sysctl::{SysctlRegistry, SysctlValue};
     let mut registry = SysctlRegistry::new();
     assert_eq!(
         registry.get("kern.ostype"),
@@ -1139,7 +1139,7 @@ fn test_sovereign_distro_boot_stage_handoff_integration() {
 
 #[test]
 fn test_pacman_contrib_suite_inspection() {
-    use sigmaos::sigpkg::pacman_contrib::{
+    use sigmaos_kernel::sigpkg::pacman_contrib::{
         CheckUpdatesEngine, InstalledPackage, PacCacheTrimmer, PacDiffAction, PacDiffCandidate,
         PacDiffConfigResolver, PacListRepoFilter, PacLogAuditor, PackageCacheEntry, SyncPackage,
         UpdPkgSumsGenerator,
@@ -1387,7 +1387,7 @@ fn test_sovereign_universal_distro_bridge_all_modes_inspection() {
 
 #[test]
 fn test_svntogit_repro_and_aur_rules_inspection() {
-    use sigmaos::sigpkg::{
+    use sigmaos_kernel::sigpkg::{
         AurRuleEngine, MakepkgBuildStatus, MakepkgReproduciblePipeline,
         ReproducibleBuildEnvironment, ReproduciblePackageBuilder, SovereignSvnToGitMigrator,
         SvnBranchType, SvnRevisionLog,
@@ -1432,7 +1432,7 @@ fn test_svntogit_repro_and_aur_rules_inspection() {
 
 #[test]
 fn test_open_source_project_supremacy_suite_inspection() {
-    use sigmaos::open_source_obsoletion::open_source_os_gap_closure::OpenSourceProjectSupremacySuite;
+    use sigmaos_kernel::open_source_obsoletion::open_source_os_gap_closure::OpenSourceProjectSupremacySuite;
 
     let mut suite = OpenSourceProjectSupremacySuite::new();
 

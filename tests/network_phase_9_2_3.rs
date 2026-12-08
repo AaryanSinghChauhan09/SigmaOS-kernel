@@ -11,13 +11,13 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-// Import from sigmaos::net module
-use sigmaos::net::network_namespace::{
+// Import from sigmaos_kernel::net module
+use sigmaos_kernel::net::network_namespace::{
     FirewallAction, FirewallRule, NetworkInterface, NetworkNamespaceId, NetworkNamespaceManager,
     Route,
 };
 
-use sigmaos::net::network_syscalls::{
+use sigmaos_kernel::net::network_syscalls::{
     NetworkSyscalls, SockAddr, SocketFd, AF_INET, IPPROTO_TCP, IPPROTO_UDP, SOCK_DGRAM, SOCK_STREAM,
 };
 

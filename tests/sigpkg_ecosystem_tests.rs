@@ -1,6 +1,6 @@
 // Comprehensive unit & integration tests for the 20-pillar Sigpkg Package & Build System
 
-use sigmaos::sigpkg::*;
+use sigmaos_kernel::sigpkg::*;
 use std::collections::BTreeMap;
 
 #[test]
@@ -366,14 +366,14 @@ fn test_pillar23_universal_scriptlet_and_capability_mapping() {
 
     let scriptlet_conv = UniversalScriptletConverter::new();
     let hook = scriptlet_conv
-        .convert_scriptlet(sigmaos::sigpkg::PackageFormat::Apt, "postinst", "echo post")
+        .convert_scriptlet(sigmaos_kernel::sigpkg::PackageFormat::Apt, "postinst", "echo post")
         .unwrap();
     assert_eq!(hook.hook_type, SigmaPkgHookType::PostInstall);
 
     let simulator = UniversalDryRunSimulator::new();
     let result = simulator
         .simulate_install(
-            sigmaos::sigpkg::PackageFormat::Apt,
+            sigmaos_kernel::sigpkg::PackageFormat::Apt,
             b"Package: curl\nVersion: 8.2.1\nDepends: libssl-dev, libc6\n",
         )
         .unwrap();

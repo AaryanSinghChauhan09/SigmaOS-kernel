@@ -10,7 +10,7 @@
 
 #[cfg(test)]
 mod network_ns_integration_tests {
-    use sigmaos::net::{
+    use sigmaos_kernel::net::{
         FirewallAction, FirewallRule, NamespaceRoute as Route, NetworkInterface, NetworkNamespace,
         NetworkNamespaceId, NetworkNamespaceManager, VirtualBridge,
     };

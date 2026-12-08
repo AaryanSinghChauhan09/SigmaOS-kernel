@@ -2,7 +2,7 @@
 // Verifies internal kernel algorithms, scheduling models, memory allocators, and security mechanisms.
 
 mod klib {
-    pub use sigmaos::klib::*;
+    pub use sigmaos_kernel::klib::*;
 }
 
 #[path = "../src/virtualization/vm_manager.rs"]

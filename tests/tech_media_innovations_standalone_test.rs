@@ -1,6 +1,6 @@
-use sigmaos::ai::marktechpost_kdnuggets_data_science::*;
-use sigmaos::distro::tech_media_distro_innovations::*;
-use sigmaos::hardware::tech_powerup_hardware_monitors::*;
+use sigmaos_kernel::ai::marktechpost_kdnuggets_data_science::*;
+use sigmaos_kernel::distro::tech_media_distro_innovations::*;
+use sigmaos_kernel::hardware::tech_powerup_hardware_monitors::*;
 
 fn main() {
     println!("=== Testing Tech Media Inspired Innovations ===");

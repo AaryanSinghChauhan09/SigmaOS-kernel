@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Integration test for Sovereign Linux & BSD Ecosystem Gap Closure V77 PR Suite
 
-use sigmaos::distro::sovereign_linux_bsd_ecosystem_gap_closure_v77_pr::*;
+use sigmaos_kernel::distro::sovereign_linux_bsd_ecosystem_gap_closure_v77_pr::*;
 
 #[test]
 fn test_linux_io_uring_futex2_v77_engine() {

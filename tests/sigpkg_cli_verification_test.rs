@@ -1,13 +1,13 @@
 // SigmaOS Universal Package Manager CLI & Adapter Integration Tests
 extern crate alloc;
 
-pub use sigmaos::package::universal;
-pub use sigmaos::sigpkg;
-pub use sigmaos::sigpkg::universal_adapter;
-pub use sigmaos::sigpkg::universal_engine;
+pub use sigmaos_kernel::package::universal;
+pub use sigmaos_kernel::sigpkg;
+pub use sigmaos_kernel::sigpkg::universal_adapter;
+pub use sigmaos_kernel::sigpkg::universal_engine;
 
-use sigmaos::sigpkg::universal_adapter::*;
-use sigmaos::sigpkg::*;
+use sigmaos_kernel::sigpkg::universal_adapter::*;
+use sigmaos_kernel::sigpkg::*;
 
 #[test]
 fn test_bsd_and_linux_manifest_parsers() {

@@ -2,10 +2,10 @@
 extern crate alloc;
 extern crate core;
 
-pub use sigmaos::package::universal;
-pub use sigmaos::sigpkg;
-pub use sigmaos::sigpkg::universal_adapter;
-pub use sigmaos::sigpkg::universal_engine;
+pub use sigmaos_kernel::package::universal;
+pub use sigmaos_kernel::sigpkg;
+pub use sigmaos_kernel::sigpkg::universal_adapter;
+pub use sigmaos_kernel::sigpkg::universal_engine;
 
 #[test]
 fn test_universal_adapter_all_formats() {

@@ -12,7 +12,7 @@ mod universal_engine;
 #[path = "../src/sigpkg/portage.rs"]
 mod portage;
 
-#[path = "../src/system/generation_manager.rs"]
+#[path = "../src/kernel/generation_manager.rs"]
 mod generation_manager;
 
 use generation_manager::*;

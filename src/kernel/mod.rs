@@ -106,7 +106,7 @@ pub use gap_closing::{
     AcpiInterruptManager, GapError, IrqRoutingTable, JournalBlock, JournalState, MetadataJournal,
     Pml4PageTableEntry, VirtualMemoryPagingManager,
 };
-pub use generation_manager::{Generation, GenerationManager};
+pub use generation_manager::{Generation, GenerationManager, NixDerivation};
 pub use io_uring::{CompletionQueueEntry, IoUringEngine, IoUringOpcode, SubmissionQueueEntry};
 pub use ipc::{Channel, IpcError, IpcManager, Message};
 pub use kqueue_event::{FilterFlags, FilterType, Interest, Kevent, Kqueue, KqueueManager};

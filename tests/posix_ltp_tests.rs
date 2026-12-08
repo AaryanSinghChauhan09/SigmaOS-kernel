@@ -5,9 +5,9 @@
 // - Signal handling delivery and masks
 // - Memory management (mmap/mprotect/munmap)
 
-use sigmaos::filesystem::sovereign_link_engine::SovereignLinkEngine;
-use sigmaos::kernel::process::{Process, ProcessState};
-use sigmaos::security::unveil::{UnveilManager, UnveilPermission};
+use sigmaos_kernel::filesystem::sovereign_link_engine::SovereignLinkEngine;
+use sigmaos_kernel::kernel::process::{Process, ProcessState};
+use sigmaos_kernel::security::unveil::{UnveilManager, UnveilPermission};
 
 #[test]
 fn test_posix_ltp_filesystem_and_hardlinks() {

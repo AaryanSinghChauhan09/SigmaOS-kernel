@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 // Import the necessary modules
-use sigmaos::runtime::process::{ProcessDescriptor, ProcessNamespaceContext};
+use sigmaos_kernel::runtime::process::{ProcessDescriptor, ProcessNamespaceContext};
 
 #[test]
 fn test_namespace_context_creation() {

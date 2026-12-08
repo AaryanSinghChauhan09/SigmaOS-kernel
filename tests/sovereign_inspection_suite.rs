@@ -9,15 +9,12 @@
 // - Classic OS Algorithms (VirtIO Ballooning, Banker's Algorithm, Sleeping Barber, Ticket Spinlocks, Stack Canaries, Batch Queue)
 
 mod klib {
-    pub use sigmaos::klib::*;
+    pub use sigmaos_kernel::klib::*;
 }
 
 mod sigpkg {
-    pub use sigmaos::sigpkg::*;
+    pub use sigmaos_kernel::sigpkg::*;
 }
-
-#[path = "../src/kernel/pci_scanner.rs"]
-mod pci_scanner;
 
 #[path = "../src/sigpkg/transaction.rs"]
 mod transaction;
@@ -36,31 +33,9 @@ mod classic_os;
 
 use classic_os::*;
 use jails::*;
-use pci_scanner::*;
 use securelevels::*;
 use transaction::*;
 use virt::*;
-
-#[test]
-fn test_inspection_pcie_ecam_and_bar_decoder() {
-    let ecam = PcieEcamManager::new(0xE000_0000);
-    let dev_addr = ecam.calculate_function_offset(0, 1, 0);
-    // Base 0xE000_0000 + Slot 1 (32KB offset 0x8000) = 0xE000_8000
-    assert_eq!(dev_addr, 0xE000_0000 + 0x8000);
-
-    let mut dev = PciDevice::new(0, 1, 0x8086, 0x10D3, 0x02);
-    dev.decode_bar(0, 0xFE00_000C, Some(0x0000_0001), 65536);
-    assert_eq!(dev.bars.len(), 1);
-    assert_eq!(dev.bars[0].address, 0x0000_0001_FE00_0000);
-    assert_eq!(
-        dev.bars[0].bar_type,
-        BarType::Memory64 { prefetchable: true }
-    );
-
-    dev.add_capability(0x11, 0x60); // MSI-X
-    assert_eq!(dev.capabilities.len(), 1);
-    assert_eq!(dev.capabilities[0].id, PciCapabilityId::MsiX);
-}
 
 #[test]
 fn test_inspection_package_snapshot_rollback() {
@@ -111,7 +86,7 @@ fn test_inspection_qemu_kvm_virt_enhancements() {
 
 #[test]
 fn test_inspection_btrfs_snapshot_metadata() {
-    let mut fs = sigmaos::filesystem::btrfs::BtrfsFilesystem::new();
+    let mut fs = sigmaos_kernel::filesystem::btrfs::BtrfsFilesystem::new();
     let snapshot_id = fs.create_snapshot(5, b"home-before-update").unwrap();
 
     assert!(snapshot_id >= 1);

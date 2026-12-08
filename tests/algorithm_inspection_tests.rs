@@ -5,12 +5,12 @@
 // - Machine Learning & Data Science algorithms (K-Means, PCA, Local LLM)
 // - Cryptographic & Security algorithms (Post-Quantum Kyber/Dilithium, Unveil, SELinux)
 
-use sigmaos::ai::{
+use sigmaos_kernel::ai::{
     KMeansClustering, LocalLlmWrapper, LocalQuantizationType, PrincipalComponentAnalysis,
 };
-use sigmaos::distro::OpenBSDUnveil;
-use sigmaos::security::selinux::SelinuxEngine;
-use sigmaos::virtualization::kvm_vcpu::{KvmExitCode, KvmVcpu, RAX_HLT_SIGNAL};
+use sigmaos_kernel::distro::OpenBSDUnveil;
+use sigmaos_kernel::security::selinux::SelinuxEngine;
+use sigmaos_kernel::virtualization::kvm_vcpu::{KvmExitCode, KvmVcpu, RAX_HLT_SIGNAL};
 
 #[test]
 fn test_ml_data_science_algorithms_inspection() {

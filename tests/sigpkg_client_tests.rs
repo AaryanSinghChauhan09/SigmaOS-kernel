@@ -1,6 +1,6 @@
 // Integration tests for the SigmaPkg TUF-style repository client.
-use sigmaos::sigpkg::client::{parse_manifest, Manifest, SigpkgClient, TufRole};
-use sigmaos::sigpkg::{CryptoVerifier, Version};
+use sigmaos_kernel::sigpkg::client::{parse_manifest, Manifest, SigpkgClient, TufRole};
+use sigmaos_kernel::sigpkg::{CryptoVerifier, Version};
 
 #[test]
 fn test_sigpkg_client_repository_flow() {
@@ -65,11 +65,11 @@ fn test_sigpkg_manifest_build_and_resolve() {
     assert_eq!(pkg.dependencies.len(), 2);
     assert_eq!(
         pkg.dependencies[0].version_constraint,
-        sigmaos::sigpkg::VersionConstraint::Exact(Version::new(1, 5, 0))
+        sigmaos_kernel::sigpkg::VersionConstraint::Exact(Version::new(1, 5, 0))
     );
     assert_eq!(
         pkg.dependencies[1].version_constraint,
-        sigmaos::sigpkg::VersionConstraint::Any
+        sigmaos_kernel::sigpkg::VersionConstraint::Any
     );
 }
 
@@ -82,19 +82,19 @@ fn test_sigpkg_manifest_roundtrip() {
 
 #[test]
 fn test_sigpkg_daemon_sync_verify_and_gc() {
-    let mut daemon = sigmaos::sigpkg::SigpkgDaemon::new("https://repo.sigmaos.dev/sigma");
+    let mut daemon = sigmaos_kernel::sigpkg::SigpkgDaemon::new("https://repo.sigmaos.dev/sigma");
     daemon.add_trusted_key("root-key");
     let payload: &[u8] = b"root-metadata";
     let sig = daemon.verifier().sign("root-key", payload);
 
     assert!(matches!(
         daemon.sync_repository(payload, &sig),
-        sigmaos::sigpkg::SyncStatus::Synced { .. }
+        sigmaos_kernel::sigpkg::SyncStatus::Synced { .. }
     ));
     // Unsigned must fail all-or-nothing.
     assert!(matches!(
         daemon.sync_repository(payload, &[]),
-        sigmaos::sigpkg::SyncStatus::Failed { .. }
+        sigmaos_kernel::sigpkg::SyncStatus::Failed { .. }
     ));
 
     // Deploy two packages; keep one referenced and GC the other.
@@ -105,7 +105,7 @@ fn test_sigpkg_daemon_sync_verify_and_gc() {
         h1 ^= b as u64;
         h1 = h1.wrapping_mul(0x100000001b3);
     }
-    let m1 = sigmaos::sigpkg::parse_manifest(&format!(
+    let m1 = sigmaos_kernel::sigpkg::parse_manifest(&format!(
         "name: keep\nversion: 1.0.0\ndescription: x\nchecksum: {:x}\ndependencies:\n",
         h1
     ))
@@ -118,7 +118,7 @@ fn test_sigpkg_daemon_sync_verify_and_gc() {
         h2 ^= b as u64;
         h2 = h2.wrapping_mul(0x100000001b3);
     }
-    let m2 = sigmaos::sigpkg::parse_manifest(&format!(
+    let m2 = sigmaos_kernel::sigpkg::parse_manifest(&format!(
         "name: orphan\nversion: 1.0.0\ndescription: x\nchecksum: {:x}\ndependencies:\n",
         h2
     ))
@@ -133,7 +133,7 @@ fn test_sigpkg_daemon_sync_verify_and_gc() {
 
 #[test]
 fn test_sigpkg_daemon_update_check() {
-    let mut daemon = sigmaos::sigpkg::SigpkgDaemon::default();
+    let mut daemon = sigmaos_kernel::sigpkg::SigpkgDaemon::default();
     let installed = std::collections::BTreeMap::new();
     let p: &[u8] = b"hello-bytes";
     let mut h: u64 = 0xcbf29ce484222325;
@@ -141,7 +141,7 @@ fn test_sigpkg_daemon_update_check() {
         h ^= b as u64;
         h = h.wrapping_mul(0x100000001b3);
     }
-    let m = sigmaos::sigpkg::parse_manifest(&format!(
+    let m = sigmaos_kernel::sigpkg::parse_manifest(&format!(
         "name: hello\nversion: 1.0.0\ndescription: x\nchecksum: {:x}\ndependencies:\n",
         h
     ))
@@ -151,9 +151,9 @@ fn test_sigpkg_daemon_update_check() {
     let mut repo = std::collections::BTreeMap::new();
     repo.insert(
         "hello".to_string(),
-        sigmaos::sigpkg::Manifest::new(
+        sigmaos_kernel::sigpkg::Manifest::new(
             "hello",
-            sigmaos::sigpkg::Version::new(2, 0, 0),
+            sigmaos_kernel::sigpkg::Version::new(2, 0, 0),
             "x",
             "dead",
         ),
@@ -161,13 +161,13 @@ fn test_sigpkg_daemon_update_check() {
     let updates = daemon.check_updates(&repo);
     assert_eq!(updates.len(), 1);
     assert_eq!(updates[0].name, "hello");
-    assert_eq!(updates[0].installed, sigmaos::sigpkg::Version::new(1, 0, 0));
-    assert_eq!(updates[0].available, sigmaos::sigpkg::Version::new(2, 0, 0));
+    assert_eq!(updates[0].installed, sigmaos_kernel::sigpkg::Version::new(1, 0, 0));
+    assert_eq!(updates[0].available, sigmaos_kernel::sigpkg::Version::new(2, 0, 0));
 }
 
 #[test]
 fn test_foundation_governance_and_bounties() {
-    use sigmaos::compatibility::{BountySeverity, FoundationRole, SovereignFoundationManager};
+    use sigmaos_kernel::compatibility::{BountySeverity, FoundationRole, SovereignFoundationManager};
     let mut foundation = SovereignFoundationManager::new("SigmaOS Foundation");
     foundation.register_member("alice", FoundationRole::BoardMember);
     foundation.register_member("bob", FoundationRole::SecurityAuditor);

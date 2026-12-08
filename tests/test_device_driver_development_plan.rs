@@ -1,6 +1,6 @@
 // Integration Test for SigmaOS Device Driver Development and Maintenance Plan
 
-use sigmaos::drivers::sovereign_device_driver_development_and_pr_suite::*;
+use sigmaos_kernel::drivers::sovereign_device_driver_development_and_pr_suite::*;
 
 #[test]
 fn test_device_driver_plan_integration() {

@@ -2,11 +2,11 @@
 
 extern crate alloc;
 
-use sigmaos::access::append_rights::*;
-use sigmaos::compatibility::abi_extended::*;
-use sigmaos::kernel::atomic_extended::*;
-use sigmaos::process::blocked_state::*;
-use sigmaos::storage::block_device_extended::*;
+use sigmaos_kernel::access::append_rights::*;
+use sigmaos_kernel::compatibility::abi_extended::*;
+use sigmaos_kernel::kernel::atomic_extended::*;
+use sigmaos_kernel::process::blocked_state::*;
+use sigmaos_kernel::storage::block_device_extended::*;
 
 pub mod murano_catalogue {
     use alloc::string::String;

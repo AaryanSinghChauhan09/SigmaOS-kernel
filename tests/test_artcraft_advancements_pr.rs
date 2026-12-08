@@ -2,7 +2,7 @@
 // Integration Test Suite for Sovereign ArtCraft Creative Suite Advancements PR Proposal Engines
 // (`tests/test_artcraft_advancements_pr.rs`)
 
-use sigmaos::creative::artcraft_advancements_pr::*;
+use sigmaos_kernel::creative::artcraft_advancements_pr::*;
 
 #[test]
 fn test_artcraft_advancements_integration() {

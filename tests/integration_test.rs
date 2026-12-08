@@ -2,12 +2,12 @@
 // Verifies core system legacy compatibility, multi-persona VMs, and driver bridge layers
 #![allow(unused, clippy::all)]
 
-use sigmaos::compatibility::gap_closure;
-use sigmaos::compatibility::gap_closure::*;
-use sigmaos::compatibility::gap_closure::{
+use sigmaos_kernel::compatibility::gap_closure;
+use sigmaos_kernel::compatibility::gap_closure::*;
+use sigmaos_kernel::compatibility::gap_closure::{
     DesktopMode, SigmaSupportSubtitleEdit, SigmaSupportSubtitleSync,
 };
-use sigmaos::compatibility::{
+use sigmaos_kernel::compatibility::{
     APITimelineManager, AiResourceScheduler, AkabeiBundle, AkabeiPackageEngine, AntixControlCenter,
     AntixDesktopProfiler, AntixInitManager, AppSuiteBundle, AppSuiteType, BinaryCompatMatrix,
     BrailleMatrix, BsdJailSandbox, BundleType, CloudOrchestrator, CloudProvider, CompatBinary,
@@ -24,44 +24,44 @@ use sigmaos::compatibility::{
     GLOBAL_ANTIX_DESKTOP, GLOBAL_KAPUDAN, GLOBAL_MEMORY_TRIMMER, GLOBAL_PERSONA_VM,
     GLOBAL_PLUGIN_MANAGER, GLOBAL_TRIBE, GLOBAL_WORKLOAD_OPTIMIZER,
 };
-use sigmaos::drivers::{
+use sigmaos_kernel::drivers::{
     Ch340Driver, E1000Driver, GpuCommand, GpuCommandBuffer, GpuDriver, GpuPipeline, GpuShader,
     IntelHdaDriver, NvmeDriver, PeripheralDevice, PowerState, ShaderStage,
 };
-use sigmaos::filesystem::sovereign_link_engine::SovereignLinkEngine;
-use sigmaos::filesystem::{LegacyLinuxRule, LinuxPersonaRule, SmartSymlink, SymlinkResolverRule};
-use sigmaos::graphics::paint::ColorRgba;
-use sigmaos::logging::rotation::*;
-use sigmaos::logging::*;
-use sigmaos::network::{
+use sigmaos_kernel::filesystem::sovereign_link_engine::SovereignLinkEngine;
+use sigmaos_kernel::filesystem::{LegacyLinuxRule, LinuxPersonaRule, SmartSymlink, SymlinkResolverRule};
+use sigmaos_kernel::graphics::paint::ColorRgba;
+use sigmaos_kernel::logging::rotation::*;
+use sigmaos_kernel::logging::*;
+use sigmaos_kernel::network::{
     FirewallAction, FirewallCommand, FirewallFilterRule, IpRoute2Command, LinkState, PingCommand,
     SocketStatsCommand, SocketStatsEntry, TcpConnection, TcpError, TcpSegment, TcpStack, TcpState,
     UfwDefaultRule, GLOBAL_FIREWALL, GLOBAL_UFW_RULE,
 };
-use sigmaos::package::{
+use sigmaos_kernel::package::{
     DebPackageDriverTranslator, GenericLinuxTranslationUdf, LinuxDriverPackageTranslator,
     LinuxTranslationService, PackageFormat, PackageTranslationUdf, PacmanPackageDriverTranslator,
     RpmPackageDriverTranslator, SigmaSoftwareStore, SoftwareRegistryEntry, GLOBAL_SOFTWARE_STORE,
     GLOBAL_TRANSLATION_SERVICE, GLOBAL_TRANSLATION_UDF,
 };
-use sigmaos::performance::{
+use sigmaos_kernel::performance::{
     CpuPriorityOptimizer, GlarySmartRule, IoPriorityOptimizer, IoTaskPriority,
     PerformanceProfileRule, RamDefragmenter, SmartPerformanceProfile, SmartResourceOptimizer,
     GLOBAL_GLARY_RULE, GLOBAL_SMART_OPTIMIZER,
 };
-use sigmaos::productivity::media::*;
-use sigmaos::productivity::utility_suite::*;
-use sigmaos::productivity::{AudioChannel, SigmaMediaEngine, GLOBAL_MEDIA_ENGINE};
-use sigmaos::resilience::{FsSnapshot, SigmaTimeshift, GLOBAL_TIMESHIFT};
-use sigmaos::security::forensics::{AnonSurfShunt, AppSandboxEngine, RoutingMode, SandboxPolicy};
-use sigmaos::security::{
+use sigmaos_kernel::productivity::media::*;
+use sigmaos_kernel::productivity::utility_suite::*;
+use sigmaos_kernel::productivity::{AudioChannel, SigmaMediaEngine, GLOBAL_MEDIA_ENGINE};
+use sigmaos_kernel::resilience::{FsSnapshot, SigmaTimeshift, GLOBAL_TIMESHIFT};
+use sigmaos_kernel::security::forensics::{AnonSurfShunt, AppSandboxEngine, RoutingMode, SandboxPolicy};
+use sigmaos_kernel::security::{
     CapabilityToken, DefensiveAuditSystem, ForensicStorageFilter, Permission, GLOBAL_ANONSURF,
     GLOBAL_FORENSIC, GLOBAL_SANDBOX,
 };
 use std::collections::BTreeMap;
 
-use sigmaos::kernel::process::ProcessState;
-use sigmaos::kernel::{
+use sigmaos_kernel::kernel::process::ProcessState;
+use sigmaos_kernel::kernel::{
     AdaptivePolicy, AdvancedAlgorithmsManager, Apc, ApcQueue, ArchitectureEngine, AuditBlock,
     CircularDoublyLinkedList, CpuArchitectureClass, CpuRegisters, EdfTask, HardwareException,
     InstructionCyclePhase as ArchInstructionCyclePhase, InstructionCyclePhase, InterruptClass,
@@ -757,7 +757,7 @@ mod tests {
 
         // Submitting command buffer triggers simulated hardware hang (TDR recovery)
         let res = gpu.submit_command_buffer(cmd_buf);
-        assert_eq!(res, Err(sigmaos::drivers::GpuError::HardwareHang));
+        assert_eq!(res, Err(sigmaos_kernel::drivers::GpuError::HardwareHang));
 
         // After TDR reset, hardware status is ready, bound_pipeline_id is reset, total hangs incremented
         assert!(gpu.reset_state.is_hardware_ready);
