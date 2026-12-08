@@ -92,39 +92,3 @@ pub use pf_firewall::{
 
 pub mod sovereign_networking_stack_and_daemons_pr;
 pub use sovereign_networking_stack_and_daemons_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v61_pr;
-pub use sovereign_networking_stack_and_daemons_v61_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v62_pr;
-pub use sovereign_networking_stack_and_daemons_v62_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v63_pr;
-pub use sovereign_networking_stack_and_daemons_v63_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v64_pr;
-pub use sovereign_networking_stack_and_daemons_v64_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v65_pr;
-pub use sovereign_networking_stack_and_daemons_v65_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v76_pr;
-pub use sovereign_networking_stack_and_daemons_v76_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v85_pr;
-pub use sovereign_networking_stack_and_daemons_v85_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v86_pr;
-pub use sovereign_networking_stack_and_daemons_v86_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v87_pr;
-pub use sovereign_networking_stack_and_daemons_v87_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v88_pr;
-pub use sovereign_networking_stack_and_daemons_v88_pr::*;
-
-pub mod sovereign_networking_stack_and_daemons_v89_pr;
-pub use sovereign_networking_stack_and_daemons_v89_pr::*;
-
-pub mod sovereign_network_development_and_pr_suite;
-pub use sovereign_network_development_and_pr_suite::*;

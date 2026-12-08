@@ -177,12 +177,6 @@ pub use sovereign_kernel_pr_gateway::*;
 pub mod sovereign_linux_bsd_kernel_innovations_pr;
 pub use sovereign_linux_bsd_kernel_innovations_pr::*;
 
-pub mod sovereign_kernel_advanced_os_parity_pr;
-pub use sovereign_kernel_advanced_os_parity_pr::*;
-
-pub mod sovereign_kernel_distro_parity_pr;
-pub use sovereign_kernel_distro_parity_pr::*;
-
 pub mod sovereign_kernel_open_source_os_innovations_pr;
 pub use sovereign_kernel_open_source_os_innovations_pr::*;
 
@@ -192,29 +186,11 @@ pub use sovereign_kernel_nextgen_distro_innovations_pr::*;
 pub mod sovereign_kernel_open_source_os_distro_breakthroughs_pr;
 pub use sovereign_kernel_open_source_os_distro_breakthroughs_pr::*;
 
-pub mod sovereign_kernel_open_source_os_distro_advancements_v65_pr;
-pub use sovereign_kernel_open_source_os_distro_advancements_v65_pr::*;
-
-pub mod sovereign_kernel_open_source_os_distro_advancements_v68_pr;
-pub use sovereign_kernel_open_source_os_distro_advancements_v68_pr::*;
-
-pub mod sovereign_kernel_open_source_os_distro_innovations_v72_pr;
-pub use sovereign_kernel_open_source_os_distro_innovations_v72_pr::*;
-
-pub mod sovereign_kernel_open_source_os_distro_advancements_v75_pr;
-pub use sovereign_kernel_open_source_os_distro_advancements_v75_pr::*;
-
-pub mod sovereign_kernel_open_source_os_distro_advancements_v80_pr;
-pub use sovereign_kernel_open_source_os_distro_advancements_v80_pr::*;
-
 pub mod sovereign_clean_code_and_os_principles_engine;
 pub use sovereign_clean_code_and_os_principles_engine::{
     CleanCodeMetricsEvaluator, ResourceAllocationGraph, SolidDesignValidator,
     SovereignCleanCodeAndOsPrinciplesEngine,
 };
-
-pub mod sovereign_kernel_signal_interruption_suite;
-pub use sovereign_kernel_signal_interruption_suite::*;
 
 pub mod low_level_hardware;
 pub use low_level_hardware::*;

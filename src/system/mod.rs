@@ -898,9 +898,6 @@ pub use task_scheduler::{
     ScheduledTask as SchedTask, TaskScheduler, TaskStatus as SchedTaskStatus,
 };
 
-pub mod sovereign_init_and_supervisor_inspirations_pr;
-pub use sovereign_init_and_supervisor_inspirations_pr::*;
-
 pub mod sovereign_init_and_supervisor_advancements_v52;
 pub use sovereign_init_and_supervisor_advancements_v52::*;
 
@@ -919,46 +916,8 @@ pub use sovereign_init_and_supervisor_advancements_v62::*;
 pub mod sovereign_init_and_supervisor_advancements_v63;
 pub use sovereign_init_and_supervisor_advancements_v63::*;
 
-pub mod sovereign_init_and_supervisor_advancements_v63_pr;
-pub use sovereign_init_and_supervisor_advancements_v63_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v88_pr;
-pub use sovereign_init_and_supervisor_advancements_v88_pr::*;
-pub mod sovereign_init_and_supervisor_advancements_v89_pr;
-pub use sovereign_init_and_supervisor_advancements_v89_pr::*;
-pub mod sovereign_init_and_supervisor_advancements_v90_pr;
-pub use sovereign_init_and_supervisor_advancements_v90_pr::*;
-pub mod sovereign_init_and_supervisor_advancements_v92_pr;
-pub use sovereign_init_and_supervisor_advancements_v92_pr::*;
-
 pub mod sovereign_init_and_supervisor_advancements_v67;
 pub use sovereign_init_and_supervisor_advancements_v67::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v68_pr;
-pub use sovereign_init_and_supervisor_advancements_v68_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v69_pr;
-pub use sovereign_init_and_supervisor_advancements_v69_pr::*;
-pub mod sovereign_init_and_supervisor_advancements_v71_pr;
-pub use sovereign_init_and_supervisor_advancements_v71_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v75_pr;
-pub use sovereign_init_and_supervisor_advancements_v75_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v76_pr;
-pub use sovereign_init_and_supervisor_advancements_v76_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v77_pr;
-pub use sovereign_init_and_supervisor_advancements_v77_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v78_pr;
-pub use sovereign_init_and_supervisor_advancements_v78_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v79_pr;
-pub use sovereign_init_and_supervisor_advancements_v79_pr::*;
-
-pub mod sovereign_init_and_supervisor_advancements_v82_pr;
-pub use sovereign_init_and_supervisor_advancements_v82_pr::*;
 
 pub use mint_tools::{
     get_system_tools, init_system_tools, BackupConfig, BackupJob as MintBackupJob,

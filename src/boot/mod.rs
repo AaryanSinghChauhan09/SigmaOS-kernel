@@ -76,29 +76,5 @@ pub use sovereign_multi_distro_bootloader::{
     RefindMenuEntry, SovereignMultiDistroBootloaderEngine, SystemdBootBlsEntry, UniversalBootEntry,
 };
 
-pub mod sovereign_assembly_bootstrap_pr_suite;
-pub use sovereign_assembly_bootstrap_pr_suite::*;
-
-pub mod sovereign_kernel_and_bootloader_advancements_v47_pr;
-pub use sovereign_kernel_and_bootloader_advancements_v47_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v52_pr;
-pub use sovereign_kernel_and_boot_innovations_v52_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v53_pr;
-pub use sovereign_kernel_and_boot_innovations_v53_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v61_pr;
-pub use sovereign_kernel_and_boot_innovations_v61_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v86_pr;
-pub use sovereign_kernel_and_boot_innovations_v86_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v87_pr;
-pub use sovereign_kernel_and_boot_innovations_v87_pr::*;
-
-pub mod sovereign_kernel_and_boot_innovations_v88_pr;
-pub use sovereign_kernel_and_boot_innovations_v88_pr::*;
-
 pub mod bare_metal_independent_boot_system;
 pub use bare_metal_independent_boot_system::*;

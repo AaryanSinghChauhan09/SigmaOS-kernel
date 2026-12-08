@@ -41,56 +41,13 @@ pub use vendor_hardware::{
 pub mod sovereign_virtualization_and_containers_pr;
 pub use sovereign_virtualization_and_containers_pr::*;
 
-pub mod sovereign_virtualization_and_containers_v61_pr;
-pub use sovereign_virtualization_and_containers_v61_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v63_pr;
-pub use sovereign_virtualization_and_containers_v63_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v65_pr;
-pub use sovereign_virtualization_and_containers_v65_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v67_pr;
-pub use sovereign_virtualization_and_containers_v67_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v68_pr;
-pub use sovereign_virtualization_and_containers_v68_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v81_pr;
-pub use sovereign_virtualization_and_containers_v81_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v74_pr;
-pub use sovereign_virtualization_and_containers_v74_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v86_pr;
-pub use sovereign_virtualization_and_containers_v86_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v87_pr;
-pub use sovereign_virtualization_and_containers_v87_pr::*;
-
-pub mod sovereign_virtualization_and_containers_v88_pr;
-pub use sovereign_virtualization_and_containers_v88_pr::*;
-pub mod sovereign_virtualization_and_containers_v89_pr;
-pub use sovereign_virtualization_and_containers_v89_pr::*;
-pub mod sovereign_virtualization_and_containers_v90_pr;
-pub use sovereign_virtualization_and_containers_v90_pr::*;
-pub mod sovereign_virtualization_and_containers_v91_pr;
-pub use sovereign_virtualization_and_containers_v91_pr::*;
-pub mod sovereign_virtualization_and_containers_v80_pr;
-pub use sovereign_virtualization_and_containers_v80_pr::*;
 pub mod namespaces;
 pub use namespaces::*;
-pub mod sovereign_virtualization_and_containers_v78_pr;
-pub use sovereign_virtualization_and_containers_v78_pr::*;
-pub mod sovereign_virtualization_and_containers_v66_pr;
-pub use sovereign_virtualization_and_containers_v66_pr::*;
 pub mod container;
 pub use container::*;
 pub mod deterministic;
 pub use deterministic::*;
 pub mod cgroups;
 pub use cgroups::*;
-pub mod sovereign_virtualization_and_containers_v77_pr;
-pub use sovereign_virtualization_and_containers_v77_pr::*;
 pub mod advanced_virt;
 pub use advanced_virt::*;

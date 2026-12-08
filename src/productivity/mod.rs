@@ -21,10 +21,6 @@ pub mod screen_recorder;
 pub mod screenshot;
 pub mod sigma_office;
 pub mod sigmadev;
-pub mod sovereign_application_replacements_pr_suite;
-pub mod sovereign_application_replacements_v2_pr_suite;
-pub mod sovereign_application_replacements_v3_pr_suite;
-pub mod sovereign_application_replacements_v4_pr_suite;
 pub mod sovereign_apps;
 pub mod sovereign_office_suite_innovations_v5;
 pub mod sovereign_office_suite_innovations_v6;
@@ -58,53 +54,6 @@ pub use gamification::{
 pub use media::{AudioChannel, SigmaMediaEngine, GLOBAL_MEDIA_ENGINE};
 pub use reminders_advanced::{
     EnhancedRemindersEngine, RecurrencePattern, ReminderItem, ReminderPriority,
-};
-pub use sovereign_application_replacements_pr_suite::{
-    BrowserSandboxPolicy, ChatProtocolDriver, CodecDecodersAvailable, CompressionFormatKind,
-    ContainerIsolationLevel, DocumentFileType, EmailSecurityProtocol, EncryptionVaultAlgorithm,
-    FileManagerLayout, LayerBlendMode, OfficeSuiteComponent, P2pEncryptionMode, PartitionTableKind,
-    SovereignAppPrProposalManifest, SovereignApplicationReplacementsPrGateway,
-    SovereignArchiveCompressionPrEngine, SovereignBittorrentP2pClientPrEngine,
-    SovereignBrowserEnginePrEngine, SovereignDiskPartitionStoragePrEngine,
-    SovereignDocumentViewerPrEngine, SovereignEditorEmulationMode,
-    SovereignFileManagerMatrixPrEngine, SovereignLibreOfficeSuitePrEngine,
-    SovereignMediaPlayerAudioStudioPrEngine, SovereignPasswordVaultPassPrEngine,
-    SovereignRasterGraphicsPrEngine, SovereignSystemMonitorProcessPrEngine,
-    SovereignTerminalMultiplexerPrEngine, SovereignTextEditorsPrEngine,
-    SovereignThunderbirdEmailPrEngine, TerminalGraphicsProtocol, VfsMountProtocol,
-};
-pub use sovereign_application_replacements_v2_pr_suite::{
-    BrowserV2SecurityFeature, SovereignAppV2PrProposalManifest,
-    SovereignApplicationReplacementsV2PrGateway, SovereignArchiveCompressorV2PrEngine,
-    SovereignBrowserEngineV2PrEngine, SovereignDiskPartitionManagerV2PrEngine,
-    SovereignDocumentViewerV2PrEngine, SovereignEmailClientV2PrEngine,
-    SovereignFileManagerV2PrEngine, SovereignMatrixIrcMessengerV2PrEngine,
-    SovereignMediaPlayerStudioV2PrEngine, SovereignOfficeSuiteV2PrEngine,
-    SovereignP2pTorrentClientV2PrEngine, SovereignPasswordVaultV2PrEngine,
-    SovereignRasterGraphicsV2PrEngine, SovereignSystemMonitorV2PrEngine,
-    SovereignTerminalMultiplexerV2PrEngine, SovereignTextEditorV2PrEngine,
-};
-pub use sovereign_application_replacements_v3_pr_suite::{
-    BrowserV3SecurityFeature, SovereignAppV3PrProposalManifest,
-    SovereignApplicationReplacementsV3PrGateway, SovereignArchiveCompressorV3PrEngine,
-    SovereignBrowserEngineV3PrEngine, SovereignDiskPartitionManagerV3PrEngine,
-    SovereignDocumentViewerV3PrEngine, SovereignEmailClientV3PrEngine,
-    SovereignFileManagerV3PrEngine, SovereignMatrixIrcMessengerV3PrEngine,
-    SovereignMediaPlayerStudioV3PrEngine, SovereignOfficeSuiteV3PrEngine,
-    SovereignP2pTorrentClientV3PrEngine, SovereignPasswordVaultV3PrEngine,
-    SovereignRasterGraphicsV3PrEngine, SovereignSystemMonitorV3PrEngine,
-    SovereignTerminalMultiplexerV3PrEngine, SovereignTextEditorV3PrEngine,
-};
-pub use sovereign_application_replacements_v4_pr_suite::{
-    BrowserV4SecurityFeature, SovereignAppV4PrProposalManifest,
-    SovereignApplicationReplacementsV4PrGateway, SovereignArchiveCompressorV4PrEngine,
-    SovereignBrowserEngineV4PrEngine, SovereignDiskPartitionManagerV4PrEngine,
-    SovereignDocumentViewerV4PrEngine, SovereignEmailClientV4PrEngine,
-    SovereignFileManagerV4PrEngine, SovereignMatrixIrcMessengerV4PrEngine,
-    SovereignMediaPlayerStudioV4PrEngine, SovereignOfficeSuiteV4PrEngine,
-    SovereignP2pTorrentClientV4PrEngine, SovereignPasswordVaultV4PrEngine,
-    SovereignRasterGraphicsV4PrEngine, SovereignSystemMonitorV4PrEngine,
-    SovereignTerminalMultiplexerV4PrEngine, SovereignTextEditorV4PrEngine,
 };
 pub use sovereign_apps::{
     ProductivityTask, SigmaOfficeDocument, SigmaTasksBoard, SigmaVaultContainer, TaskPriority,

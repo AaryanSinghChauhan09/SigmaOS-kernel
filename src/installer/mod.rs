@@ -17,4 +17,3 @@ pub mod migration_installer_pipeline;
 pub mod recovery;
 pub mod safe_installer;
 pub use migration_installer_pipeline::*;
-

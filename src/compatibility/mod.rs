@@ -24,7 +24,6 @@ pub mod cross_platform;
 pub mod cross_platform_kernel;
 pub mod fedora;
 pub mod fedora_domination;
-pub mod fedora_missing_components;
 pub mod sovereign_fedora_pr_components_engine;
 pub use sovereign_fedora_pr_components_engine::*;
 pub mod sovereign_mint_pr_components_engine;
@@ -41,20 +40,6 @@ pub use zorin::{
 };
 
 pub use fedora_domination::*;
-pub use fedora_missing_components::{
-    BodhiStatus, BodhiUpdateRecord, BodhiUpdateType, CoprRepository, CryptoPolicyProfile,
-    FedoraBodhiUpdateEngine, FedoraContainerStackEngine, FedoraCoprBuildGatewayEngine,
-    FedoraCryptoPoliciesEngine, FedoraGreenwaveDecisionEngine, FedoraKojiBuildSystemEngine,
-    FedoraMockChrootBuilderEngine, FedoraOpenQaTestGatewayEngine, FedoraPagureForgeEngine,
-    FedoraRpmostreeAtomicEngine, FedoraWaiverDbEngine, GreenwaveDecisionStatus,
-    GreenwavePolicyRequirement, KojiBuildTask, KojiTaskState, MockChrootProfile, OciContainerImage,
-    OpenQaJobStatus, OpenQaTestJob, PagurePullRequest, RpmOstreeDeployment,
-    SovereignFedoraEcosystemSuite, WaiverRecord,
-};
-pub use fedora_missing_components::{
-    Dnf5Advisory, FedoraAnacondaKickstartEngine, FedoraDnf5PackageEngine, FedoraMockChrootBuilder,
-    FedoraSssdFreeIpaEngine, KickstartPartition, MockChrootConfig,
-};
 pub mod freebsd_jails;
 pub mod freedos;
 pub mod gap_closure;
@@ -133,7 +118,6 @@ pub mod oldlinux;
 pub mod open_source_dominance;
 pub mod open_source_tier1;
 pub mod opensuse_slackware;
-pub mod ubuntu_missing_components;
 pub use opensuse_slackware::*;
 pub mod overtake;
 pub mod penetration_assistant;
@@ -327,7 +311,6 @@ pub mod mint_sigmaos_coexistence_interop_engine;
 pub mod mint_sigmaos_complete_gap_closure;
 pub mod mint_sigmaos_federated_desktop_engine;
 pub mod mint_sigmaos_migration_bridge;
-pub mod mint_sigmaos_pinnacle_ecosystem_suite;
 pub mod mint_sigmaos_vanguard_subsystem_suite;
 pub mod posix_signals;
 pub mod pthreads;
@@ -343,7 +326,6 @@ pub use mint_sigmaos_coexistence_interop_engine::*;
 pub use mint_sigmaos_complete_gap_closure::*;
 pub use mint_sigmaos_federated_desktop_engine::*;
 pub use mint_sigmaos_migration_bridge::*;
-pub use mint_sigmaos_pinnacle_ecosystem_suite::*;
 pub use mint_sigmaos_vanguard_subsystem_suite::*;
 
 // ─── Extended Modules ──────────────────────────────────────
