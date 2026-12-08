@@ -36,6 +36,7 @@ impl SystemTime {
     }
 }
 
+#[derive(Default)]
 pub struct Duration;
 impl Duration {
     pub fn from_secs(_s: u64) -> Self {
@@ -408,7 +409,7 @@ impl SystemSnapshotManager {
     ) -> Result<SnapshotResult, SnapshotError> {
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap()
+            .unwrap_or_default()
             .as_secs();
 
         let snapshot_id = format!("snapshot_{}", timestamp);
