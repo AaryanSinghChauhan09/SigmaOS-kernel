@@ -43,22 +43,26 @@ pub enum NixHashAlgo {
 pub struct NixHash(pub String);
 
 impl NixHash {
-    /// Create a new hash from raw bytes (simulated for no_std)
-    pub fn from_bytes(algo: NixHashAlgo, data: &[u8]) -> Self {
-        // Simulated hash: FNV-1a over bytes for deterministic testing
-        let mut h: u64 = 0xcbf29ce484222325;
-        for &b in data {
-            h ^= b as u64;
-            h = h.wrapping_mul(0x100000001b3);
-        }
-        let algo_str = match algo {
-            NixHashAlgo::Sha256 => "sha256",
-            NixHashAlgo::Sha512 => "sha512",
-            NixHashAlgo::Blake3 => "blake3",
-            NixHashAlgo::Md5 => "md5",
+    /// Create a new hash from raw bytes using the requested algorithm.
+    /// Returns an error for algorithms without an implementation
+    /// (Blake3, Md5) rather than silently substituting a weaker hash.
+    pub fn try_from_bytes(algo: NixHashAlgo, data: &[u8]) -> Result<Self, &'static str> {
+        use sha2::Digest;
+        let (algo_str, digest) = match algo {
+            NixHashAlgo::Sha256 => ("sha256", sha2::Sha256::digest(data).to_vec()),
+            NixHashAlgo::Sha512 => ("sha512", sha2::Sha512::digest(data).to_vec()),
+            NixHashAlgo::Blake3 => return Err("blake3 not available"),
+            NixHashAlgo::Md5 => return Err("md5 not available"),
         };
-        // Nix uses base32; we simulate with hex for simplicity
-        Self(alloc::format!("{}:{:016x}", algo_str, h))
+        // Nix encodes digests in base32; hex is used here — it is
+        // unambiguous and equally content-addressing.
+        let hex: String = digest.iter().map(|b| alloc::format!("{b:02x}")).collect();
+        Ok(Self(alloc::format!("{}:{}", algo_str, hex)))
+    }
+
+    /// SHA-256 hash — the default for store paths and NAR hashes.
+    pub fn sha256(data: &[u8]) -> Self {
+        Self::try_from_bytes(NixHashAlgo::Sha256, data).expect("sha256 is always available")
     }
 
     pub fn as_str(&self) -> &str {
@@ -135,7 +139,7 @@ pub struct NixStorePath {
 
 impl NixStorePath {
     pub fn new(path: String, name: String, hash: NixHash, nar_size: u64) -> Self {
-        let nar_hash = NixHash::from_bytes(NixHashAlgo::Sha256, path.as_bytes());
+        let nar_hash = NixHash::sha256(path.as_bytes());
         Self {
             path,
             name,
@@ -311,12 +315,15 @@ impl NixStore {
             for (out_name, output) in &drv.outputs {
                 let path = output.store_path.clone();
                 if !self.paths.contains_key(&path) {
-                    let hash = NixHash::from_bytes(NixHashAlgo::Sha256, path.as_bytes());
+                    // No artifact is produced by this metadata-only
+                    // realise; nar_size is 0 until a real build backend
+                    // is attached.
+                    let hash = NixHash::sha256(path.as_bytes());
                     let store_path = NixStorePath::new(
                         path.clone(),
                         alloc::format!("{}-{}", drv.name, out_name),
                         hash,
-                        1024 * 1024, // 1MB simulated
+                        0,
                     );
                     self.register_path(store_path);
                 }
@@ -434,21 +441,37 @@ mod tests {
 
     #[test]
     fn test_nix_hash_deterministic() {
-        let h1 = NixHash::from_bytes(NixHashAlgo::Sha256, b"hello world");
-        let h2 = NixHash::from_bytes(NixHashAlgo::Sha256, b"hello world");
+        let h1 = NixHash::sha256(b"hello world");
+        let h2 = NixHash::sha256(b"hello world");
         assert_eq!(h1, h2); // Same input = same hash (reproducible)
     }
 
     #[test]
     fn test_nix_hash_different_inputs() {
-        let h1 = NixHash::from_bytes(NixHashAlgo::Sha256, b"bash-5.2");
-        let h2 = NixHash::from_bytes(NixHashAlgo::Sha256, b"bash-5.3");
+        let h1 = NixHash::sha256(b"bash-5.2");
+        let h2 = NixHash::sha256(b"bash-5.3");
         assert_ne!(h1, h2); // Different inputs = different hash
     }
 
     #[test]
+    fn test_nix_hash_is_real_sha256() {
+        // Known-answer: SHA-256("abc") = ba7816bf...
+        let h = NixHash::sha256(b"abc");
+        assert!(h.as_str().starts_with(
+            "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        ));
+    }
+
+    #[test]
+    fn test_nix_hash_unsupported_algo_errors() {
+        assert!(NixHash::try_from_bytes(NixHashAlgo::Blake3, b"x").is_err());
+        assert!(NixHash::try_from_bytes(NixHashAlgo::Md5, b"x").is_err());
+        assert!(NixHash::try_from_bytes(NixHashAlgo::Sha512, b"x").is_ok());
+    }
+
+    #[test]
     fn test_store_path_format() {
-        let hash = NixHash::from_bytes(NixHashAlgo::Sha256, b"bash-5.2");
+        let hash = NixHash::sha256(b"bash-5.2");
         let path = hash.to_store_path("bash-5.2");
         assert!(path.starts_with("/sigma/store/"));
         assert!(path.contains("bash-5.2"));
@@ -457,7 +480,7 @@ mod tests {
     #[test]
     fn test_store_register_path() {
         let mut store = NixStore::new();
-        let hash = NixHash::from_bytes(NixHashAlgo::Sha256, b"test-pkg-1.0");
+        let hash = NixHash::sha256(b"test-pkg-1.0");
         let path_str = hash.to_store_path("test-pkg-1.0");
         let sp = NixStorePath::new(path_str.clone(), String::from("test-pkg-1.0"), hash, 512);
         store.register_path(sp);
@@ -496,8 +519,8 @@ mod tests {
     #[test]
     fn test_garbage_collection() {
         let mut store = NixStore::new();
-        let hash1 = NixHash::from_bytes(NixHashAlgo::Sha256, b"pkg1");
-        let hash2 = NixHash::from_bytes(NixHashAlgo::Sha256, b"pkg2");
+        let hash1 = NixHash::sha256(b"pkg1");
+        let hash2 = NixHash::sha256(b"pkg2");
         let path1 = hash1.to_store_path("pkg1");
         let path2 = hash2.to_store_path("pkg2");
 
@@ -531,8 +554,8 @@ mod tests {
     #[test]
     fn test_closure_computation() {
         let mut store = NixStore::new();
-        let hash_a = NixHash::from_bytes(NixHashAlgo::Sha256, b"dep-a");
-        let hash_b = NixHash::from_bytes(NixHashAlgo::Sha256, b"pkg-b");
+        let hash_a = NixHash::sha256(b"dep-a");
+        let hash_b = NixHash::sha256(b"pkg-b");
         let path_a = hash_a.to_store_path("dep-a");
         let path_b = hash_b.to_store_path("pkg-b");
 
