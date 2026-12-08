@@ -89,8 +89,8 @@ pub use wireguard_sovereign::{SovereignWireGuardTunnel, WgPeer, WgSessionState};
 // ─── Secure peer tunnel (X25519 + Ed25519 + ChaCha20-Poly1305) ────────────────
 pub mod secure_tunnel;
 pub use secure_tunnel::{
-    Ed25519Identity, SecureTunnel, SessionState, TunnelSession, TunnelStats,
-    X25519Keypair, x25519_keypair_from_seed, x25519_shared,
+    x25519_keypair_from_seed, x25519_shared, Ed25519Identity, SecureTunnel, SessionState,
+    TunnelSession, TunnelStats, X25519Keypair,
 };
 
 pub mod virtual_switch;

@@ -33,21 +33,23 @@ fn x25519_public(secret: &[u8; 32]) -> [u8; 32] {
 }
 
 fn x25519_shared(secret: &[u8; 32], peer_public: &[u8; 32]) -> [u8; 32] {
-    MontgomeryPoint(*peer_public).mul_clamped(*secret).to_bytes()
+    MontgomeryPoint(*peer_public)
+        .mul_clamped(*secret)
+        .to_bytes()
 }
 
 /// X25519-based key encapsulation (ephemeral DH). Not post-quantum.
-pub struct KyberKem {
+pub struct X25519Kem {
     pub public_key: [u8; 32],
     pub private_key: [u8; 32],
 }
 
-impl KyberKem {
+impl X25519Kem {
     /// Generate a new X25519 key pair from the OS CSPRNG.
     pub fn new() -> Self {
         let private_key = x25519_clamp(random_bytes::<32>());
         let public_key = x25519_public(&private_key);
-        KyberKem {
+        X25519Kem {
             public_key,
             private_key,
         }
@@ -75,25 +77,25 @@ impl KyberKem {
     }
 }
 
-impl Default for KyberKem {
+impl Default for X25519Kem {
     fn default() -> Self {
         Self::new()
     }
 }
 
 /// Ed25519 digital signature (classical, not post-quantum).
-pub struct DilithiumSignature {
+pub struct Ed25519Signer {
     signing: SigningKey,
     verifying: VerifyingKey,
 }
 
-impl DilithiumSignature {
+impl Ed25519Signer {
     /// Generate a new Ed25519 keypair from the OS CSPRNG.
     pub fn new() -> Self {
         let seed = random_bytes::<32>();
         let signing = SigningKey::from_bytes(&seed);
         let verifying = signing.verifying_key();
-        DilithiumSignature { signing, verifying }
+        Ed25519Signer { signing, verifying }
     }
 
     /// Our Ed25519 verifying key.
@@ -118,13 +120,13 @@ impl DilithiumSignature {
     }
 }
 
-impl Default for DilithiumSignature {
+impl Default for Ed25519Signer {
     fn default() -> Self {
         Self::new()
     }
 }
 
-/// Dynamic, rotatable, ephemeral post-quantum secure capability token
+/// Dynamic, rotatable, ephemeral rotating capability token
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RotatableToken {
     pub token_id: u32,
@@ -135,16 +137,16 @@ pub struct RotatableToken {
 }
 
 /// High-speed post-quantum token rotation bus
-pub struct PqcTokenRotationBus {
+pub struct TokenRotationBus {
     pub active_tokens: Vec<RotatableToken>,
     pub max_operations: u32,
     pub ttl_seconds: u64,
     pub next_id: u32,
 }
 
-impl PqcTokenRotationBus {
+impl TokenRotationBus {
     pub fn new(max_operations: u32, ttl_seconds: u64) -> Self {
-        PqcTokenRotationBus {
+        TokenRotationBus {
             active_tokens: Vec::new(),
             max_operations,
             ttl_seconds,
@@ -199,17 +201,17 @@ impl PqcTokenRotationBus {
     }
 }
 
-/// Zero-Trust Gater verifying rotatable post-quantum capability tokens before syscall authorization
-pub struct PqcZeroTrustGater {
-    pub bus: PqcTokenRotationBus,
-    pub sig_verifier: DilithiumSignature,
+/// Zero-Trust Gater verifying rotatable capability tokens before syscall authorization
+pub struct ZeroTrustGater {
+    pub bus: TokenRotationBus,
+    pub sig_verifier: Ed25519Signer,
 }
 
-impl PqcZeroTrustGater {
-    pub fn new(bus: PqcTokenRotationBus) -> Self {
-        PqcZeroTrustGater {
+impl ZeroTrustGater {
+    pub fn new(bus: TokenRotationBus) -> Self {
+        ZeroTrustGater {
             bus,
-            sig_verifier: DilithiumSignature::new(),
+            sig_verifier: Ed25519Signer::new(),
         }
     }
 
@@ -238,9 +240,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_kyber_key_exchange() {
-        let alice_kem = KyberKem::new();
-        let bob_kem = KyberKem::new();
+    fn test_x25519_key_exchange() {
+        let alice_kem = X25519Kem::new();
+        let bob_kem = X25519Kem::new();
 
         let (ciphertext, alice_secret) = alice_kem.encapsulate(&bob_kem.public_key);
         assert!(!ciphertext.is_empty());
@@ -251,8 +253,8 @@ mod tests {
     }
 
     #[test]
-    fn test_dilithium_signing() {
-        let signer = DilithiumSignature::new();
+    fn test_ed25519_signing() {
+        let signer = Ed25519Signer::new();
         let message = b"SyscallReadPayload";
         let signature = signer.sign(message);
         assert!(!signature.is_empty());
@@ -261,13 +263,13 @@ mod tests {
         assert!(signer.verify(message, &signature, &pubkey));
         assert!(!signer.verify(b"TamperedMessage", &signature, &pubkey));
         // Wrong key must not verify.
-        let other = DilithiumSignature::new();
+        let other = Ed25519Signer::new();
         assert!(!signer.verify(message, &signature, &other.verifying_key()));
     }
 
     #[test]
-    fn test_pqc_token_rotation() {
-        let mut bus = PqcTokenRotationBus::new(5, 10);
+    fn test_token_rotation() {
+        let mut bus = TokenRotationBus::new(5, 10);
         let token = bus.mint_token(0b111, 100);
         assert_eq!(token.operations_left, 5);
         assert_eq!(token.expiration_timestamp, 110);
@@ -284,21 +286,21 @@ mod tests {
     }
 
     // =========================================================================
-    // PQC TPM HARDWARE ENCLAVE GATE
+    // TPM HARDWARE ENCLAVE GATE
     // =========================================================================
 
-    pub struct PqcTpmHardwareEnclaveGate {
+    pub struct TpmHardwareEnclaveGate {
         pub pcr_index: u32,
         pub pcr_digest: String,
-        pub token_rotation_bus: PqcTokenRotationBus,
+        pub token_rotation_bus: TokenRotationBus,
     }
 
-    impl PqcTpmHardwareEnclaveGate {
+    impl TpmHardwareEnclaveGate {
         pub fn new(pcr_index: u32, pcr_digest: &str) -> Self {
             Self {
                 pcr_index,
                 pcr_digest: pcr_digest.to_string(),
-                token_rotation_bus: PqcTokenRotationBus::new(10, 300),
+                token_rotation_bus: TokenRotationBus::new(10, 300),
             }
         }
 
@@ -312,17 +314,17 @@ mod tests {
     }
 
     #[test]
-    fn test_pqc_tpm_hardware_enclave_gate() {
-        let mut gate = PqcTpmHardwareEnclaveGate::new(7, "pcr7_sha256_hash_123");
+    fn test_tpm_hardware_enclave_gate() {
+        let mut gate = TpmHardwareEnclaveGate::new(7, "pcr7_sha256_hash_123");
         assert!(gate.attest_hardware_pcr("pcr7_sha256_hash_123"));
         let token = gate.generate_elevation_token(1000);
         assert_eq!(token.bits, 0b1111);
     }
 
     #[test]
-    fn test_pqc_zero_trust_gating() {
-        let bus = PqcTokenRotationBus::new(2, 5);
-        let mut gater = PqcZeroTrustGater::new(bus);
+    fn test_zero_trust_gating() {
+        let bus = TokenRotationBus::new(2, 5);
+        let mut gater = ZeroTrustGater::new(bus);
 
         let token = gater.bus.mint_token(0b10, 100);
         let payload = b"NetworkWriteAction";

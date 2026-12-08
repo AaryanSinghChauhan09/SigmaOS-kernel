@@ -45,7 +45,9 @@ fn scalar_mult_base(scalar: &[u8; 32]) -> [u8; 32] {
 }
 
 fn scalar_mult(peer_public: &[u8; 32], scalar: &[u8; 32]) -> [u8; 32] {
-    MontgomeryPoint(*peer_public).mul_clamped(*scalar).to_bytes()
+    MontgomeryPoint(*peer_public)
+        .mul_clamped(*scalar)
+        .to_bytes()
 }
 
 /// Deterministic X25519 keypair from a 32-byte seed (clamped per RFC 7748).
@@ -297,21 +299,18 @@ impl SecureTunnel {
         let ee = x25519_shared(&session.local_ephemeral.secret, peer_ephemeral_public);
         let se = x25519_shared(&self.local_static_x25519.secret, peer_ephemeral_public);
         let es = x25519_shared(&session.local_ephemeral.secret, &session.peer_static_x25519);
-        let ss = x25519_shared(&self.local_static_x25519.secret, &session.peer_static_x25519);
+        let ss = x25519_shared(
+            &self.local_static_x25519.secret,
+            &session.peer_static_x25519,
+        );
         let mut components = [ee, se, es, ss];
         components.sort();
 
         // Canonical transcript: sorted public keys so initiator/responder
         // serialize identically.
-        let mut eph_pubs = [
-            session.local_ephemeral.public,
-            *peer_ephemeral_public,
-        ];
+        let mut eph_pubs = [session.local_ephemeral.public, *peer_ephemeral_public];
         eph_pubs.sort();
-        let mut static_pubs = [
-            self.local_static_x25519.public,
-            session.peer_static_x25519,
-        ];
+        let mut static_pubs = [self.local_static_x25519.public, session.peer_static_x25519];
         static_pubs.sort();
 
         let mut transcript = Sha256::new();

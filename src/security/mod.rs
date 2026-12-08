@@ -14,6 +14,7 @@ pub mod arm_pac;
 pub mod audit;
 pub mod bsd_hardening;
 pub mod capability;
+pub mod capability_enclave;
 pub mod capsicum;
 pub mod capsicum_wrapper;
 pub mod filesystem_encryption;
@@ -23,7 +24,6 @@ pub mod ima_evm;
 pub mod intel_cet;
 pub mod lockdown;
 pub mod pledge_unveil;
-pub mod pqc_enclave;
 pub mod sigma_pledge;
 pub mod sigma_unveil;
 pub mod system_audit;
@@ -68,10 +68,10 @@ pub use deobfuscation::ArithmeticSubstitutionDeobfuscator;
 pub mod kali_components;
 pub mod kali_stack;
 pub mod landlock;
+pub mod measurement;
 pub mod parrot;
 pub mod parrot_kali;
 pub mod parrot_linux;
-pub mod pqc_measurement;
 pub mod prism;
 pub mod qubes_isolation;
 pub mod root_improvement;
@@ -147,6 +147,10 @@ pub use libgksu::{
     GksuAuthBackend, GksuDisplayServer, GksuExecutionRequest, GksuExecutionResult,
     GksuSecurityGuard, LibGksuGraphicalSudoEngine,
 };
+pub use measurement::{
+    Ed25519KernelSignatureVerifier, FedoraCryptoPolicyProfile, HybridMeasurementEngine,
+    SovereignFirmitasAttestationEngine, Tpm2PcrBank, Tpm2PcrRegister, TPM2_PCR_COUNT,
+};
 pub use openbsd_karl::{KarlKernelRelinker, KernelBinarySection, KernelSectionKind};
 pub use pam::{
     AccountTallyModule, PamError, PamGroup, PamModule, PamUser, PasswordQualityModule,
@@ -164,10 +168,6 @@ pub use password::{
 pub use pledge::{
     promises, PledgeError, PledgeManager, PledgeManager as OriginalPledgeManager, PledgePromise,
     PledgePromise as OriginalPledgePromise,
-};
-pub use pqc_measurement::{
-    Ed25519KernelSignatureVerifier, FedoraCryptoPolicyProfile, HybridMeasurementEngine,
-    SovereignFirmitasAttestationEngine, Tpm2PcrBank, Tpm2PcrRegister, TPM2_PCR_COUNT,
 };
 pub use qubes_isolation::*;
 pub use root_improvement::*;

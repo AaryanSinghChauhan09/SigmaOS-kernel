@@ -1,24 +1,24 @@
-// SigmaOS Post-Quantum Hybrid Signature & Firmware Measurement Engine
-// Combines Kyber-1024 KEM with a firmware measurement hash chain
-// for secure-boot / measured-boot narrative
+// SigmaOS Hybrid Signature & Firmware Measurement Engine
+// Combines X25519 ephemeral DH with a SHA-256 firmware measurement hash
+// chain for secure-boot / measured-boot attestation.
 
 use crate::klib::merkle::{MerkleAccumulator, MerkleHash};
-use crate::security::pqc_enclave::KyberKem;
+use crate::security::capability_enclave::X25519Kem;
 use sha2::{Digest, Sha256};
 use std::vec::Vec;
 
-/// Hybrid PQC signature state combining lattice-based KEM with firmware measurements
+/// Hybrid signature state combining ephemeral DH with firmware measurements
 pub struct HybridMeasurementEngine {
-    kem: KyberKem,
+    kem: X25519Kem,
     measurements: MerkleAccumulator,
     firmware_chain: Vec<MerkleHash>,
 }
 
 impl HybridMeasurementEngine {
-    /// Create a new hybrid PQC measurement engine
+    /// Create a new hybrid measurement engine
     pub fn new() -> Self {
         HybridMeasurementEngine {
-            kem: KyberKem::new(),
+            kem: X25519Kem::new(),
             measurements: MerkleAccumulator::new(),
             firmware_chain: Vec::new(),
         }
@@ -31,7 +31,7 @@ impl HybridMeasurementEngine {
         hash
     }
 
-    /// Encapsulate a shared secret using Kyber-1024 KEM
+    /// Encapsulate a shared secret using X25519 ephemeral DH
     pub fn encapsulate(&self, peer_pubkey: &[u8; 32]) -> (Vec<u8>, [u8; 32]) {
         self.kem.encapsulate(peer_pubkey)
     }
@@ -47,7 +47,7 @@ impl HybridMeasurementEngine {
         self.kem.decapsulate(ciphertext)
     }
 
-    /// Produce a hybrid signature digest binding `message` to the KEM-derived
+    /// Produce a hybrid signature digest binding `message` to the DH-derived
     /// shared secret. The same ciphertext must be supplied at verification time so
     /// the secret can be recovered via decapsulation.
     pub fn sign(&self, message: &[u8], ciphertext: &[u8]) -> MerkleHash {
@@ -219,7 +219,8 @@ impl SovereignFirmitasAttestationEngine {
         let _ = self.tpm2_bank.extend_pcr(0, bootloader);
         let _ = self.tpm2_bank.extend_pcr(4, kernel);
 
-        self.measurement_engine.record_firmware_measurement(bootloader);
+        self.measurement_engine
+            .record_firmware_measurement(bootloader);
         self.measurement_engine.record_firmware_measurement(kernel);
 
         self.measurement_engine.measurement_count() == 2
