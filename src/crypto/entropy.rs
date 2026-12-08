@@ -1,14 +1,18 @@
-//! Hardware entropy collection for SigmaOS
-//! Inspired by Linux drivers/char/random.c and FreeBSD sys/dev/random/
-//! Uses XorShift64 PRNG combined with timer-based entropy mixing.
-//! In production: wire to RDRAND/RDSEED (x86_64) or equivalent.
+//! Entropy collection for SigmaOS
+//! Inspired by Linux drivers/char/random.c and FreeBSD sys/dev/random/.
+//! Primary source is the OS CSPRNG (`getrandom(2)`); a xorshift pool mixed
+//! with caller-supplied events is kept as a fallback and for callers that
+//! explicitly want to fold in observed entropy (timer deltas, IRQ timing).
 
 use core::sync::atomic::{AtomicU64, Ordering};
 
-/// Global entropy pool — seeded with a compile-time constant, mixed at runtime.
+/// Global entropy pool — callers may fold observed events in via
+/// [`mix_entropy`]; output bytes always come from the OS CSPRNG when
+/// available so keys are never predictable.
 static ENTROPY_POOL: AtomicU64 = AtomicU64::new(0x_9E37_79B9_7F4A_7C15);
 
-/// XorShift64 — fast non-cryptographic mixing function.
+/// XorShift64 — fast non-cryptographic mixing function used only for the
+/// fallback path and for absorbing caller-supplied events.
 #[inline(always)]
 fn xorshift64(mut x: u64) -> u64 {
     x ^= x << 13;
@@ -24,9 +28,15 @@ pub fn mix_entropy(value: u64) {
     ENTROPY_POOL.store(mixed, Ordering::Relaxed);
 }
 
-/// Fill `buf` with entropy bytes derived from the pool.
+/// Fill `buf` with cryptographically secure random bytes.
+///
+/// Uses `getrandom(2)`; if the OS RNG is unavailable, derives bytes from
+/// the xorshift pool (which callers can strengthen via [`mix_entropy`]).
 pub fn get_entropy_bytes(buf: &mut [u8]) {
-    // Relaxed ordering: entropy mixing does not require synchronization
+    if getrandom::getrandom(buf).is_ok() {
+        return;
+    }
+    // Fallback: pool-derived bytes (documented as weaker than OS CSPRNG).
     let mut state = ENTROPY_POOL.fetch_add(1, Ordering::Relaxed);
     for (i, byte) in buf.iter_mut().enumerate() {
         state = xorshift64(state ^ (i as u64).wrapping_mul(0x517C_C1B7_2722_0A95));
@@ -35,14 +45,15 @@ pub fn get_entropy_bytes(buf: &mut [u8]) {
     mix_entropy(state);
 }
 
-/// Simulate RDRAND on x86_64 — returns entropy from pool until real RDRAND is wired.
-/// Safety: Safe to call from any context; uses atomic operations only.
+/// Returns a random `u64` from the OS CSPRNG (pool fallback if unavailable).
+/// This is *not* a hardware RDRAND instruction — the name is retained for
+/// API compatibility; callers needing RDRAND specifically must use asm.
 pub fn rdrand() -> Option<u64> {
-    let v = ENTROPY_POOL.fetch_add(0xACE1_ACE1, Ordering::Relaxed);
-    Some(xorshift64(v))
+    let mut buf = [0u8; 8];
+    get_entropy_bytes(&mut buf);
+    Some(u64::from_ne_bytes(buf))
 }
 
-#[cfg(test)]
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,13 +69,13 @@ mod tests {
     }
 
     #[test]
-    fn test_mix_changes_output() {
-        let mut buf1 = [0u8; 8];
-        let mut buf2 = [0u8; 8];
-        get_entropy_bytes(&mut buf1);
-        mix_entropy(0xDEAD_BEEF_CAFE_BABE);
-        get_entropy_bytes(&mut buf2);
-        assert_ne!(buf1, buf2, "entropy should differ after mixing");
+    fn test_entropy_bytes_are_random() {
+        // Two consecutive fills must differ (CSPRNG, not a fixed stream).
+        let mut a = [0u8; 32];
+        let mut b = [0u8; 32];
+        get_entropy_bytes(&mut a);
+        get_entropy_bytes(&mut b);
+        assert_ne!(a, b);
     }
 
     #[test]
