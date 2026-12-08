@@ -629,7 +629,5 @@ pub use sigmaos_media_tools::*;
 pub mod sigmaos_terminal_gamemode;
 pub use sigmaos_terminal_gamemode::*;
 
-pub mod elementary_os_ecosystem_expansion_v64;
-pub use elementary_os_ecosystem_expansion_v64::*;
 
 pub mod app_platform;

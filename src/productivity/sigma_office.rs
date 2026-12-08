@@ -740,7 +740,6 @@ impl SovereignZohoDeskMultiChannelKnowledgeBaseEngine {
 }
 
 #[cfg(not(feature = "standalone_test"))]
-pub use super::sovereign_office_suite_innovations_v5::*;
 
 impl Default for SovereignZohoDeskMultiChannelKnowledgeBaseEngine {
     fn default() -> Self {
@@ -1043,24 +1042,6 @@ impl SigmaOffice {
     /// Load document from SigmaFS
     pub fn load_document(&mut self, _path: &str) -> Result<SigmaDocument> {
         Err("Not implemented")
-    }
-
-    /// Execute V8 Enterprise Productivity Suite audit gateway
-    pub fn audit_v8_productivity_suite(
-        &self,
-    ) -> crate::productivity::sovereign_office_suite_innovations_v8::ProductivitySuiteV8AuditManifest
-    {
-        let gateway = crate::productivity::sovereign_office_suite_innovations_v8::SovereignEnterpriseProductivitySuiteV8PrGatewayEngine::new();
-        gateway.audit_suite_v8()
-    }
-
-    /// Execute V9 Enterprise Productivity Suite audit gateway
-    pub fn audit_v9_productivity_suite(
-        &self,
-    ) -> crate::productivity::sovereign_office_suite_innovations_v9::ProductivitySuiteV9AuditManifest
-    {
-        let gateway = crate::productivity::sovereign_office_suite_innovations_v9::SovereignEnterpriseProductivitySuiteV9PrGatewayEngine::new();
-        gateway.audit_suite_v9()
     }
 }
 

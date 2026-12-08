@@ -291,17 +291,7 @@ pub mod sigmaos_server;
 
 pub mod opensuse;
 pub mod sovereign_architecture_development_decision_plan;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v22;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v23;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v24;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v25;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v28;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v29;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v30;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v38;
-pub mod sovereign_linux_bsd_ecosystem_advancements_v41;
 
-pub mod sovereign_mint_sigmaos_innovations_v31;
 pub mod sovereign_sigmaos_repository_innovations;
 pub mod wiki_unimplemented_ideas;
 
@@ -337,71 +327,30 @@ pub use open_suse::*;
 pub mod ubuntu;
 pub use ubuntu::*;
 
-pub mod arch_pacman_v7_bridge;
-pub use arch_pacman_v7_bridge::*;
 
-pub mod sigmaos_v35_hyprland_v2;
-pub use sigmaos_v35_hyprland_v2::*;
 
-pub mod sigma_init_v1;
-pub use sigma_init_v1::{
-    sigma_default_units, BootTarget, InitError, InitManager, RestartPolicy,
-    ServiceUnit as SigmaInitServiceUnit,
-};
 
 pub mod arch_sigmaos_live_installer;
 pub use arch_sigmaos_live_installer::*;
 
-pub mod arch_mkinitcpio_v35;
-pub use arch_mkinitcpio_v35::*;
 
-pub mod sigmaos_wallust_audio_v35;
-pub use sigmaos_wallust_audio_v35::*;
 
-pub mod arch_pacman_hooks_snapper_v35;
-pub use arch_pacman_hooks_snapper_v35::*;
 
-pub mod arch_sigmaos_xdg_desktop_v35;
-pub use arch_sigmaos_xdg_desktop_v35::*;
 
-pub mod arch_sigmaos_live_tui_v35;
-pub use arch_sigmaos_live_tui_v35::*;
 
-pub mod arch_sigmaos_battery_power_v35;
-pub use arch_sigmaos_battery_power_v35::*;
 
-pub mod arch_sigmaos_hotplug_display_v35;
-pub use arch_sigmaos_hotplug_display_v35::*;
 
-pub mod arch_sigmaos_keyboard_input_v35;
-pub use arch_sigmaos_keyboard_input_v35::*;
 
-pub mod arch_sigmaos_notification_daemon_v35;
-pub use arch_sigmaos_notification_daemon_v35::*;
 
-pub mod arch_sigmaos_session_lock_v35;
-pub use arch_sigmaos_session_lock_v35::*;
 
-pub mod arch_sigmaos_xdg_mime_v35;
-pub use arch_sigmaos_xdg_mime_v35::*;
 
-pub mod arch_sigmaos_session_env_v35;
-pub use arch_sigmaos_session_env_v35::*;
 
-pub mod arch_sigmaos_network_manager_v35;
-pub use arch_sigmaos_network_manager_v35::*;
 
-pub mod arch_sigmaos_useradd_pam_v35;
-pub use arch_sigmaos_useradd_pam_v35::*;
 
-pub mod arch_sigmaos_theme_font_v35;
-pub use arch_sigmaos_theme_font_v35::*;
 
-pub mod arch_sigmaos_update_scheduler_v35;
 pub mod linux_bsd_inspirations;
 pub mod linux_bsd_parity_extended;
 pub mod sovereign_distro_dominance;
-pub use arch_sigmaos_update_scheduler_v35::*;
 
 pub use linux_bsd_parity_extended::{
     CloudInitBootstrapEngine, CrossbowVnic, GNUGuixShepherdSupervisor, GuixDerivation,

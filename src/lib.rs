@@ -133,11 +133,9 @@ pub use process::{
     SovereignProcessState, WaitStatus, ZeroCopyIpcChannel, WCONTINUED, WNOHANG, WUNTRACED,
 };
 pub mod tools;
-pub use desktop::elementary_os_ecosystem_expansion_v64::*;
 pub use distro::additional_linux_bsd_components::*;
 // Module-path re-exports so `crate::<module>` resolves under cfg(test)/standalone_test
 pub use distro::sovereign_media_and_distro_unimplemented_innovations::*;
-pub use distro::sovereign_mint_sigmaos_innovations_v31::*;
 pub use distro::sovereign_thousands_distro_components::*;
 pub use distro::sovereign_universal_subsystem_interop::*;
 pub use distro::sovereign_universal_subsystem_interop::*;
