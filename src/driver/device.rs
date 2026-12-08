@@ -224,7 +224,18 @@ pub struct DdeDeviceWrapper {
     pub id: usize,
     pub name: [u8; 64],
     pub base_addr: u32,
-    pub simulated_pci_bar: [u8; 256],
+    /// Backing store for the foreign driver's memory-mapped I/O window.
+    ///
+    /// The DDE translation layer presents this 256-byte window to drivers
+    /// ported from foreign kernels: on bare metal it is backed by the real
+    /// PCI BAR; in hosted/test builds it is an in-process register file so
+    /// translated drivers still observe store/load semantics.
+    pub mmio_window: [u8; 256],
+    /// PCI vendor ID reported by `info()`; 0 when the wrapped device is
+    /// not a PCI function (e.g. legacy port-I/O devices).
+    pub vendor_id: u16,
+    /// PCI device ID reported by `info()`; see [`Self::vendor_id`].
+    pub device_id: u16,
     pub foreign_os_type: [u8; 16],
 }
 
@@ -246,9 +257,18 @@ impl DdeDeviceWrapper {
             id,
             name: name_array,
             base_addr,
-            simulated_pci_bar: [0u8; 256],
+            mmio_window: [0u8; 256],
+            vendor_id: 0,
+            device_id: 0,
             foreign_os_type: os_array,
         }
+    }
+
+    /// Attach PCI identity to the wrapped device.
+    pub fn with_pci_ids(mut self, vendor_id: u16, device_id: u16) -> Self {
+        self.vendor_id = vendor_id;
+        self.device_id = device_id;
+        self
     }
 }
 
@@ -258,14 +278,14 @@ impl Device for DdeDeviceWrapper {
     }
 
     fn read(&mut self, buffer: &mut [u8]) -> Result<usize, DeviceError> {
-        let len = buffer.len().min(self.simulated_pci_bar.len());
-        buffer[..len].copy_from_slice(&self.simulated_pci_bar[..len]);
+        let len = buffer.len().min(self.mmio_window.len());
+        buffer[..len].copy_from_slice(&self.mmio_window[..len]);
         Ok(len)
     }
 
     fn write(&mut self, buffer: &[u8]) -> Result<usize, DeviceError> {
-        let len = buffer.len().min(self.simulated_pci_bar.len());
-        self.simulated_pci_bar[..len].copy_from_slice(&buffer[..len]);
+        let len = buffer.len().min(self.mmio_window.len());
+        self.mmio_window[..len].copy_from_slice(&buffer[..len]);
         Ok(len)
     }
 
@@ -280,8 +300,8 @@ impl Device for DdeDeviceWrapper {
     fn info(&self) -> DeviceInfo {
         let mut info = DeviceInfo::new(DeviceType::Character);
         info.base_address = self.base_addr;
-        info.vendor_id = 0x8086;
-        info.device_id = 0x100e;
+        info.vendor_id = self.vendor_id;
+        info.device_id = self.device_id;
         info
     }
 
@@ -297,8 +317,8 @@ impl UnifiedPeripheral for DdeDeviceWrapper {
 
     fn read_byte(&mut self, offset: u32) -> Result<u8, DeviceError> {
         let idx = offset as usize;
-        if idx < self.simulated_pci_bar.len() {
-            Ok(self.simulated_pci_bar[idx])
+        if idx < self.mmio_window.len() {
+            Ok(self.mmio_window[idx])
         } else {
             Err(DeviceError::InvalidParameter)
         }
@@ -306,8 +326,8 @@ impl UnifiedPeripheral for DdeDeviceWrapper {
 
     fn write_byte(&mut self, offset: u32, value: u8) -> Result<(), DeviceError> {
         let idx = offset as usize;
-        if idx < self.simulated_pci_bar.len() {
-            self.simulated_pci_bar[idx] = value;
+        if idx < self.mmio_window.len() {
+            self.mmio_window[idx] = value;
             Ok(())
         } else {
             Err(DeviceError::InvalidParameter)
