@@ -22,7 +22,7 @@ pub enum QuantizationType {
 }
 
 /// Locate the first available binary from `names` on PATH.
-fn find_binary(names: &[&str]) -> Option<String> {
+pub(crate) fn find_binary(names: &[&str]) -> Option<String> {
     names
         .iter()
         .find(|n| Command::new(n).arg("--version").output().is_ok())

@@ -25,6 +25,8 @@ use std::vec;
 // (no_std only applicable at crate root - removed)
 
 use std::collections::BTreeMap;
+use std::path::Path;
+use std::process::Command;
 use std::string::{String, ToString};
 use std::vec::Vec;
 
@@ -106,6 +108,8 @@ pub struct VoiceRecognizer {
     model: VoiceModel,
     language: String,
     sample_rate: u32,
+    /// Optional whisper.cpp GGUF model enabling real transcription.
+    whisper_gguf: Option<String>,
 }
 
 impl VoiceRecognizer {
@@ -114,32 +118,90 @@ impl VoiceRecognizer {
             model,
             language,
             sample_rate,
+            whisper_gguf: None,
         }
     }
 
-    /// Recognize speech from audio data
+    /// Attach a whisper.cpp GGUF model to enable real speech recognition.
+    pub fn set_whisper_model(&mut self, gguf_path: &str) {
+        self.whisper_gguf = Some(gguf_path.to_string());
+    }
+
+    /// Recognize speech from PCM audio data by invoking a local
+    /// whisper.cpp CLI on a temporary WAV file.
+    ///
+    /// Returns `Err` for unsupported formats, a missing model, or a
+    /// missing/failed whisper.cpp backend — never fabricated text.
     pub fn recognize(
         &self,
-        _audio_data: &[u8],
+        audio_data: &[u8],
         format: AudioFormat,
     ) -> Result<RecognitionResult, String> {
-        // Validate audio format
         if format != AudioFormat::Pcm16 && format != AudioFormat::Pcm32 {
             return Err("Unsupported audio format for recognition".to_string());
         }
+        if audio_data.is_empty() {
+            return Err("Empty audio buffer".to_string());
+        }
+        let model = self.whisper_gguf.as_deref().ok_or_else(|| {
+            "no whisper model configured (call set_whisper_model)".to_string()
+        })?;
+        if !Path::new(model).exists() {
+            return Err(format!("whisper model not found: {model}"));
+        }
+        let cli = crate::ai::local_llm::find_binary(&["whisper-cli", "whisper-cpp", "main"])
+            .ok_or_else(|| {
+                "whisper.cpp CLI not found on PATH (install whisper.cpp to enable voice input)"
+                    .to_string()
+            })?;
 
-        // In a real implementation, this would:
-        // 1. Preprocess audio (noise reduction, normalization)
-        // 2. Extract features (MFCC, spectrogram)
-        // 3. Run through the neural network model
-        // 4. Decode the output using language model
+        // Decode PCM bytes to f32 samples for the WAV encoder.
+        let pcm: Vec<f32> = match format {
+            AudioFormat::Pcm16 => audio_data
+                .chunks_exact(2)
+                .map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / i16::MAX as f32)
+                .collect(),
+            AudioFormat::Pcm32 => audio_data
+                .chunks_exact(4)
+                .map(|c| {
+                    i32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f32
+                        / i32::MAX as f32
+                })
+                .collect(),
+            _ => unreachable!(),
+        };
+        let duration_ms = (pcm.len() as u64 * 1000 / self.sample_rate as u64) as u32;
 
-        // For now, return a placeholder result
+        let wav = std::env::temp_dir().join(format!(
+            "sigmaos-voice-rec-{}.wav",
+            std::process::id()
+        ));
+        crate::ai::local_llm::write_wav(&pcm, self.sample_rate, &wav)?;
+        let out = Command::new(cli)
+            .arg("-m")
+            .arg(model)
+            .arg("-f")
+            .arg(&wav)
+            .arg("-nt")
+            .output();
+        let _ = std::fs::remove_file(&wav);
+        let out = out.map_err(|e| format!("whisper spawn failed: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "whisper exited {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err("whisper returned empty transcription".to_string());
+        }
         Ok(RecognitionResult::new(
-            "Recognized text placeholder".to_string(),
-            0.95,
+            text,
+            0.0, // whisper.cpp CLI does not report a confidence score
             self.language.clone(),
-            1000,
+            duration_ms,
         ))
     }
 
@@ -186,26 +248,83 @@ impl VoiceSynthesizer {
         }
     }
 
-    /// Synthesize speech from text
+    /// Synthesize speech from text using a local TTS CLI
+    /// (espeak-ng / espeak / flite / pico2wave), returning the WAV bytes.
+    ///
+    /// Only PCM WAV output is supported; compressed formats (`Mp3`,
+    /// `Opus`) return `Err` rather than silently emitting the wrong
+    /// container. Returns `Err` when no TTS backend is installed.
     pub fn synthesize(&self, text: &str, format: AudioFormat) -> Result<SynthesisResult, String> {
         if text.is_empty() {
             return Err("Text cannot be empty".to_string());
         }
+        if format != AudioFormat::Pcm16 && format != AudioFormat::Pcm32 {
+            return Err(format!(
+                "synthesis to {:?} not supported (TTS backends emit PCM WAV)",
+                format
+            ));
+        }
+        let wav = std::env::temp_dir().join(format!(
+            "sigmaos-tts-{}-{}.wav",
+            std::process::id(),
+            text.len()
+        ));
+        let _ = std::fs::remove_file(&wav);
 
-        // In a real implementation, this would:
-        // 1. Process text (phonemization, prosody prediction)
-        // 2. Generate audio using the neural network model
-        // 3. Post-process audio (denoising, normalization)
-        // 4. Encode to the requested format
+        let backend = [
+            ("espeak-ng", vec!["-v", "en", "-w"]),
+            ("espeak", vec!["-v", "en", "-w"]),
+            ("flite", vec![]),
+            ("pico2wave", vec!["-w"]),
+        ]
+        .into_iter()
+        .find(|(name, _)| {
+            Command::new(name)
+                .arg("--version")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok()
+        })
+        .ok_or_else(|| {
+            "no TTS backend found on PATH (install espeak-ng, espeak, flite, or pico2wave)"
+                .to_string()
+        })?;
 
-        // For now, return placeholder audio data
-        let audio_data = vec![0u8; self.sample_rate as usize]; // 1 second of silence
-
+        // flite syntax: `flite -t <text> -o <wav>`; the others take
+        // `<opts> -w <wav> <text>`.
+        let mut cmd = Command::new(backend.0);
+        if backend.0 == "flite" {
+            cmd.arg("-t").arg(text).arg("-o").arg(&wav);
+        } else {
+            for a in &backend.1 {
+                cmd.arg(a);
+            }
+            cmd.arg(&wav).arg(text);
+        }
+        let out = cmd
+            .output()
+            .map_err(|e| format!("{} spawn failed: {e}", backend.0))?;
+        if !out.status.success() {
+            return Err(format!(
+                "{} exited {}: {}",
+                backend.0,
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let audio_data = std::fs::read(&wav)
+            .map_err(|e| format!("failed to read synthesized WAV: {e}"))?;
+        let _ = std::fs::remove_file(&wav);
+        if audio_data.is_empty() {
+            return Err("TTS backend produced empty audio".to_string());
+        }
+        let (rate, duration_ms) = wav_rate_and_duration(&audio_data);
         Ok(SynthesisResult::new(
             audio_data,
             format,
-            self.sample_rate,
-            1000,
+            rate.unwrap_or(self.sample_rate),
+            duration_ms.unwrap_or(0),
         ))
     }
 
@@ -334,10 +453,15 @@ mod tests {
     fn test_voice_recognizer_recognize() {
         let recognizer = VoiceRecognizer::default();
         let audio_data = vec![0u8; 32000]; // 1 second of 16kHz PCM16
+        // No whisper model configured → honest error, never fake text.
         let result = recognizer.recognize(&audio_data, AudioFormat::Pcm16);
-        assert!(result.is_ok());
-        let recognition = result.unwrap();
-        assert_eq!(recognition.language, "en-US");
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("no whisper model"));
+
+        // A configured-but-missing model path fails honestly too.
+        let mut r = VoiceRecognizer::default();
+        r.set_whisper_model("/nonexistent/model.gguf");
+        assert!(r.recognize(&audio_data, AudioFormat::Pcm16).is_err());
     }
 
     #[test]
@@ -360,10 +484,17 @@ mod tests {
     fn test_voice_synthesizer_synthesize() {
         let synthesizer = VoiceSynthesizer::default();
         let result = synthesizer.synthesize("Hello world", AudioFormat::Pcm16);
-        assert!(result.is_ok());
-        let synthesis = result.unwrap();
-        assert_eq!(synthesis.format, AudioFormat::Pcm16);
-        assert_eq!(synthesis.sample_rate, 22050);
+        match result {
+            // With a TTS backend installed we get real WAV bytes back.
+            Ok(synthesis) => {
+                assert_eq!(synthesis.format, AudioFormat::Pcm16);
+                assert!(synthesis.audio_data.starts_with(b"RIFF"));
+            }
+            // Without one, an honest error — never silent fake audio.
+            Err(e) => assert!(e.contains("TTS backend")),
+        }
+        // Compressed formats are refused rather than mislabeled.
+        assert!(synthesizer.synthesize("Hello", AudioFormat::Mp3).is_err());
     }
 
     #[test]
@@ -384,8 +515,9 @@ mod tests {
     fn test_voice_assistant_process() {
         let mut assistant = VoiceAssistant::default();
         let audio_data = vec![0u8; 32000];
-        let result = assistant.process(&audio_data, AudioFormat::Pcm16);
-        assert!(result.is_ok());
+        // Recognition needs a configured whisper model — without one the
+        // pipeline fails honestly at the first stage.
+        assert!(assistant.process(&audio_data, AudioFormat::Pcm16).is_err());
     }
 
     #[test]
@@ -416,15 +548,76 @@ mod tests {
     fn test_whisper_gguf_decoder() {
         let decoder = WhisperGgufDecoder::new(VoiceModel::WhisperTiny, true);
         let audio = vec![0u8; 16000];
-        let stt = decoder.transcribe_pcm16(&audio).unwrap();
-        assert!(stt.contains("System Voice Command"));
+        // Empty input and missing model both fail honestly.
+        assert!(decoder.transcribe_pcm16(&[]).is_err());
+        let err = decoder.transcribe_pcm16(&audio).unwrap_err();
+        assert!(err.contains("no whisper model"));
+
+        let decoder = decoder.with_model_path("/nonexistent/model.gguf");
+        assert!(decoder.transcribe_pcm16(&audio).is_err());
     }
+}
+
+/// Parse a PCM WAV buffer for its sample rate and playback duration.
+/// Returns `(sample_rate, duration_ms)`; `None` fields when the header
+/// is malformed.
+fn wav_rate_and_duration(wav: &[u8]) -> (Option<u32>, Option<u32>) {
+    if wav.len() < 44 || &wav[0..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
+        return (None, None);
+    }
+    let mut pos = 12usize;
+    let mut sample_rate = 0u32;
+    let mut byte_rate = 0u32;
+    let mut data_size = 0u32;
+    while pos + 8 <= wav.len() {
+        let id = &wav[pos..pos + 4];
+        let size = u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]])
+            as usize;
+        let body = pos + 8;
+        if body + size > wav.len() {
+            break;
+        }
+        match id {
+            b"fmt " if size >= 12 => {
+                sample_rate = u32::from_le_bytes([
+                    wav[body + 4],
+                    wav[body + 5],
+                    wav[body + 6],
+                    wav[body + 7],
+                ]);
+                byte_rate = u32::from_le_bytes([
+                    wav[body + 8],
+                    wav[body + 9],
+                    wav[body + 10],
+                    wav[body + 11],
+                ]);
+            }
+            b"data" => data_size = size as u32,
+            _ => {}
+        }
+        pos = body + size + (size & 1); // chunks are word-aligned
+    }
+    let duration = if byte_rate > 0 {
+        Some((data_size as u64 * 1000 / byte_rate as u64) as u32)
+    } else {
+        None
+    };
+    (
+        if sample_rate > 0 {
+            Some(sample_rate)
+        } else {
+            None
+        },
+        duration,
+    )
 }
 
 /// Quantized Whisper GGUF STT Decoder for local speech-to-text input commands
 pub struct WhisperGgufDecoder {
     pub model: VoiceModel,
     pub is_4bit_quantized: bool,
+    /// whisper.cpp GGUF model path; required for real transcription.
+    pub gguf_path: Option<String>,
 }
 
 impl WhisperGgufDecoder {
@@ -432,16 +625,64 @@ impl WhisperGgufDecoder {
         Self {
             model,
             is_4bit_quantized,
+            gguf_path: None,
         }
     }
 
-    pub fn transcribe_pcm16(&self, audio_data: &[u8]) -> Result<String, &'static str> {
+    /// Attach the GGUF model file used for transcription.
+    pub fn with_model_path(mut self, path: &str) -> Self {
+        self.gguf_path = Some(path.to_string());
+        self
+    }
+
+    /// Transcribe PCM16 audio (16 kHz mono) via a local whisper.cpp CLI.
+    /// Returns `Err` when no model is configured or the backend fails.
+    pub fn transcribe_pcm16(&self, audio_data: &[u8]) -> Result<String, String> {
         if audio_data.is_empty() {
-            return Err("Empty audio buffer");
+            return Err("Empty audio buffer".to_string());
         }
-        Ok(alloc::format!(
-            "System Voice Command: Transcribed {} bytes using Whisper GGUF 4-bit model",
-            audio_data.len()
-        ))
+        let model = self
+            .gguf_path
+            .as_deref()
+            .ok_or_else(|| "no whisper model configured (use with_model_path)".to_string())?;
+        if !Path::new(model).exists() {
+            return Err(format!("whisper model not found: {model}"));
+        }
+        let cli = crate::ai::local_llm::find_binary(&["whisper-cli", "whisper-cpp", "main"])
+            .ok_or_else(|| {
+                "whisper.cpp CLI not found on PATH (install whisper.cpp to enable voice input)"
+                    .to_string()
+            })?;
+        // PCM16 bytes → f32 samples for the WAV encoder.
+        let pcm: Vec<f32> = audio_data
+            .chunks_exact(2)
+            .map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / i16::MAX as f32)
+            .collect();
+        let wav = std::env::temp_dir().join(format!(
+            "sigmaos-whisper-dec-{}.wav",
+            std::process::id()
+        ));
+        crate::ai::local_llm::write_wav(&pcm, 16000, &wav)?;
+        let out = Command::new(cli)
+            .arg("-m")
+            .arg(model)
+            .arg("-f")
+            .arg(&wav)
+            .arg("-nt")
+            .output();
+        let _ = std::fs::remove_file(&wav);
+        let out = out.map_err(|e| format!("whisper spawn failed: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "whisper exited {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err("whisper returned empty transcription".to_string());
+        }
+        Ok(text)
     }
 }

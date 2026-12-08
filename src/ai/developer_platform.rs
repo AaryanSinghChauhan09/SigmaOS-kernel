@@ -281,7 +281,9 @@ impl AiSafetyPolicyEngine {
 pub struct MarketplaceModel {
     pub model_id: String,
     pub name: String,
-    pub expected_blake3_hash: [u8; 32],
+    /// SHA-256 digest of the expected model bytes (computed by
+    /// [`compute_model_hash`]).
+    pub expected_sha256_hash: [u8; 32],
     pub is_verified: bool,
 }
 
@@ -295,16 +297,16 @@ impl SignedModelMarketplace {
         Self { models: Vec::new() }
     }
 
-    pub fn register_model(&mut self, id: &str, name: &str, blake3_hash: [u8; 32]) {
+    pub fn register_model(&mut self, id: &str, name: &str, sha256_hash: [u8; 32]) {
         self.models.push(MarketplaceModel {
             model_id: id.to_string(),
             name: name.to_string(),
-            expected_blake3_hash: blake3_hash,
+            expected_sha256_hash: sha256_hash,
             is_verified: false,
         });
     }
 
-    /// Computes a lightweight checksum over binary bytes and verifies against registered hash.
+    /// Verifies model bytes against the registered SHA-256 digest.
     pub fn verify_and_load(&mut self, id: &str, model_bytes: &[u8]) -> Result<(), &'static str> {
         let model = self
             .models
@@ -312,22 +314,23 @@ impl SignedModelMarketplace {
             .find(|m| m.model_id == id)
             .ok_or("Model not found in marketplace")?;
 
-        let computed_hash = compute_blake3_simulated(model_bytes);
-        if computed_hash == model.expected_blake3_hash {
+        let computed_hash = compute_model_hash(model_bytes);
+        if computed_hash == model.expected_sha256_hash {
             model.is_verified = true;
             Ok(())
         } else {
-            Err("Model signature verification failed: BLAKE3 hash mismatch!")
+            Err("Model verification failed: SHA-256 hash mismatch!")
         }
     }
 }
 
-pub fn compute_blake3_simulated(data: &[u8]) -> [u8; 32] {
-    let mut hash = [0u8; 32];
-    for (i, &b) in data.iter().enumerate() {
-        hash[i % 32] ^= b.wrapping_add(i as u8);
-    }
-    hash
+/// Compute the SHA-256 digest of model bytes using the `sha2` crate.
+pub fn compute_model_hash(data: &[u8]) -> [u8; 32] {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(data);
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&digest);
+    out
 }
 
 #[cfg(test)]
@@ -396,7 +399,7 @@ mod tests {
     fn test_signed_model_marketplace() {
         let mut market = SignedModelMarketplace::new();
         let model_data = b"MODEL_WEIGHTS_BINARY_DATA";
-        let hash = compute_blake3_simulated(model_data);
+        let hash = compute_model_hash(model_data);
 
         market.register_model("model-01", "Sigma-Llama-3", hash);
         assert!(market.verify_and_load("model-01", model_data).is_ok());

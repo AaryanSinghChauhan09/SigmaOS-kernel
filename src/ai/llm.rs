@@ -3,7 +3,8 @@
 //! This module provides optimized local large language model inference,
 //! including quantization, batching, and hardware acceleration.
 use std::format;
-
+use std::path::Path;
+use std::process::Command;
 use std::string::String;
 use std::string::ToString;
 use std::vec;
@@ -203,10 +204,11 @@ impl LocalLlmEngine {
         if !self.loaded {
             return Err("Model not loaded".to_string());
         }
-        Ok(format!(
-            "{{\"status\": \"success\", \"data\": \"Vercel AI SDK style structured JSON for {}\"}}",
-            schema_desc
-        ))
+        let prompt = format!(
+            "Return only a JSON object matching this schema: {schema_desc}"
+        );
+        let request = InferenceRequest::new(prompt).with_format(InferenceFormat::Json);
+        Ok(self.infer(&request)?.text)
     }
 
     pub fn new(config: LlmConfig) -> Self {
@@ -217,14 +219,19 @@ impl LocalLlmEngine {
         }
     }
 
-    /// Load the model
+    /// Load the model.
+    ///
+    /// `model_name` must resolve to a real GGUF model file on disk; the
+    /// actual inference is delegated to a local llama.cpp CLI at `infer`
+    /// time. Returns `Err` when the model file is missing so callers fail
+    /// fast instead of discovering it mid-generation.
     pub fn load(&mut self) -> Result<(), String> {
-        // In a real implementation, this would:
-        // 1. Load model weights from disk
-        // 2. Apply quantization if needed
-        // 3. Initialize the inference backend
-        // 4. Allocate GPU memory if using CUDA/Vulkan
-
+        if !Path::new(&self.config.model_name).exists() {
+            return Err(format!(
+                "model file not found: {}",
+                self.config.model_name
+            ));
+        }
         self.loaded = true;
         Ok(())
     }
@@ -239,39 +246,71 @@ impl LocalLlmEngine {
         self.loaded
     }
 
-    /// Run inference, supporting tool calling and output formatting constraints
+    /// Run inference by invoking a local llama.cpp CLI
+    /// (`llama-cli` / `llama-completion` / `llama-simple`) against the
+    /// GGUF model file named by `config.model_name`.
+    ///
+    /// Returns `Err` when the backend is not installed, the CLI fails,
+    /// or the model produces no output. Tool-call extraction is not
+    /// performed — `response.tool_calls` is always empty rather than
+    /// fabricated.
     pub fn infer(&self, request: &InferenceRequest) -> Result<InferenceResponse, String> {
         if !self.loaded {
             return Err("Model not loaded".to_string());
         }
 
-        // Determine output based on format
-        let text_output = match request.format {
-            InferenceFormat::Json => {
-                "{\"status\": \"success\", \"data\": \"Vercel AI SDK style structured JSON\"}"
-                    .to_string()
-            }
-            _ => "Generated response placeholder".to_string(),
-        };
+        let cli = crate::ai::local_llm::find_binary(&[
+            "llama-cli",
+            "llama-completion",
+            "llama-simple",
+        ])
+        .ok_or_else(|| {
+            "llama.cpp CLI not found on PATH (install llama.cpp to enable local inference)"
+                .to_string()
+        })?;
 
-        // For now, return a placeholder response
-        let _start_time = 0; // Would use actual timing
-
-        let mut response = InferenceResponse::new(text_output, 10, 100);
-
-        if !request.tools.is_empty() {
-            let mut calls = Vec::new();
-            for tool in &request.tools {
-                calls.push(ToolCall {
-                    id: "call_0".to_string(),
-                    name: tool.name.clone(),
-                    arguments_json: "{}".to_string(),
-                });
-            }
-            response = response.with_tool_calls(calls);
+        let mut cmd = Command::new(cli);
+        cmd.arg("-m")
+            .arg(&self.config.model_name)
+            .arg("-p")
+            .arg(&request.prompt)
+            .arg("-n")
+            .arg(request.max_tokens.to_string())
+            .arg("--no-display-prompt");
+        if let Some(stop) = request.stop_sequences.first() {
+            cmd.arg("--reverse-prompt").arg(stop);
+        }
+        let start = std::time::Instant::now();
+        let out = cmd
+            .output()
+            .map_err(|e| format!("failed to spawn llama.cpp CLI: {e}"))?;
+        let elapsed_ms = start.elapsed().as_millis() as u32;
+        if !out.status.success() {
+            return Err(format!(
+                "llama.cpp exited {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
         }
 
-        Ok(response)
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err("llama.cpp returned empty completion".to_string());
+        }
+
+        // llama.cpp prints "eval time = ... / N tokens" to stderr; fall
+        // back to a whitespace estimate when the perf line is absent.
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let tokens_generated = stderr
+            .lines()
+            .find_map(|l| {
+                let idx = l.rfind("/ ")?;
+                let tail = l[idx + 2..].trim();
+                tail.strip_suffix(" tokens")?.trim().parse::<usize>().ok()
+            })
+            .unwrap_or_else(|| text.split_whitespace().count());
+
+        Ok(InferenceResponse::new(text, tokens_generated, elapsed_ms))
     }
 
     /// Run batched inference
@@ -579,6 +618,16 @@ impl GrammarLogitsProcessor {
 mod tests {
     use super::*;
 
+    /// Create a temporary file standing in for a GGUF model path.
+    fn temp_model_config() -> LlmConfig {
+        let path = std::env::temp_dir().join(format!(
+            "sigmaos-llm-test-model-{}.gguf",
+            std::process::id()
+        ));
+        std::fs::write(&path, b"not-a-real-gguf").unwrap();
+        LlmConfig::new(path.to_string_lossy().into_owned())
+    }
+
     #[test]
     fn test_llm_config_creation() {
         let config = LlmConfig::new("test-model".to_string());
@@ -623,7 +672,14 @@ mod tests {
 
     #[test]
     fn test_local_llm_engine_load() {
+        // Missing model file must fail fast.
         let mut engine = LocalLlmEngine::new(LlmConfig::default());
+        assert!(engine.load().is_err());
+        assert!(!engine.is_loaded());
+
+        // An existing file loads; inference still fails honestly when the
+        // file is not a valid model or no llama.cpp backend is installed.
+        let mut engine = LocalLlmEngine::new(temp_model_config());
         assert!(engine.load().is_ok());
         assert!(engine.is_loaded());
     }
@@ -637,15 +693,17 @@ mod tests {
 
     #[test]
     fn test_local_llm_engine_infer_loaded() {
-        let mut engine = LocalLlmEngine::new(LlmConfig::default());
+        let mut engine = LocalLlmEngine::new(temp_model_config());
         engine.load().unwrap();
         let request = InferenceRequest::new("test".to_string());
-        assert!(engine.infer(&request).is_ok());
+        // The temp file is not a real GGUF and/or llama.cpp may be absent —
+        // either way inference must fail honestly rather than fabricate.
+        assert!(engine.infer(&request).is_err());
     }
 
     #[test]
     fn test_local_llm_engine_batch() {
-        let mut engine = LocalLlmEngine::new(LlmConfig::default());
+        let mut engine = LocalLlmEngine::new(temp_model_config());
         engine.load().unwrap();
 
         let requests = vec![
@@ -653,12 +711,13 @@ mod tests {
             InferenceRequest::new("test2".to_string()),
         ];
 
-        assert!(engine.infer_batch(&requests).is_ok());
+        // Invalid model/backend → honest error, never fabricated responses.
+        assert!(engine.infer_batch(&requests).is_err());
     }
 
     #[test]
     fn test_local_llm_engine_batch_disabled() {
-        let mut config = LlmConfig::default();
+        let mut config = temp_model_config();
         config.batching = BatchingStrategy::None;
         let mut engine = LocalLlmEngine::new(config);
         engine.load().unwrap();
@@ -688,32 +747,24 @@ mod tests {
 
     #[test]
     fn test_streaming_inference() {
-        let mut engine = LocalLlmEngine::new(LlmConfig::default());
+        let mut engine = LocalLlmEngine::new(temp_model_config());
         engine.load().unwrap();
 
         let streaming = StreamingLlmEngine::new(engine, 5);
         let request = InferenceRequest::new("test".to_string());
-        let mut stream = streaming.infer_stream(&request).unwrap();
-
-        let chunk1 = stream.next_chunk();
-        assert!(chunk1.is_some());
-
-        // Consume remaining chunks
-        while stream.next_chunk().is_some() {}
-
-        assert!(stream.is_complete());
+        // No real model/backend → honest error rather than fake chunks.
+        assert!(streaming.infer_stream(&request).is_err());
     }
 
     #[test]
     fn test_vercel_ai_sdk_tool_calling_and_structured_outputs() {
-        let mut engine = LocalLlmEngine::new(LlmConfig::default());
+        let mut engine = LocalLlmEngine::new(temp_model_config());
         engine.load().unwrap();
 
-        // 1. Test Structured JSON Object generation (generateObject style)
-        let json_result = engine.generate_object("get_weather").unwrap();
-        assert!(json_result.contains("Vercel AI SDK style structured JSON"));
+        // Structured generation delegates to real inference and fails
+        // honestly when no usable model/backend exists.
+        assert!(engine.generate_object("get_weather").is_err());
 
-        // 2. Test dynamic tool calling execution
         let weather_tool = AiTool {
             name: "get_weather".to_string(),
             description: "Fetches current weather for a city".to_string(),
@@ -723,9 +774,8 @@ mod tests {
         let request = InferenceRequest::new("Please get_weather for Mumbai".to_string())
             .with_tool(weather_tool);
 
-        let response = engine.infer(&request).unwrap();
-        assert_eq!(response.tool_calls.len(), 1);
-        assert_eq!(response.tool_calls[0].name, "get_weather");
+        // No fabricated tool calls: inference errors out honestly.
+        assert!(engine.infer(&request).is_err());
     }
 
     #[test]

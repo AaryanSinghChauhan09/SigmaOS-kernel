@@ -256,7 +256,10 @@ impl SovereignSkillKernel {
                 output = (native_func.handler)(&context)?;
                 context.insert("input".to_string(), output.clone());
             } else if let Some(semantic_func) = self.semantic_skills.get(step) {
-                // Render and "execute" Semantic Skill (return prompt as mock LLM result)
+                // Semantic skills are prompt templates: the step renders the
+                // prompt and passes it downstream as `input`. Feeding that
+                // prompt to an LLM is the caller's responsibility — this
+                // kernel performs no model inference itself.
                 output = semantic_func.render_prompt(&context);
                 context.insert("input".to_string(), output.clone());
             } else {
