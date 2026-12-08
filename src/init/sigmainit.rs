@@ -6,7 +6,6 @@
 //! SigmaInit is a service manager for SigmaOS, inspired by systemd.
 //! It provides service management, dependency resolution, and system state management.
 
-#![no_std]
 extern crate alloc;
 
 use alloc::collections::BTreeMap;
@@ -325,6 +324,8 @@ pub struct SigmaInit {
     current_target: Option<String>,
     /// Running state
     running: bool,
+    /// Live child processes keyed by service name.
+    processes: BTreeMap<String, std::process::Child>,
 }
 
 impl SigmaInit {
@@ -336,6 +337,7 @@ impl SigmaInit {
             system_state: SystemState::Booting,
             current_target: None,
             running: false,
+            processes: BTreeMap::new(),
         }
     }
 
@@ -384,7 +386,6 @@ impl SigmaInit {
 
     /// Start a service
     pub fn start_service(&mut self, name: &str) -> Result<(), String> {
-        let total_services = self.services.len() as u32;
         let service = self
             .services
             .get(name)
@@ -399,14 +400,70 @@ impl SigmaInit {
             }
         }
 
-        let service = self.services.get_mut(name).unwrap();
-        // Update state
-        service.state = ServiceState::Starting;
+        self.services.get_mut(name).unwrap().state = ServiceState::Starting;
 
-        // In a real implementation, this would actually start the process
-        // For now, simulate success
+        let (exec_path, exec_args, working_dir, environment, service_type) = {
+            let service = self.services.get(name).unwrap();
+            (
+                service.exec_path.clone(),
+                service.exec_args.clone(),
+                service.working_dir.clone(),
+                service.environment.clone(),
+                service.service_type,
+            )
+        };
+
+        // Spawn the real executable.
+        let mut cmd = std::process::Command::new(&exec_path);
+        cmd.args(&exec_args);
+        for (k, v) in &environment {
+            cmd.env(k, v);
+        }
+        if let Some(dir) = &working_dir {
+            cmd.current_dir(dir);
+        }
+        // Services must not inherit our stdin/stdout plumbing.
+        cmd.stdin(std::process::Stdio::null());
+
+        let mut child = match cmd.spawn() {
+            Ok(c) => c,
+            Err(e) => {
+                let service = self.services.get_mut(name).unwrap();
+                service.state = ServiceState::Failed;
+                service.exit_code = None;
+                return Err(format!("failed to spawn '{}': {e}", exec_path));
+            }
+        };
+
+        let pid = child.id();
+
+        if service_type == ServiceType::Oneshot {
+            // Oneshot services run to completion synchronously.
+            match child.wait() {
+                Ok(status) => {
+                    let service = self.services.get_mut(name).unwrap();
+                    service.state = if status.success() {
+                        ServiceState::Stopped
+                    } else {
+                        ServiceState::Failed
+                    };
+                    service.pid = None;
+                    service.exit_code = status.code();
+                    return Ok(());
+                }
+                Err(e) => {
+                    let service = self.services.get_mut(name).unwrap();
+                    service.state = ServiceState::Failed;
+                    service.exit_code = None;
+                    return Err(format!("wait failed for '{}': {e}", exec_path));
+                }
+            }
+        }
+
+        self.processes.insert(name.to_string(), child);
+        let service = self.services.get_mut(name).unwrap();
         service.state = ServiceState::Running;
-        service.pid = Some(1000 + total_services); // Placeholder PID
+        service.pid = Some(pid);
         service.exit_code = None;
 
         Ok(())
@@ -426,11 +483,32 @@ impl SigmaInit {
         // Update state
         service.state = ServiceState::Stopping;
 
-        // In a real implementation, this would send SIGTERM to the process
-        // For now, simulate success
+        // Send SIGTERM to the real child process and reap it.
+        let exit_code = if let Some(mut child) = self.processes.remove(name) {
+            send_signal(child.id(), libc::SIGTERM);
+            // Wait up to ~3s for graceful exit, then SIGKILL.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            loop {
+                match child.try_wait() {
+                    Ok(Some(status)) => break status.code(),
+                    Ok(None) if std::time::Instant::now() < deadline => {
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                    }
+                    Ok(None) => {
+                        send_signal(child.id(), libc::SIGKILL);
+                        break child.wait().ok().and_then(|s| s.code());
+                    }
+                    Err(_) => break None,
+                }
+            }
+        } else {
+            None
+        };
+
+        let service = self.services.get_mut(name).unwrap();
         service.state = ServiceState::Stopped;
         service.pid = None;
-        service.exit_code = Some(0);
+        service.exit_code = exit_code;
 
         Ok(())
     }
@@ -455,8 +533,11 @@ impl SigmaInit {
         // Update state
         service.state = ServiceState::Reloading;
 
-        // In a real implementation, this would send SIGHUP to the process
-        // For now, simulate success
+        // Send SIGHUP to the real child process.
+        let pid = service.pid;
+        if let Some(pid) = pid {
+            send_signal(pid, libc::SIGHUP);
+        }
         service.state = ServiceState::Running;
 
         Ok(())
@@ -486,10 +567,9 @@ impl SigmaInit {
 
     /// Switch to a target
     pub fn switch_target(&mut self, target_name: &str) -> Result<(), String> {
-        let target = self
-            .targets
-            .get(target_name)
-            .ok_or_else(|| format!("Target '{}' not found", target_name))?;
+        if !self.targets.contains_key(target_name) {
+            return Err(format!("Target '{}' not found", target_name));
+        }
 
         // Stop current target services
         if let Some(current) = &self.current_target {
@@ -536,6 +616,34 @@ impl SigmaInit {
         self.targets.values().collect()
     }
 
+    /// Polls all spawned children and updates service state/exit code for
+    /// any that have terminated. Call periodically (e.g. from the manager
+    /// loop) to keep states honest.
+    pub fn refresh_process_states(&mut self) {
+        let names: Vec<String> = self.processes.keys().cloned().collect();
+        for name in names {
+            let exited = match self.processes.get_mut(&name) {
+                Some(child) => match child.try_wait() {
+                    Ok(Some(status)) => Some(status.code()),
+                    _ => None,
+                },
+                None => None,
+            };
+            if let Some(code) = exited {
+                self.processes.remove(&name);
+                if let Some(service) = self.services.get_mut(&name) {
+                    service.state = if code == Some(0) {
+                        ServiceState::Stopped
+                    } else {
+                        ServiceState::Failed
+                    };
+                    service.pid = None;
+                    service.exit_code = code;
+                }
+            }
+        }
+    }
+
     /// Get services by state
     pub fn get_services_by_state(&self, state: ServiceState) -> Vec<&Service> {
         self.services
@@ -561,6 +669,25 @@ impl SigmaInit {
 impl Default for SigmaInit {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl Drop for SigmaInit {
+    fn drop(&mut self) {
+        // Never leak spawned service processes.
+        for (_, mut child) in core::mem::take(&mut self.processes) {
+            let pid = child.id();
+            send_signal(pid, libc::SIGTERM);
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Sends signal `sig` to process `pid` via kill(2); failures are ignored
+/// (the process may already have exited).
+fn send_signal(pid: u32, sig: i32) {
+    unsafe {
+        libc::kill(pid as i32, sig);
     }
 }
 
@@ -747,6 +874,22 @@ mod tests {
     }
 
     #[test]
+    fn test_start_service_spawn_failure_is_honest() {
+        let mut init = SigmaInit::new();
+        let service = Service::new(
+            "ghost".to_string(),
+            "Nonexistent binary".to_string(),
+            "/nonexistent/binary-xyz".to_string(),
+        );
+        init.register_service(service);
+        assert!(init.start_service("ghost").is_err());
+        assert_eq!(
+            init.get_service("ghost").unwrap().state,
+            ServiceState::Failed
+        );
+    }
+
+    #[test]
     fn test_enable_disable_service() {
         let mut init = SigmaInit::new();
         let service = Service::new(
@@ -774,12 +917,12 @@ mod tests {
         let service1 = Service::new(
             "test1".to_string(),
             "Test service 1".to_string(),
-            "/usr/bin/test1".to_string(),
+            "/usr/bin/test".to_string(),
         );
         let service2 = Service::new(
             "test2".to_string(),
             "Test service 2".to_string(),
-            "/usr/bin/test2".to_string(),
+            "/usr/bin/test".to_string(),
         );
 
         init.register_service(service1);

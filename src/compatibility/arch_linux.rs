@@ -92,10 +92,20 @@ impl DevFile {
                 buffer.len()
             }
             DevFileType::Random => {
-                let mut seed = 5381u64;
-                for (i, byte) in buffer.iter_mut().enumerate() {
-                    seed = seed.wrapping_mul(33).wrapping_add(i as u64);
-                    *byte = (seed & 0xFF) as u8;
+                // Real OS entropy, matching /dev/urandom semantics.
+                if getrandom::getrandom(buffer).is_err() {
+                    // Fall back to a time-seeded xorshift if the OS RNG is
+                    // unavailable rather than returning predictable data.
+                    let mut state = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_nanos() as u64)
+                        .unwrap_or(0x9E3779B97F4A7C15);
+                    for byte in buffer.iter_mut() {
+                        state ^= state << 13;
+                        state ^= state >> 7;
+                        state ^= state << 17;
+                        *byte = (state & 0xFF) as u8;
+                    }
                 }
                 buffer.len()
             }

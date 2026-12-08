@@ -113,32 +113,80 @@ pub trait FileOperation {
     fn name(&self) -> &str;
 }
 
-/// Standard file operation implementation
+/// Maps an `io::Error` on `path` to the corresponding [`FileManagerError`].
+fn io_err(e: std::io::Error, path: &str) -> FileManagerError {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => FileManagerError::FileNotFound(path.to_string()),
+        std::io::ErrorKind::PermissionDenied => {
+            FileManagerError::PermissionDenied(path.to_string())
+        }
+        _ => FileManagerError::OperationFailed(format!("{path}: {e}")),
+    }
+}
+
+/// Classifies a filesystem entry into a [`FileType`] using real metadata.
+fn classify_file_type(path: &std::path::Path, meta: &std::fs::Metadata) -> FileType {
+    use std::os::unix::fs::FileTypeExt;
+    let ft = meta.file_type();
+    if ft.is_symlink() {
+        FileType::Symlink
+    } else if ft.is_dir() {
+        FileType::Directory
+    } else if ft.is_block_device() {
+        FileType::BlockDevice
+    } else if ft.is_char_device() {
+        FileType::CharDevice
+    } else if ft.is_fifo() {
+        FileType::Fifo
+    } else if ft.is_socket() {
+        FileType::Socket
+    } else {
+        let _ = path;
+        FileType::Regular
+    }
+}
+
+/// Standard file operation implementation backed by the real filesystem.
 pub struct StandardFileOperation;
 
 impl FileOperation for StandardFileOperation {
-    fn copy(&self, _source: &str, _destination: &str) -> Result<(), FileManagerError> {
-        // Simulated copy operation
-        // In real implementation, would use std::fs::copy
-        Ok(())
+    fn copy(&self, source: &str, destination: &str) -> Result<(), FileManagerError> {
+        std::fs::copy(source, destination)
+            .map(|_| ())
+            .map_err(|e| io_err(e, source))
     }
 
-    fn move_file(&self, _source: &str, _destination: &str) -> Result<(), FileManagerError> {
-        // Simulated move operation
-        // In real implementation, would use std::fs::rename
-        Ok(())
+    fn move_file(&self, source: &str, destination: &str) -> Result<(), FileManagerError> {
+        match std::fs::rename(source, destination) {
+            Ok(()) => Ok(()),
+            // rename(2) fails across filesystems (EXDEV); fall back to
+            // copy+remove so moves work between mounts.
+            Err(e) if e.raw_os_error() == Some(libc::EXDEV) => {
+                std::fs::copy(source, destination).map_err(|e| io_err(e, source))?;
+                let meta = std::fs::metadata(source).map_err(|e| io_err(e, source))?;
+                if meta.is_dir() {
+                    std::fs::remove_dir_all(source)
+                } else {
+                    std::fs::remove_file(source)
+                }
+                .map_err(|e| io_err(e, source))
+            }
+            Err(e) => Err(io_err(e, source)),
+        }
     }
 
-    fn delete(&self, _path: &str) -> Result<(), FileManagerError> {
-        // Simulated delete operation
-        // In real implementation, would use std::fs::remove_file or remove_dir_all
-        Ok(())
+    fn delete(&self, path: &str) -> Result<(), FileManagerError> {
+        let meta = std::fs::metadata(path).map_err(|e| io_err(e, path))?;
+        if meta.is_dir() {
+            std::fs::remove_dir_all(path)
+        } else {
+            std::fs::remove_file(path)
+        }
+        .map_err(|e| io_err(e, path))
     }
 
-    fn create_directory(&self, _path: &str) -> Result<(), FileManagerError> {
-        // Simulated directory creation
-        // In real implementation, would use std::fs::create_dir_all
-        Ok(())
+    fn create_directory(&self, path: &str) -> Result<(), FileManagerError> {
+        std::fs::create_dir_all(path).map_err(|e| io_err(e, path))
     }
 
     fn name(&self) -> &str {
@@ -190,40 +238,49 @@ impl FileManager {
         self
     }
 
-    /// List directory contents
+    /// List directory contents from the real filesystem.
     pub fn list_directory(&self, path: &str) -> Result<Vec<FileItem>, FileManagerError> {
+        let entries = std::fs::read_dir(path).map_err(|e| io_err(e, path))?;
         let mut items = Vec::new();
 
-        // Simulated directory listing
-        // In real implementation, would use std::fs::read_dir
-        let simulated_entries = vec![
-            ("Documents", true, 0),
-            ("Downloads", true, 0),
-            ("Desktop", true, 0),
-            ("Pictures", true, 0),
-            ("file.txt", false, 1024),
-            ("document.pdf", false, 2048),
-        ];
-
-        for (name, is_dir, size) in simulated_entries {
+        for entry in entries {
+            let entry = entry.map_err(|e| io_err(e, path))?;
+            let name = entry.file_name().to_string_lossy().into_owned();
             if !self.show_hidden && name.starts_with('.') {
                 continue;
             }
-
+            let meta = entry.metadata().ok();
+            let file_type = meta
+                .as_ref()
+                .map(|m| classify_file_type(&entry.path(), m))
+                .unwrap_or(FileType::Regular);
+            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
             items.push(FileItem {
-                name: name.to_string(),
-                path: format!("{}/{}", path, name),
-                size_bytes: size,
+                name,
+                path: entry.path().to_string_lossy().into_owned(),
+                size_bytes: meta.as_ref().map(|m| m.len()).unwrap_or(0),
                 is_directory: is_dir,
-                is_hidden: name.starts_with('.'),
-                is_readonly: false,
-                modified_at: 1700000000u64,
-                created_at: 1700000000u64,
-                file_type: if is_dir {
-                    FileType::Directory
-                } else {
-                    FileType::Regular
-                },
+                is_hidden: entry.file_name().to_string_lossy().starts_with('.'),
+                is_readonly: meta
+                    .as_ref()
+                    .map(|m| {
+                        use std::os::unix::fs::PermissionsExt;
+                        m.permissions().mode() & 0o222 == 0
+                    })
+                    .unwrap_or(false),
+                modified_at: meta
+                    .as_ref()
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0),
+                created_at: meta
+                    .as_ref()
+                    .and_then(|m| m.created().ok())
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0),
+                file_type,
             });
         }
 
@@ -247,10 +304,15 @@ impl FileManager {
         }
     }
 
-    /// Navigate to path
+    /// Navigate to path — must be an existing directory.
     pub fn navigate(&mut self, path: &str) -> Result<(), FileManagerError> {
         if !path.starts_with('/') {
             return Err(FileManagerError::InvalidPath(path.to_string()));
+        }
+        match std::fs::metadata(path) {
+            Ok(m) if m.is_dir() => {}
+            Ok(_) => return Err(FileManagerError::InvalidPath(path.to_string())),
+            Err(e) => return Err(io_err(e, path)),
         }
 
         self.current_path = path.to_string();
@@ -272,9 +334,9 @@ impl FileManager {
         }
     }
 
-    /// Navigate to home
+    /// Navigate to the real user's home directory ($HOME, falling back to /).
     pub fn navigate_home(&mut self) {
-        self.current_path = String::from("/home/user");
+        self.current_path = std::env::var("HOME").unwrap_or_else(|_| String::from("/"));
     }
 
     /// Get current path
@@ -398,8 +460,9 @@ impl FileManager {
         results
     }
 
-    /// Get file info
+    /// Get file info from real filesystem metadata.
     pub fn get_file_info(&self, path: &str) -> Result<FileItem, FileManagerError> {
+        let meta = std::fs::metadata(path).map_err(|e| io_err(e, path))?;
         let filename = if let Some(idx) = path.rfind('/') {
             &path[idx + 1..]
         } else {
@@ -408,13 +471,26 @@ impl FileManager {
         Ok(FileItem {
             name: filename.to_string(),
             path: path.to_string(),
-            size_bytes: 1024,
-            is_directory: false,
+            size_bytes: meta.len(),
+            is_directory: meta.is_dir(),
             is_hidden: filename.starts_with('.'),
-            is_readonly: false,
-            modified_at: 1700000000u64,
-            created_at: 1700000000u64,
-            file_type: FileType::Regular,
+            is_readonly: {
+                use std::os::unix::fs::PermissionsExt;
+                meta.permissions().mode() & 0o222 == 0
+            },
+            modified_at: meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
+            created_at: meta
+                .created()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
+            file_type: classify_file_type(std::path::Path::new(path), &meta),
         })
     }
 
@@ -451,7 +527,8 @@ impl FileManager {
 
 impl Default for FileManager {
     fn default() -> Self {
-        Self::new(String::from("/home/user"), Box::new(StandardFileOperation))
+        let home = std::env::var("HOME").unwrap_or_else(|_| String::from("/"));
+        Self::new(home, Box::new(StandardFileOperation))
             .with_view_mode(ViewMode::List)
             .with_sort_order(SortOrder::Name)
             .with_show_hidden(false)
@@ -746,21 +823,34 @@ impl Default for SplitPaneView {
 pub struct YaziSpatialPreviewEngine;
 
 impl YaziSpatialPreviewEngine {
+    /// Generates a preview from the real file contents: the first bytes of
+    /// text-like files are returned verbatim (lossy-decoded, truncated),
+    /// and non-text files report their true size and MIME type without
+    /// inventing rendered content.
     pub fn generate_preview(path: &str, mime_type: &str, size_bytes: u64) -> String {
         if mime_type.starts_with("text/") || mime_type == "application/json" {
-            format!("Text Preview [{}] ({} bytes): \n  1 | // Sample File Header\n  2 | fn main() {{ ... }}", path, size_bytes)
-        } else if mime_type.starts_with("image/") {
-            format!(
-                "Image Preview [{}] ({} bytes): [1920x1080 RGBA PNG Canvas]",
-                path, size_bytes
-            )
-        } else if mime_type == "application/zip" || mime_type == "application/x-tar" {
-            format!(
-                "Archive Preview [{}] ({} bytes): \n  - bin/\n  - docs/README.md\n  - lib.so",
-                path, size_bytes
-            )
+            match std::fs::File::open(path) {
+                Ok(mut f) => {
+                    use std::io::Read;
+                    let mut buf = [0u8; 4096];
+                    let n = f.read(&mut buf).unwrap_or(0);
+                    let text = String::from_utf8_lossy(&buf[..n]);
+                    let snippet: String = text.chars().take(40).collect();
+                    format!(
+                        "Text Preview [{}] ({} bytes):\n{}",
+                        path, size_bytes, snippet
+                    )
+                }
+                Err(e) => format!(
+                    "Text Preview [{}] ({} bytes): unreadable: {e}",
+                    path, size_bytes
+                ),
+            }
         } else {
-            format!("Binary File [{}] ({} bytes)", path, size_bytes)
+            format!(
+                "File [{}] type={} size={} bytes",
+                path, mime_type, size_bytes
+            )
         }
     }
 }
@@ -843,10 +933,80 @@ mod manager_unit_tests {
     }
 
     #[test]
-    fn test_file_manager_search_zero_alloc() {
+    fn test_standard_file_operation_real_fs() {
+        let tmp = std::env::temp_dir().join("sigmaos-fsm-op-test");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let src = tmp.join("a.txt");
+        let dst = tmp.join("b.txt");
+        std::fs::write(&src, b"hello").unwrap();
+
+        let op = StandardFileOperation;
+        op.copy(src.to_str().unwrap(), dst.to_str().unwrap())
+            .unwrap();
+        assert_eq!(std::fs::read(&dst).unwrap(), b"hello");
+
+        let moved = tmp.join("c.txt");
+        op.move_file(dst.to_str().unwrap(), moved.to_str().unwrap())
+            .unwrap();
+        assert!(moved.is_file());
+        assert!(!dst.exists());
+
+        op.delete(moved.to_str().unwrap()).unwrap();
+        assert!(!moved.exists());
+        assert!(op.delete("/nonexistent-xyz").is_err());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_list_directory_and_info_real_fs() {
+        let tmp = std::env::temp_dir().join("sigmaos-fsm-list-test");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("subdir")).unwrap();
+        std::fs::write(tmp.join("file.txt"), b"data").unwrap();
+
         let manager = FileManager::default();
+        let items = manager.list_directory(tmp.to_str().unwrap()).unwrap();
+        assert_eq!(items.len(), 2);
+        let file = items.iter().find(|i| i.name == "file.txt").unwrap();
+        assert_eq!(file.size_bytes, 4);
+        assert!(!file.is_directory);
+        assert!(items.iter().any(|i| i.name == "subdir" && i.is_directory));
+
+        let info = manager
+            .get_file_info(tmp.join("file.txt").to_str().unwrap())
+            .unwrap();
+        assert_eq!(info.size_bytes, 4);
+        assert!(manager.get_file_info("/nonexistent-xyz").is_err());
+
+        // navigate requires a real directory
+        let mut mgr = FileManager::default();
+        assert!(mgr.navigate(tmp.to_str().unwrap()).is_ok());
+        assert!(mgr
+            .navigate(tmp.join("file.txt").to_str().unwrap())
+            .is_err());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_file_manager_search_zero_alloc() {
+        let tmp = std::env::temp_dir().join("sigmaos-fsm-search-test");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::fs::write(tmp.join("Documents"), b"").unwrap();
+        std::fs::write(tmp.join("document.pdf"), b"").unwrap();
+        std::fs::write(tmp.join("image.png"), b"").unwrap();
+
+        let manager = FileManager::new(
+            tmp.to_string_lossy().into_owned(),
+            Box::new(StandardFileOperation),
+        );
         let results = manager.search("DOC");
-        assert_eq!(results.len(), 2); // Documents and document.pdf
+        assert_eq!(results.len(), 2);
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
