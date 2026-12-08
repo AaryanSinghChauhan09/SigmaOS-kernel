@@ -92,7 +92,7 @@ pub struct WhisperSpeechToText {
 }
 
 /// Encode mono f32 PCM samples as a 16-bit WAV file in `dir`.
-fn write_wav(pcm: &[f32], sample_rate: u32, path: &std::path::Path) -> Result<(), String> {
+pub(crate) fn write_wav(pcm: &[f32], sample_rate: u32, path: &std::path::Path) -> Result<(), String> {
     use std::io::Write;
     let data_len = (pcm.len() * 2) as u32;
     let mut w = std::io::BufWriter::new(

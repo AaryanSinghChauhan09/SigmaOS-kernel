@@ -187,75 +187,132 @@ impl PciBar {
 // ============================================================================
 // PCI Configuration Space I/O
 // ============================================================================
+//
+// Mechanism #1 (legacy ports): write the config address to 0xCF8, then
+// access the data window at 0xCFC + (offset & (size-1)). Byte enables are
+// implied by the I/O cycle size, so inb/inw/inl select the right lanes.
+
+const PCI_CONFIG_ADDRESS_PORT: u16 = 0x0CF8;
+const PCI_CONFIG_DATA_PORT: u16 = 0x0CFC;
+
+#[inline]
+unsafe fn port_outl(port: u16, value: u32) {
+    // SAFETY: `out` to an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "out dx, eax",
+        in("dx") port,
+        in("eax") value,
+        options(nomem, nostack, preserves_flags)
+    );
+}
+
+#[inline]
+unsafe fn port_inl(port: u16) -> u32 {
+    let value: u32;
+    // SAFETY: `in` from an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "in eax, dx",
+        out("eax") value,
+        in("dx") port,
+        options(nomem, nostack, preserves_flags)
+    );
+    value
+}
+
+#[inline]
+unsafe fn port_outw(port: u16, value: u16) {
+    // SAFETY: `out` to an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "out dx, ax",
+        in("dx") port,
+        in("ax") value,
+        options(nomem, nostack, preserves_flags)
+    );
+}
+
+#[inline]
+unsafe fn port_inw(port: u16) -> u16 {
+    let value: u16;
+    // SAFETY: `in` from an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "in ax, dx",
+        out("ax") value,
+        in("dx") port,
+        options(nomem, nostack, preserves_flags)
+    );
+    value
+}
+
+#[inline]
+unsafe fn port_outb(port: u16, value: u8) {
+    // SAFETY: `out` to an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "out dx, al",
+        in("dx") port,
+        in("al") value,
+        options(nomem, nostack, preserves_flags)
+    );
+}
+
+#[inline]
+unsafe fn port_inb(port: u16) -> u8 {
+    let value: u8;
+    // SAFETY: `in` from an I/O port is the documented mechanism-1 access.
+    core::arch::asm!(
+        "in al, dx",
+        out("al") value,
+        in("dx") port,
+        options(nomem, nostack, preserves_flags)
+    );
+    value
+}
+
+#[inline(always)]
+fn pci_select(addr: PciAddress, offset: u8) {
+    // SAFETY: configuration-address write is the mechanism-1 select cycle.
+    unsafe { port_outl(PCI_CONFIG_ADDRESS_PORT, addr.legacy_io_address(offset)) };
+}
 
 #[inline]
 pub fn pci_read_u8(addr: PciAddress, offset: u8) -> u8 {
-    // Use legacy I/O port access (0xCF8/0xCFC)
-    let _config_address = addr.legacy_io_address(offset);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // SAFETY: Writing to PCI config ports is platform standard
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16;
-        let value = 0u32; // core::arch::x86_64::_inl( stub:data_port);
-        ((value >> ((offset & 3) * 8)) & 0xff) as u8
-    }
+    pci_select(addr, offset);
+    // SAFETY: data-port read after a completed select cycle.
+    unsafe { port_inb(PCI_CONFIG_DATA_PORT + (offset & 0x3) as u16) }
 }
 
 #[inline]
 pub fn pci_read_u16(addr: PciAddress, offset: u8) -> u16 {
-    let _config_address = addr.legacy_io_address(offset & !1);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16;
-        let value = 0u32; // core::arch::x86_64::_inl( stub:data_port);
-        ((value >> ((offset & 2) * 8)) & 0xffff) as u16
-    }
+    pci_select(addr, offset & !1);
+    // SAFETY: data-port read after a completed select cycle.
+    unsafe { port_inw(PCI_CONFIG_DATA_PORT + (offset & 0x2) as u16) }
 }
 
 #[inline]
 pub fn pci_read_u32(addr: PciAddress, offset: u8) -> u32 {
-    let _config_address = addr.legacy_io_address(offset & !3);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16;
-        0u32 // core::arch::x86_64::_inl( stub:data_port)
-    }
+    pci_select(addr, offset & !3);
+    // SAFETY: data-port read after a completed select cycle.
+    unsafe { port_inl(PCI_CONFIG_DATA_PORT) }
 }
 
 #[inline]
-pub fn pci_write_u8(addr: PciAddress, offset: u8, _value: u8) {
-    let _config_address = addr.legacy_io_address(offset);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16 + ((offset & 3) as u16);
-        // core::arch::x86_64::_outb( // stub:data_port, value);
-    }
+pub fn pci_write_u8(addr: PciAddress, offset: u8, value: u8) {
+    pci_select(addr, offset);
+    // SAFETY: data-port write after a completed select cycle.
+    unsafe { port_outb(PCI_CONFIG_DATA_PORT + (offset & 0x3) as u16, value) };
 }
 
 #[inline]
-pub fn pci_write_u16(addr: PciAddress, offset: u8, _value: u16) {
-    let _config_address = addr.legacy_io_address(offset & !1);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16 + ((offset & 2) as u16);
-        // core::arch::x86_64::_outw( // stub:data_port, value);
-    }
+pub fn pci_write_u16(addr: PciAddress, offset: u8, value: u16) {
+    pci_select(addr, offset & !1);
+    // SAFETY: data-port write after a completed select cycle.
+    unsafe { port_outw(PCI_CONFIG_DATA_PORT + (offset & 0x2) as u16, value) };
 }
 
 #[inline]
-pub fn pci_write_u32(addr: PciAddress, offset: u8, _value: u32) {
-    let _config_address = addr.legacy_io_address(offset & !3);
-    unsafe {
-        let _port_addr = 0x0CF8u16;
-        // core::arch::x86_64::_outl( // stub:port_addr, config_address);
-        let _data_port = 0x0CFCu16;
-        // core::arch::x86_64::_outl( // stub:data_port, value);
-    }
+pub fn pci_write_u32(addr: PciAddress, offset: u8, value: u32) {
+    pci_select(addr, offset & !3);
+    // SAFETY: data-port write after a completed select cycle.
+    unsafe { port_outl(PCI_CONFIG_DATA_PORT, value) };
 }
 
 // ============================================================================

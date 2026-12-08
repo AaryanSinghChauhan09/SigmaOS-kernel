@@ -25,6 +25,8 @@ use std::vec::Vec;
 
 use core::sync::atomic::{AtomicBool, Ordering};
 use std::collections::{BTreeMap, VecDeque};
+use std::path::Path;
+use std::process::{Command, Stdio};
 
 // ==========================================
 // 1. ClawBackgroundDaemon
@@ -84,6 +86,9 @@ impl Default for ClawBackgroundDaemon {
 pub struct ClawVoiceTranscriber {
     pub acoustic_gain: f32,
     pub recognized_phrases_count: usize,
+    /// Optional whisper.cpp model path enabling real transcription.
+    pub whisper_model: Option<String>,
+    pub sample_rate_hz: u32,
 }
 
 impl ClawVoiceTranscriber {
@@ -92,6 +97,8 @@ impl ClawVoiceTranscriber {
         Self {
             acoustic_gain: 1.0,
             recognized_phrases_count: 0,
+            whisper_model: None,
+            sample_rate_hz: 16000,
         }
     }
 
@@ -99,20 +106,67 @@ impl ClawVoiceTranscriber {
         self.acoustic_gain = gain;
     }
 
-    /// Translates raw voice vectors into S-CLI command formats
-    pub fn transcribe_audio_frame(&mut self, audio_frame: &[f32]) -> Result<String, &'static str> {
+    /// Attach a whisper.cpp GGUF model to enable real transcription.
+    pub fn set_whisper_model(&mut self, model_path: &str) {
+        self.whisper_model = Some(model_path.to_string());
+    }
+
+    /// Transcribe a PCM audio frame via a local whisper.cpp CLI.
+    /// Returns `Err` when no model is configured or the backend is absent.
+    pub fn transcribe_audio_frame(
+        &mut self,
+        audio_frame: &[f32],
+    ) -> Result<String, String> {
         if audio_frame.is_empty() {
-            return Err("Empty audio vector payload");
+            return Err("Empty audio vector payload".to_string());
+        }
+        let model = self
+            .whisper_model
+            .clone()
+            .ok_or_else(|| "no whisper model configured (call set_whisper_model)".to_string())?;
+        if !Path::new(&model).exists() {
+            return Err(format!("whisper model not found: {model}"));
+        }
+        let cli = ["whisper-cli", "whisper-cpp", "main"]
+            .iter()
+            .find(|n| {
+                Command::new(n)
+                    .arg("--help")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .is_ok()
+            })
+            .ok_or_else(|| {
+                "whisper.cpp CLI not found on PATH".to_string()
+            })?;
+        let wav = std::env::temp_dir().join(format!(
+            "sigmaos-claw-voice-{}.wav",
+            std::process::id()
+        ));
+        crate::ai::local_llm::write_wav(audio_frame, self.sample_rate_hz, &wav)?;
+        let out = Command::new(cli)
+            .arg("-m")
+            .arg(&model)
+            .arg("-f")
+            .arg(&wav)
+            .arg("-nt")
+            .output();
+        let _ = std::fs::remove_file(&wav);
+        let out = out.map_err(|e| format!("whisper spawn failed: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "whisper exited {}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err("whisper returned empty transcription".to_string());
         }
         self.recognized_phrases_count += 1;
-        // Simple mock matching based on energy average
-        let sum: f32 = audio_frame.iter().sum();
-        let avg = sum / (audio_frame.len() as f32);
-        if avg > 0.5 {
-            Ok("systemctl status vfs_shard".to_string())
-        } else {
-            Ok("echo 'Sovereign voice active'".to_string())
-        }
+        Ok(text)
     }
 }
 
@@ -156,21 +210,48 @@ impl ClawChatIntegrator {
         &mut self,
         platform: AlertPlatform,
         message: &str,
-    ) -> Result<String, &'static str> {
-        if !self.webhook_endpoints.contains_key(&platform) {
-            return Err("No registered webhook for alert platform target");
+    ) -> Result<String, String> {
+        let url = self
+            .webhook_endpoints
+            .get(&platform)
+            .ok_or_else(|| {
+                "No registered webhook for alert platform target".to_string()
+            })?
+            .clone();
+        let body = platform_alert_body(platform, message);
+        let out = Command::new("curl")
+            .args(["-sS", "-f", "-m", "15", "-X", "POST"])
+            .args(["-H", "Content-Type: application/json"])
+            .args(["-d", &body])
+            .arg(url)
+            .output()
+            .map_err(|e| format!("curl unavailable: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "webhook POST failed ({}): {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
         }
+        let resp = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        // Generic webhooks may answer with a plain 200 body; chat platforms
+        // return JSON. Treat transport success as delivery.
         self.transmitted_alerts
             .push((platform, message.to_string()));
-        Ok(format!("Alert sent successfully to {:?}", platform))
+        Ok(format!("Alert delivered to {:?}: {}", platform, resp))
     }
 
     pub fn triage_github_ci_failure(
         &mut self,
         job_name: &str,
-    ) -> Result<&'static str, &'static str> {
-        self.transmit_alert(AlertPlatform::GitHub, &format!("CI FAIL: {}", job_name))?;
-        Ok("Triage complete: Incident report generated and webhook dispatched")
+    ) -> Result<String, String> {
+        self.transmit_alert(
+            AlertPlatform::GitHub,
+            &format!("CI FAIL: {job_name}"),
+        )?;
+        Ok(format!(
+            "CI failure alert for '{job_name}' dispatched to GitHub webhook"
+        ))
     }
 }
 
@@ -178,6 +259,38 @@ impl Default for ClawChatIntegrator {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Build the JSON POST body each chat platform expects for a webhook alert.
+fn platform_alert_body(platform: AlertPlatform, message: &str) -> String {
+    let text = json_quote(message);
+    match platform {
+        // Telegram bot API: {"chat_id": ..., "text": ...} — chat_id is
+        // embedded in the webhook URL path, so a generic text payload is
+        // used here; callers should point at a bot that accepts it.
+        AlertPlatform::Telegram => format!("{{\"text\":{text}}}"),
+        AlertPlatform::Discord | AlertPlatform::Slack | AlertPlatform::GitHub => {
+            format!("{{\"text\":{text}}}")
+        }
+    }
+}
+
+fn json_quote(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 #[cfg(test)]
@@ -211,39 +324,63 @@ mod tests {
 
         assert!(transcriber.transcribe_audio_frame(&[]).is_err());
 
-        let cmd1 = transcriber
+        let cmd = transcriber
             .transcribe_audio_frame(&[0.6, 0.7, 0.8])
-            .unwrap();
-        assert_eq!(cmd1, "systemctl status vfs_shard");
+            .unwrap_err();
+        assert!(cmd.contains("no whisper model"));
 
-        let cmd2 = transcriber.transcribe_audio_frame(&[0.1, 0.2]).unwrap();
-        assert_eq!(cmd2, "echo 'Sovereign voice active'");
-        assert_eq!(transcriber.recognized_phrases_count, 2);
+        // A configured-but-missing model must fail honestly too.
+        transcriber.set_whisper_model("/nonexistent/model.gguf");
+        let cmd = transcriber
+            .transcribe_audio_frame(&[0.1, 0.2])
+            .unwrap_err();
+        assert!(cmd.contains("whisper model not found"));
+        assert_eq!(transcriber.recognized_phrases_count, 0);
     }
 
     #[test]
     fn test_claw_chat_integrator() {
-        let mut integrator = ClawChatIntegrator::new();
-        assert!(integrator
-            .transmit_alert(AlertPlatform::Telegram, "microkernel_panicked")
-            .is_err());
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
 
-        integrator.register_webhook(
-            AlertPlatform::Telegram,
-            "https://api.telegram.org/bot_mock".to_string(),
-        );
+        // Local HTTP mock: records the request line and returns 200.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let mut hits = Vec::new();
+            for _ in 0..2 {
+                let (mut sock, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 8192];
+                let n = sock.read(&mut buf).unwrap();
+                hits.push(String::from_utf8_lossy(&buf[..n]).to_string());
+                sock.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+                    .unwrap();
+            }
+            hits
+        });
+
+        let mut integrator = ClawChatIntegrator::new();
+        let url = format!("http://127.0.0.1:{port}/hook");
+        let err = integrator
+            .transmit_alert(AlertPlatform::Telegram, "microkernel_panicked")
+            .unwrap_err();
+        assert!(err.contains("No registered webhook"));
+
+        integrator.register_webhook(AlertPlatform::Telegram, url.clone());
         assert!(integrator
             .transmit_alert(AlertPlatform::Telegram, "microkernel_panicked")
             .is_ok());
 
-        integrator.register_webhook(
-            AlertPlatform::GitHub,
-            "https://github.com/webhook_mock".to_string(),
-        );
+        integrator.register_webhook(AlertPlatform::GitHub, url);
         let triage = integrator
             .triage_github_ci_failure("clippy_validation")
             .unwrap();
-        assert!(triage.contains("Triage complete"));
+        assert!(triage.contains("dispatched"));
         assert_eq!(integrator.transmitted_alerts.len(), 2);
+
+        let hits = server.join().unwrap();
+        assert!(hits[0].contains("POST /hook"));
+        assert!(hits[0].contains("microkernel_panicked"));
+        assert!(hits[1].contains("CI FAIL: clippy_validation"));
     }
 }
