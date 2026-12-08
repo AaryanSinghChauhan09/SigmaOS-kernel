@@ -270,7 +270,6 @@ pub mod general_purpose_os_transformation_suite;
 pub mod mint_sigmaos_coexistence_interop_engine;
 pub mod mint_sigmaos_federated_desktop_engine;
 pub mod mint_sigmaos_migration_bridge;
-pub mod mint_sigmaos_vanguard_subsystem_suite;
 pub mod posix_signals;
 pub mod pthreads;
 pub mod sssd;
@@ -284,7 +283,6 @@ pub use general_purpose_os_transformation_suite::*;
 pub use mint_sigmaos_coexistence_interop_engine::*;
 pub use mint_sigmaos_federated_desktop_engine::*;
 pub use mint_sigmaos_migration_bridge::*;
-pub use mint_sigmaos_vanguard_subsystem_suite::*;
 
 // ─── Extended Modules ──────────────────────────────────────
 pub mod ghost_bsd;

@@ -2,6 +2,8 @@
 pub mod address_sanitizer;
 pub mod capability_enforcer;
 pub mod memory_protection;
+
+pub mod sovereign_security_and_hardening_advancements_pr;
 pub use address_sanitizer::{
     AddressSanitizer, AsanConfig, AsanRegion, AsanStatistics, ShadowState,
 };
@@ -257,14 +259,14 @@ pub mod securelevels;
 pub mod selinux_integration;
 pub mod sigma_seccomp_bpf;
 pub mod sovereign_portable_sandbox_engine;
-pub mod sovereign_security_and_hardening_advancements_pr;
+pub mod sovereign_security_management_plan;
 pub mod sudo_engine;
 pub mod system_policy_rules;
 pub mod tpm2;
 pub mod trust_zone;
 pub mod unified_access_control;
 pub mod visa_harness;
-pub use sovereign_security_and_hardening_advancements_pr::*;
-pub mod sovereign_security_management_plan;
 pub use sovereign_security_management_plan::*;
 pub mod privilege_model;
+
+pub use sovereign_security_and_hardening_advancements_pr::*;

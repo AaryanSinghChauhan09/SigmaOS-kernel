@@ -220,7 +220,6 @@ pub mod sigmaos_pr_proposal_engine;
 pub mod software_manager;
 pub mod sovereign_distro_package_advancements_v2;
 pub mod sovereign_distro_package_innovations;
-pub mod sovereign_distro_package_master_suite;
 pub mod sovereign_distro_package_matrix_expansion;
 pub mod transaction_journal;
 pub mod universal_pr_execution_engine;

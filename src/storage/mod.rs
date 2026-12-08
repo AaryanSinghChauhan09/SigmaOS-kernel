@@ -24,7 +24,6 @@ pub mod nosql_engine;
 pub mod search;
 pub mod snapshot_manager;
 pub mod sovereign_disk_manager;
-pub mod sovereign_storage_filesystem_innovations_pr_engine;
 pub mod sql_engine;
 pub mod virtio;
 pub mod volume;
@@ -42,7 +41,6 @@ pub use snapshot_manager::{
     RetentionPolicy, SnapshotManager, SnapshotMetadata, SnapshotStatistics, SnapshotStatus,
     SnapshotType,
 };
-pub use sovereign_storage_filesystem_innovations_pr_engine::*;
 pub use sql_engine::{
     Column, QueryResult, SqlEngine, SqlType, SqlValue, Table, Transaction, TransactionState,
 };

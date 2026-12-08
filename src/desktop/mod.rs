@@ -570,7 +570,6 @@ pub mod contact_manager;
 pub mod dictionary;
 pub mod disk_manager;
 pub mod disk_usage_analyzer;
-pub mod elementary_pantheon_innovations;
 pub mod email_client;
 pub mod file_manager;
 pub mod filemanager;

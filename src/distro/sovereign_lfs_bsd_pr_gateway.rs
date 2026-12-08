@@ -19,10 +19,7 @@ use std::collections::BTreeMap;
 use std::format;
 use std::string::String;
 
-#[path = "sovereign_linux_bsd_lfs_master_harmony.rs"]
-mod sovereign_linux_bsd_lfs_master_harmony;
-
-use sovereign_linux_bsd_lfs_master_harmony::{
+use super::sovereign_linux_bsd_lfs_master_harmony::{
     LfsRunlevel, SovereignLinuxBsdLfsMasterHarmonyEngine,
 };
 

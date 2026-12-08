@@ -8,6 +8,8 @@
 #![allow(clippy::large_enum_variant)]
 #![allow(clippy::type_complexity)]
 pub mod linux_hierarchy;
+
+pub mod sovereign_linux_bsd_lfs_master_harmony;
 pub use linux_hierarchy::*;
 
 pub mod market_readiness;
@@ -46,8 +48,6 @@ pub mod sigmaos_future_roadmap;
 pub mod sovereign_stack_replacements;
 pub mod sovereign_universal_subsystem_interop;
 pub use sovereign_universal_subsystem_interop::*;
-pub mod sovereign_universal_subsystem_distro_harmony_pr;
-pub use sovereign_universal_subsystem_distro_harmony_pr::*;
 pub mod sovereign_sigmaos_pr_components_engine;
 pub use sovereign_sigmaos_pr_components_engine::*;
 pub mod sovereign_wiki_ideas_pr_deployment_engine;
@@ -111,13 +111,11 @@ pub use garuda_nomad_innovations::{
 pub mod linux_ideas;
 pub mod power_network_tools;
 pub mod ready_to_use;
-pub mod sovereign_linux_bsd_wiki_master_engine;
 pub mod sovereign_system_innovations;
 pub mod stable_components;
 pub mod visual_dashboard;
 pub mod void_runit;
 pub mod wiki_ideas_implementation;
-pub use sovereign_linux_bsd_wiki_master_engine::*;
 
 pub use clear_linux::{
     ClearLinuxStatelessEngine, ConfigLocation, ConfigState, SwupdBundle, SwupdUpdateManager,
@@ -236,14 +234,6 @@ pub use universal_distro_super_matrix::{
     DistroCapabilityProfile, DistroCategory, UniversalDistroSuperMatrix,
 };
 
-pub mod sovereign_nextgen_distro_leap;
-pub use sovereign_nextgen_distro_leap::{
-    ClusterNodeRole, HaStateEntry, HermeticClosureRecord, LandlockAccessType, LandlockV5Rule,
-    SchedExtTask, ScxSchedulerKind, ScxTaskState, SovereignDistroLeapSuite,
-    SovereignHermeticCasStoreEngine, SovereignHighAvailabilityMeshEngine, SovereignLandlockV5Guard,
-    SovereignMicroarchJitEngine, SovereignSchedExtEngine, SystemGenerationRecord,
-};
-
 pub mod ultimate_distro_innovations;
 pub use ultimate_distro_innovations::{
     AptPinRule, CpuGovernorMode as UltimateCpuGovernorMode, DebianMultiarchAptEngine,
@@ -252,15 +242,6 @@ pub use ultimate_distro_innovations::{
 };
 
 // ─── SigmaOS Master Synthesis Suite ──────────────────────────────────────────
-
-pub mod sovereign_2026_distro_leap_engine;
-pub use sovereign_2026_distro_leap_engine::{
-    BoreV2TaskDescriptor, MicroarchIsaTarget, NixGuixGeneration,
-    Sovereign2026DistroSuperiorityMasterEngine, SovereignCachyosMicroarchV4PqcVerifier,
-    SovereignNixGuixHermeticCasEngine, SovereignOpenBsd77PinsyscallHardeningEngine,
-    SovereignSchedExtBoreV2Governor, SovereignWayland124ZenithHdrEngine, UnveilLockState,
-    WorkloadLatencyClass as BoreV2WorkloadLatencyClass, ZenithHdrToneMapMode, ZenithWaylandFrame,
-};
 
 pub mod linux_bsd_distro_strategic_innovations;
 pub use linux_bsd_distro_strategic_innovations::{
@@ -283,12 +264,6 @@ pub mod tech_media_extended_innovations;
 pub use tech_media_extended_innovations::*;
 
 pub mod sovereign_media_and_distro_unimplemented_innovations;
-
-pub mod sovereign_linux_bsd_all_subsystems_harmony;
-pub use sovereign_linux_bsd_all_subsystems_harmony::*;
-
-pub mod sovereign_linux_bsd_all_subsystems_harmony_pr;
-pub use sovereign_linux_bsd_all_subsystems_harmony_pr::*;
 
 pub mod sovereign_linux_bsd_media_wiki_unimplemented_ideas_engine;
 pub use sovereign_linux_bsd_media_wiki_unimplemented_ideas_engine::*;
@@ -314,15 +289,8 @@ pub mod linux_distro_innovations;
 pub mod sigmaos_dotfiles;
 pub mod sigmaos_server;
 
-pub mod arch_linux_github_repo_components_pr_engine;
-pub use arch_linux_github_repo_components_pr_engine::*;
-
 pub mod opensuse;
 pub mod sovereign_architecture_development_decision_plan;
-pub mod sovereign_distro_absorption_master_engine;
-pub mod sovereign_github_wiki_complete_deployment;
-pub mod sovereign_linux_bsd_distro_master_suite;
-pub mod sovereign_linux_bsd_distro_next_gen_innovations;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v22;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v23;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v24;
@@ -332,38 +300,14 @@ pub mod sovereign_linux_bsd_ecosystem_advancements_v29;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v30;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v38;
 pub mod sovereign_linux_bsd_ecosystem_advancements_v41;
-pub mod sovereign_linux_bsd_ecosystem_leap_suite;
 
-pub mod sovereign_linux_bsd_master_innovations;
 pub mod sovereign_mint_sigmaos_innovations_v31;
 pub mod sovereign_sigmaos_repository_innovations;
 pub mod wiki_unimplemented_ideas;
 
-pub mod sovereign_freebsd_advanced_subsystems_pr;
-pub use sovereign_freebsd_advanced_subsystems_pr::*;
-
-pub mod sovereign_linux_bsd_lfs_master_harmony;
-pub use sovereign_linux_bsd_lfs_master_harmony::*;
-
 pub mod sovereign_lfs_bsd_pr_gateway;
 pub use sovereign_lfs_bsd_pr_gateway::*;
 
-pub mod sovereign_lfs_bsd_nextgen_advancements_pr;
-pub use sovereign_lfs_bsd_nextgen_advancements_pr::*;
-
-pub mod sigmaos_gap_closing_evidence_gated_roadmap_pr;
-pub use sigmaos_gap_closing_evidence_gated_roadmap_pr::*;
-
-pub mod repeatable_agent_operating_loop_pr;
-pub use repeatable_agent_operating_loop_pr::*;
-
-pub mod distro_maintainer_operating_model_pr;
-pub use distro_maintainer_operating_model_pr::*;
-
-pub mod sovereign_independent_complete_os_engine;
-pub use sovereign_independent_complete_os_engine::*;
-pub mod sovereign_universal_linux_bsd_subsystem_interop_pr;
-pub use sovereign_universal_linux_bsd_subsystem_interop_pr::*;
 pub mod sovereign_release_manager;
 
 // Re-export stub types
@@ -484,3 +428,5 @@ pub use sovereign_distro_dominance::{
     SovereignPqcWireguardVpnEngine, TalosHeadlessMtlsClusterEngine, VirtioConfig, WireguardPeer,
     ZfsBtrfsHybridSelfHealingCoW,
 };
+
+pub use sovereign_linux_bsd_lfs_master_harmony::*;

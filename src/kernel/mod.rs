@@ -1,6 +1,10 @@
 #![allow(ambiguous_glob_reexports)]
 // SigmaOS Kernel Module
 pub mod panic_handler;
+
+pub mod sovereign_kernel_nextgen_distro_innovations_pr;
+
+pub mod sovereign_linux_bsd_kernel_innovations_pr;
 pub use panic_handler::*;
 
 pub mod architecture;
@@ -148,12 +152,6 @@ pub mod live_migration_engine;
 
 pub mod sovereign_kernel_pr_gateway;
 pub use sovereign_kernel_pr_gateway::*;
-
-pub mod sovereign_linux_bsd_kernel_innovations_pr;
-pub use sovereign_linux_bsd_kernel_innovations_pr::*;
-
-pub mod sovereign_kernel_nextgen_distro_innovations_pr;
-pub use sovereign_kernel_nextgen_distro_innovations_pr::*;
 
 pub mod sovereign_clean_code_and_os_principles_engine;
 pub use sovereign_clean_code_and_os_principles_engine::{
@@ -971,3 +969,7 @@ pub use breakthroughs::{
 pub use sovereign_kernel_open_source_os_innovations_pr::*;
 
 pub use sovereign_kernel_open_source_os_distro_breakthroughs_pr::*;
+
+pub use sovereign_kernel_nextgen_distro_innovations_pr::*;
+
+pub use sovereign_linux_bsd_kernel_innovations_pr::*;

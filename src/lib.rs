@@ -27,13 +27,10 @@ pub mod container;
 pub mod contributing;
 pub mod creative;
 pub use creative::anicraft::*;
-pub use creative::anicraft_advancements_pr::*;
-pub use creative::artcraft_advancements_pr::*;
 pub use creative::deckcraft::*;
 pub use creative::designcraft::*;
 pub use creative::fontcraft::*;
 pub use creative::printcraft::*;
-pub use creative::threedcraft_spatial_computing_pr::*;
 pub use creative::voicecraft::*;
 pub use creative::wordcraft::*;
 pub mod customization;
@@ -51,7 +48,6 @@ pub mod ipc;
 pub mod storage;
 pub use storage::*;
 pub mod system;
-pub use distro::sovereign_linux_bsd_wiki_master_engine::*;
 pub use system::sovereign_init_and_supervisor_advancements_v67::*;
 pub use system::*;
 pub mod driver;
@@ -152,9 +148,6 @@ pub mod tools;
 pub use desktop::elementary_os_ecosystem_expansion_v64::*;
 pub use distro::additional_linux_bsd_components::*;
 // Module-path re-exports so `crate::<module>` resolves under cfg(test)/standalone_test
-pub use distro::sovereign_freebsd_advanced_subsystems_pr::*;
-pub use distro::sovereign_lfs_bsd_nextgen_advancements_pr::*;
-pub use distro::sovereign_linux_bsd_all_subsystems_harmony::*;
 pub use distro::sovereign_media_and_distro_unimplemented_innovations::*;
 pub use distro::sovereign_mint_sigmaos_innovations_v31::*;
 pub use distro::sovereign_thousands_distro_components::*;
@@ -170,8 +163,6 @@ pub use package::sovereign_distro_package_advancements_v88::*;
 pub use package::sovereign_distro_package_advancements_v89::*;
 pub use package::sovereign_distro_package_advancements_v90::*;
 pub use tools::tech_media_extended_suite::*;
-pub mod sovereign_wiki_master_engine;
-pub use sovereign_wiki_master_engine::*;
 pub mod unimplemented_features;
 pub mod unimplemented_tools;
 pub mod wiki_unimplemented_ideas;
@@ -194,9 +185,7 @@ pub mod toolchain {
     pub mod codex;
     pub mod cross_compile;
     pub mod self_host;
-    pub mod sovereign_toolchain_development_advancements_pr;
 }
-pub use toolchain::sovereign_toolchain_development_advancements_pr::*;
 pub mod scheduler;
 
 pub use accessibility::{
@@ -217,7 +206,6 @@ pub use compatibility::general_purpose_os_transformation_suite::*;
 pub use compatibility::mint_sigmaos_coexistence_interop_engine::*;
 pub use compatibility::mint_sigmaos_federated_desktop_engine::*;
 pub use compatibility::mint_sigmaos_migration_bridge::*;
-pub use compatibility::mint_sigmaos_vanguard_subsystem_suite::*;
 pub use compatibility::{
     ApplicationBinary, BinaryFormat, CompatibilityError, CompatibilityManager, CompatibilityMode,
     ContainerRuntime, FedoraMasterPrDeploymentSuite, MintMasterPrDeploymentSuite, TargetPlatform,
@@ -413,7 +401,6 @@ pub mod launch_ready;
 pub mod launcher;
 pub mod legal;
 pub mod loader;
-pub use loader::sovereign_ld_sigma_linker_pr_engine::*;
 pub mod location;
 pub mod logging;
 pub mod media;
@@ -430,7 +417,6 @@ pub mod performance;
 pub mod pillars;
 pub mod plugin;
 pub mod power;
-pub use power::sovereign_acpi_slit_pr_engine::*;
 pub mod print;
 pub mod printing;
 pub use printing::*;
@@ -474,8 +460,6 @@ pub mod workflow;
 
 pub mod io;
 
-pub use crate::distro::repeatable_agent_operating_loop_pr::*;
-pub use crate::distro::sigmaos_gap_closing_evidence_gated_roadmap_pr::*;
 
 pub mod screen;
 pub mod software_manager;

@@ -38,8 +38,6 @@ pub use vendor_hardware::{
     NvidiaVgpuMediatedInstance, VirtualizationVendorType,
 };
 
-pub mod sovereign_virtualization_and_containers_pr;
-pub use sovereign_virtualization_and_containers_pr::*;
 
 pub mod namespaces;
 pub use namespaces::*;
