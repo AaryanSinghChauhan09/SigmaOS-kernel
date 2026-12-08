@@ -320,55 +320,193 @@ impl Ext4Filesystem {
         Ok(inode)
     }
 
-    /// Parse extent tree to get physical block for logical block
-    pub fn extent_to_block(&self, inode: &Ext4Inode, logical_block: u32) -> Result<u64, Ext4Error> {
-        // Check if inode uses extents (EXT4_EXTENTS_FL = 0x80000)
+    /// Parse extent tree / block map to get physical block for logical block.
+    ///
+    /// `read_block` supplies raw block reads so extent index nodes and
+    /// classic indirect blocks can be traversed.
+    pub fn extent_to_block(
+        &self,
+        inode: &Ext4Inode,
+        logical_block: u32,
+        read_block: &dyn Fn(u64, &mut [u8]) -> Result<(), Ext4Error>,
+    ) -> Result<u64, Ext4Error> {
         if inode.i_flags & 0x80000 == 0 {
-            // Use classic block map
-            if logical_block < 12 {
-                return Ok(inode.i_block[logical_block as usize] as u64);
-            }
-            // Indirect blocks not implemented in this stub
-            return Err(Ext4Error::NotImplemented);
+            return self.classic_block_map(inode, logical_block, read_block);
+        }
+        self.extent_lookup(inode, logical_block, read_block)
+    }
+
+    /// Classic (pre-extents) block mapping: 12 direct pointers plus
+    /// single / double / triple indirect blocks.
+    fn classic_block_map(
+        &self,
+        inode: &Ext4Inode,
+        logical_block: u32,
+        read_block: &dyn Fn(u64, &mut [u8]) -> Result<(), Ext4Error>,
+    ) -> Result<u64, Ext4Error> {
+        if logical_block < 12 {
+            let blk = inode.i_block[logical_block as usize];
+            return if blk == 0 {
+                Err(Ext4Error::BlockNotFound)
+            } else {
+                Ok(blk as u64)
+            };
         }
 
-        // Parse extent tree
-        let header = unsafe {
-            core::ptr::read_unaligned(core::ptr::addr_of!(inode.i_block) as *const Ext4ExtentHeader)
+        let ptrs_per_block = (self.block_size / 4) as u32;
+        let rem = logical_block - 12;
+
+        // Read a block and return the u32 pointer table entries.
+        let read_ptr_table = |block_num: u64,
+                              read_block: &dyn Fn(u64, &mut [u8]) -> Result<(), Ext4Error>|
+         -> Result<Vec<u32>, Ext4Error> {
+            let mut buf = alloc::vec![0u8; self.block_size];
+            read_block(block_num, &mut buf)?;
+            let mut table = Vec::with_capacity(ptrs_per_block as usize);
+            for chunk in buf.chunks_exact(4) {
+                table.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+            }
+            Ok(table)
         };
 
-        if header.eh_magic != 0xF30A {
-            return Err(Ext4Error::InvalidExtent);
-        }
-
-        if header.eh_depth == 0 {
-            // Leaf node - extents directly in inode
-            let extents_ptr = unsafe {
-                (core::ptr::addr_of!(inode.i_block) as *const u8)
-                    .add(core::mem::size_of::<Ext4ExtentHeader>())
-            };
-
-            for i in 0..header.eh_entries {
-                let extent = unsafe {
-                    core::ptr::read_unaligned((extents_ptr as *const Ext4Extent).add(i as usize))
-                };
-
-                let start_block = extent.ee_block;
-                let end_block = start_block + extent.ee_len as u32;
-
-                if logical_block >= start_block && logical_block < end_block {
-                    let offset = logical_block - start_block;
-                    let phys_block =
-                        ((extent.ee_start_hi as u64) << 32) | (extent.ee_start_lo as u64);
-                    return Ok(phys_block + offset as u64);
+        match rem {
+            // Single indirect: i_block[12] -> table of data blocks
+            r if r < ptrs_per_block => {
+                let table_block = inode.i_block[12];
+                if table_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let table = read_ptr_table(table_block as u64, read_block)?;
+                let blk = table[r as usize];
+                if blk == 0 {
+                    Err(Ext4Error::BlockNotFound)
+                } else {
+                    Ok(blk as u64)
                 }
             }
+            // Double indirect: i_block[13] -> table of single-indirect blocks
+            r if r < ptrs_per_block * ptrs_per_block => {
+                let idx = (r / ptrs_per_block) as usize;
+                let off = (r % ptrs_per_block) as usize;
+                let top_block = inode.i_block[13];
+                if top_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let top = read_ptr_table(top_block as u64, read_block)?;
+                let mid_block = top[idx];
+                if mid_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let mid = read_ptr_table(mid_block as u64, read_block)?;
+                let blk = mid[off];
+                if blk == 0 {
+                    Err(Ext4Error::BlockNotFound)
+                } else {
+                    Ok(blk as u64)
+                }
+            }
+            // Triple indirect: i_block[14] -> table of double-indirect blocks
+            r => {
+                let p2 = ptrs_per_block * ptrs_per_block;
+                let idx1 = (r / p2) as usize;
+                let rem2 = r % p2;
+                let idx2 = (rem2 / ptrs_per_block) as usize;
+                let off = (rem2 % ptrs_per_block) as usize;
+                let top_block = inode.i_block[14];
+                if top_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let top = read_ptr_table(top_block as u64, read_block)?;
+                let mid1_block = top[idx1];
+                if mid1_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let mid1 = read_ptr_table(mid1_block as u64, read_block)?;
+                let mid2_block = mid1[idx2];
+                if mid2_block == 0 {
+                    return Err(Ext4Error::BlockNotFound);
+                }
+                let mid2 = read_ptr_table(mid2_block as u64, read_block)?;
+                let blk = mid2[off];
+                if blk == 0 {
+                    Err(Ext4Error::BlockNotFound)
+                } else {
+                    Ok(blk as u64)
+                }
+            }
+        }
+    }
 
-            Err(Ext4Error::BlockNotFound)
-        } else {
-            // Internal node - need to traverse tree
-            // Not fully implemented in this stub
-            Err(Ext4Error::NotImplemented)
+    /// Walk the extent tree rooted in `inode.i_block`, descending through
+    /// index nodes (read via `read_block`) until the leaf extent covering
+    /// `logical_block` is found.
+    fn extent_lookup(
+        &self,
+        inode: &Ext4Inode,
+        logical_block: u32,
+        read_block: &dyn Fn(u64, &mut [u8]) -> Result<(), Ext4Error>,
+    ) -> Result<u64, Ext4Error> {
+        // Root node bytes live in inode.i_block (60 bytes).
+        let mut node: Vec<u8> = Vec::with_capacity(self.block_size);
+        unsafe {
+            let p = core::ptr::addr_of!(inode.i_block) as *const u8;
+            node.extend_from_slice(core::slice::from_raw_parts(p, 60));
+        }
+
+        loop {
+            if node.len() < core::mem::size_of::<Ext4ExtentHeader>() {
+                return Err(Ext4Error::InvalidExtent);
+            }
+            let header =
+                unsafe { core::ptr::read_unaligned(node.as_ptr() as *const Ext4ExtentHeader) };
+            if header.eh_magic != 0xF30A {
+                return Err(Ext4Error::InvalidExtent);
+            }
+
+            if header.eh_depth == 0 {
+                // Leaf node: entries are Ext4Extent records.
+                let entries_ptr =
+                    unsafe { node.as_ptr().add(core::mem::size_of::<Ext4ExtentHeader>()) };
+                for i in 0..header.eh_entries {
+                    let extent = unsafe {
+                        core::ptr::read_unaligned(
+                            (entries_ptr as *const Ext4Extent).add(i as usize),
+                        )
+                    };
+                    let start_block = extent.ee_block;
+                    let end_block = start_block.saturating_add(extent.ee_len as u32);
+                    if logical_block >= start_block && logical_block < end_block {
+                        let offset = logical_block - start_block;
+                        let phys_block =
+                            ((extent.ee_start_hi as u64) << 32) | (extent.ee_start_lo as u64);
+                        return Ok(phys_block + offset as u64);
+                    }
+                }
+                return Err(Ext4Error::BlockNotFound);
+            }
+
+            // Internal node: entries are Ext4ExtentIdx records sorted by
+            // ei_block. Pick the last index whose ei_block <= logical_block.
+            let entries_ptr =
+                unsafe { node.as_ptr().add(core::mem::size_of::<Ext4ExtentHeader>()) };
+            let mut child_block: Option<u64> = None;
+            let mut best: u32 = 0;
+            let mut found = false;
+            for i in 0..header.eh_entries {
+                let idx = unsafe {
+                    core::ptr::read_unaligned((entries_ptr as *const Ext4ExtentIdx).add(i as usize))
+                };
+                if idx.ei_block <= logical_block && (!found || idx.ei_block >= best) {
+                    found = true;
+                    best = idx.ei_block;
+                    child_block = Some(((idx.ei_leaf_hi as u64) << 32) | (idx.ei_leaf_lo as u64));
+                }
+            }
+            let child = child_block.ok_or(Ext4Error::BlockNotFound)?;
+
+            let mut buf = alloc::vec![0u8; self.block_size];
+            read_block(child, &mut buf)?;
+            node = buf;
         }
     }
 
