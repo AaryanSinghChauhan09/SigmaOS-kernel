@@ -1617,8 +1617,8 @@ impl AppImageContainer {
     /// Locates the embedded SquashFS payload offset by scanning for the
     /// `hsqs` superblock magic.
     fn find_squashfs_offset(path: &str) -> Result<u64, String> {
-        let data = std::fs::read(path)
-            .map_err(|e| format!("AppImage: cannot read '{}': {}", path, e))?;
+        let data =
+            std::fs::read(path).map_err(|e| format!("AppImage: cannot read '{}': {}", path, e))?;
         data.windows(4)
             .position(|w| w == SQUASHFS_MAGIC)
             .map(|p| p as u64)

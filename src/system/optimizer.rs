@@ -81,11 +81,7 @@ impl OptimizationStrategy for MemoryOptimization {
             success: true,
             memory_freed_mb: freed,
             cpu_saved_percent: 0.0,
-            message: format!(
-                "Freed {} MB of memory ({})",
-                freed,
-                actions.join("+")
-            ),
+            message: format!("Freed {} MB of memory ({})", freed, actions.join("+")),
         })
     }
 
@@ -279,7 +275,9 @@ impl CpuOptimization {
         for entry in entries.flatten() {
             let name = entry.file_name();
             let Some(name) = name.to_str() else { continue };
-            let Ok(pid) = name.parse::<u32>() else { continue };
+            let Ok(pid) = name.parse::<u32>() else {
+                continue;
+            };
             if pid == own_pid {
                 continue;
             }
@@ -936,7 +934,9 @@ mod tests {
             let (saved_ms, _recs) = opt.generate_boot_recommendations();
             let _ = saved_ms; // real units report zero boot delay
         }
-        assert!(opt.toggle_service("definitely-not-a-real-unit-xyz", false).is_err());
+        assert!(opt
+            .toggle_service("definitely-not-a-real-unit-xyz", false)
+            .is_err());
 
         // Apply strategy — planning only, no fabricated RAM savings.
         let mut opt_strategy = SovereignStartupOptimizer::new();

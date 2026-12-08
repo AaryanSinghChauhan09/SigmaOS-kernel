@@ -82,8 +82,8 @@ impl MakePkgEngine {
         // against a PKGBUILD directory supplied via SIGMAOS_MAKEPKG_DIR.
         // Without a build directory there is no honest way to produce a
         // package, so report failure instead of claiming success.
-        let build_dir = std::env::var("SIGMAOS_MAKEPKG_DIR")
-            .map_err(|_| PacmanError::CompileError)?;
+        let build_dir =
+            std::env::var("SIGMAOS_MAKEPKG_DIR").map_err(|_| PacmanError::CompileError)?;
         let status = std::process::Command::new("makepkg")
             .arg("-f")
             .current_dir(&build_dir)
