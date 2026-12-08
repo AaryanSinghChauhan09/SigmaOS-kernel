@@ -33,7 +33,6 @@ pub mod pci_enumeration;
 pub mod pods;
 pub mod rootkit;
 pub mod shims;
-pub mod simulation;
 pub mod ubuntu_common_drivers;
 pub mod universal_support;
 pub mod usb_xhci_host;

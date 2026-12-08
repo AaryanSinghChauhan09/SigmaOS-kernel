@@ -8,7 +8,7 @@ use crate::klib::HashMap;
 #[cfg(not(target_os = "none"))]
 use std::collections::HashMap;
 
-use crate::security::crypto_utils::{constant_time_eq, hash_password_placeholder, SecureRandom};
+use crate::security::crypto_utils::{constant_time_eq, hash_password, SecureRandom};
 use std::string::{String as AllocString, ToString};
 use std::vec::Vec;
 
@@ -173,7 +173,7 @@ impl SovereignPamManager {
             .map_err(|_| PamError::AuthenticationFailed)?;
         let salt: [u8; 16] = salt_buf.try_into().unwrap_or_else(|_| [0u8; 16]);
 
-        let hash = hash_password_placeholder(user_token, &salt);
+        let hash = hash_password(user_token, &salt);
 
         let uid = self.next_uid;
         self.next_uid += 1;
@@ -260,7 +260,7 @@ impl SovereignPamManager {
                 entropy_bytes.extend_from_slice(&name_bytes[..fill_len]);
                 entropy_bytes.resize(16, 0u8);
                 let entropy_arr: [u8; 16] = entropy_bytes.try_into().unwrap_or([0u8; 16]);
-                let dummy_hash = hash_password_placeholder(user_token, &entropy_arr);
+                let dummy_hash = hash_password(user_token, &entropy_arr);
                 let zero_cmp = [0u8; 32];
                 let _ = constant_time_eq(&dummy_hash, &zero_cmp);
                 return Err(PamError::UserNotFound);
@@ -273,7 +273,7 @@ impl SovereignPamManager {
         }
 
         // Verify the salted password hash
-        let expected_hash = hash_password_placeholder(user_token, &user.salt);
+        let expected_hash = hash_password(user_token, &user.salt);
         if constant_time_eq(&user.password_hash, &expected_hash) {
             // Success! Reset failed attempts
             user.failed_attempts = 0;

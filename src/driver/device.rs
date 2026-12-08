@@ -899,11 +899,9 @@ impl Device for SerialUartDevice {
         self.baud_rate = 115200; // Initialize standard high-speed UART rate
         Ok(())
     }
-    fn read(&mut self, buffer: &mut [u8]) -> Result<usize, DeviceError> {
-        for b in buffer.iter_mut() {
-            *b = 0x55; // Serial line telemetry mock input byte
-        }
-        Ok(buffer.len())
+    fn read(&mut self, _buffer: &mut [u8]) -> Result<usize, DeviceError> {
+        // No inbound data modelled — report EOF rather than fabricating bytes.
+        Ok(0)
     }
     fn write(&mut self, buffer: &[u8]) -> Result<usize, DeviceError> {
         Ok(buffer.len())
@@ -1021,7 +1019,10 @@ impl IsaBusDevice {
 
 impl Device for IsaBusDevice {
     fn init(&mut self) -> Result<(), DeviceError> {
-        self.device_count = 4; // Mock detection of 4 legacy ISA expansion slot cards
+        // Enumerate real ISA devices from sysfs; 0 when the bus is absent.
+        self.device_count = std::fs::read_dir("/sys/bus/isa/devices")
+            .map(|entries| entries.flatten().count())
+            .unwrap_or(0);
         Ok(())
     }
     fn read(&mut self, _buffer: &mut [u8]) -> Result<usize, DeviceError> {

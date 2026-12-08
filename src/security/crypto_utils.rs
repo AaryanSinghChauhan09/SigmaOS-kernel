@@ -114,11 +114,8 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 /// Salted password hash: PBKDF2-HMAC-SHA256, 100k iterations.
-///
-/// The name is kept for API compatibility; this is a real KDF, not a
-/// placeholder — callers (e.g. PAM token verification) get
-/// brute-force-resistant digests.
-pub fn hash_password_placeholder(password: &str, salt: &[u8; 16]) -> [u8; 32] {
+/// Callers (e.g. PAM token verification) get brute-force-resistant digests.
+pub fn hash_password(password: &str, salt: &[u8; 16]) -> [u8; 32] {
     const ITERATIONS: u32 = 100_000;
     let mut out = [0u8; 32];
     pbkdf2::pbkdf2_hmac::<sha2::Sha256>(password.as_bytes(), salt, ITERATIONS, &mut out);

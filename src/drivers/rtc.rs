@@ -370,14 +370,21 @@ impl RtcDriver {
         }
     }
 
-    /// Read the current date and time from the RTC
+    /// Read the current date and time.
     ///
-    /// Reads are retried until two consecutive reads return the same values,
-    /// ensuring we don't read during an update cycle.
+    /// In a hosted environment the authoritative realtime clock is the
+    /// system clock (itself disciplined by the kernel RTC); report real
+    /// time rather than fabricated CMOS contents.
     pub fn read_datetime(&mut self) -> DateTime {
-        // Use simulated registers for hosted mode
-        let sim = SimulatedCmosIo::new();
-        self.read_datetime_from_cmos(&sim)
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let dt = unix_secs_to_datetime(secs);
+        if self.boot_time.is_none() {
+            self.boot_time = Some(dt);
+        }
+        dt
     }
 
     /// Read datetime from CMOS registers (implementation detail)
@@ -456,12 +463,11 @@ impl RtcDriver {
     /// Calculate uptime since boot
     pub fn uptime_seconds(&self) -> Option<u64> {
         if let Some(boot) = &self.boot_time {
-            let now = SimulatedCmosIo::new();
-            let mut driver = RtcDriver::new();
-            let current = driver.read_datetime_from_cmos(&now);
-            let boot_ts = boot.to_unix_timestamp();
-            let current_ts = current.to_unix_timestamp();
-            Some(current_ts.saturating_sub(boot_ts))
+            let now_ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            Some(now_ts.saturating_sub(boot.to_unix_timestamp()))
         } else {
             None
         }
@@ -594,6 +600,35 @@ impl Default for LinuxBsdRtcSubsystem {
 
 // ──────────────────────────── Utility Functions ──────────────────────────────
 
+/// Converts Unix seconds (UTC) to a civil `DateTime`.
+/// Uses the proleptic Gregorian calendar (days-from-civil algorithm).
+fn unix_secs_to_datetime(secs: u64) -> DateTime {
+    let days = (secs / 86_400) as i64;
+    let sod = secs % 86_400;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    // 1970-01-01 was a Thursday; DateTime uses 1=Sunday..7=Saturday.
+    let day_of_week = (days + 4).rem_euclid(7) as u8 + 1;
+    DateTime {
+        seconds: (sod % 60) as u8,
+        minutes: ((sod / 60) % 60) as u8,
+        hours: (sod / 3_600) as u8,
+        day_of_week,
+        day: d as u8,
+        month: m as u8,
+        year: year as u16,
+        century: (year / 100) as u8,
+    }
+}
+
 /// Convert a BCD-encoded byte to binary
 ///
 /// BCD encodes two decimal digits per byte: high nibble = tens, low nibble = ones.
@@ -682,9 +717,16 @@ mod tests {
     fn test_rtc_driver_read() {
         let mut rtc = RtcDriver::new();
         let dt = rtc.read_datetime();
-        assert_eq!(dt.year, 2026);
-        assert_eq!(dt.month, 9);
-        assert_eq!(dt.day, 24);
+        // Reports the real system clock — sanity-check ranges and that the
+        // reported timestamp is close to the actual wall clock.
+        assert!((2020..=2100).contains(&dt.year));
+        assert!((1..=12).contains(&dt.month));
+        assert!((1..=31).contains(&dt.day));
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        assert!(dt.to_unix_timestamp().abs_diff(now) < 120);
     }
 
     #[test]

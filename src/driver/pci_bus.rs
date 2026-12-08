@@ -260,21 +260,25 @@ pub trait PciHardwareAccess: Send + Sync {
     }
 }
 
-/// Software simulated PCI hardware configuration space backplane
+/// Software PCI configuration-space backplane used when no real
+/// ECAM/CF8-CFC hardware path is available (hosted/test environments).
+/// Writes are stored so BAR sizing probes observe real read-back masks.
 pub struct SimulatedPciHardwareAccess {
-    // Stores fake config space dwords indexed by key (address, reg)
-    pub simulated_devices: Vec<(PciAddress, Vec<u32>)>,
+    simulated_devices: std::sync::Mutex<Vec<(PciAddress, Vec<u32>)>>,
 }
 
 impl SimulatedPciHardwareAccess {
     pub fn new() -> Self {
         Self {
-            simulated_devices: Vec::new(),
+            simulated_devices: std::sync::Mutex::new(Vec::new()),
         }
     }
 
     pub fn add_simulated_device(&mut self, addr: PciAddress, config_dwords: &[u32]) {
-        self.simulated_devices.push((addr, config_dwords.to_vec()));
+        self.simulated_devices
+            .lock()
+            .unwrap()
+            .push((addr, config_dwords.to_vec()));
     }
 }
 
@@ -287,7 +291,8 @@ impl Default for SimulatedPciHardwareAccess {
 impl PciHardwareAccess for SimulatedPciHardwareAccess {
     fn read_config_u32(&self, addr: PciAddress, reg: u16) -> u32 {
         let dword_idx = (reg >> 2) as usize;
-        for (dev_addr, dwords) in &self.simulated_devices {
+        let devices = self.simulated_devices.lock().unwrap();
+        for (dev_addr, dwords) in devices.iter() {
             if *dev_addr == addr {
                 if dword_idx < dwords.len() {
                     return dwords[dword_idx];
@@ -298,7 +303,14 @@ impl PciHardwareAccess for SimulatedPciHardwareAccess {
     }
 
     fn write_config_u32(&self, addr: PciAddress, reg: u16, value: u32) {
-        let _ = (addr, reg, value);
+        let dword_idx = (reg >> 2) as usize;
+        let mut devices = self.simulated_devices.lock().unwrap();
+        for (dev_addr, dwords) in devices.iter_mut() {
+            if *dev_addr == addr && dword_idx < dwords.len() {
+                dwords[dword_idx] = value;
+                return;
+            }
+        }
     }
 }
 
@@ -417,6 +429,53 @@ impl PciBusManager {
         count
     }
 
+    /// Determines a BAR's decoded size using the standard write-ones /
+    /// read-back-mask probe, then restores the original register value.
+    /// Returns 0 when the device reports no writable address bits.
+    fn probe_bar_size(
+        hw: &dyn PciHardwareAccess,
+        addr: PciAddress,
+        reg_offset: u16,
+        is_64bit: bool,
+    ) -> u64 {
+        let orig_lo = hw.read_config_u32(addr, reg_offset);
+        let orig_hi = if is_64bit {
+            hw.read_config_u32(addr, reg_offset + 4)
+        } else {
+            0
+        };
+
+        hw.write_config_u32(addr, reg_offset, u32::MAX);
+        if is_64bit {
+            hw.write_config_u32(addr, reg_offset + 4, u32::MAX);
+        }
+        let mask_lo = hw.read_config_u32(addr, reg_offset);
+        let mask_hi = if is_64bit {
+            hw.read_config_u32(addr, reg_offset + 4)
+        } else {
+            0
+        };
+
+        hw.write_config_u32(addr, reg_offset, orig_lo);
+        if is_64bit {
+            hw.write_config_u32(addr, reg_offset + 4, orig_hi);
+        }
+
+        let mask = ((mask_hi as u64) << 32) | mask_lo as u64;
+        // Writable low bits (excluding the flag nibble) encode size-1.
+        let writable = if is_64bit {
+            (!(mask & !0xF)) as u128
+        } else {
+            (!(mask_lo & !0xF)) as u128
+        };
+        let size = writable.wrapping_add(1);
+        if size > u64::MAX as u128 {
+            u64::MAX
+        } else {
+            size as u64
+        }
+    }
+
     /// Probes and decodes BAR (Base Address Registers) for standard PCI devices
     fn probe_device_bars(&self, hw: &dyn PciHardwareAccess, node: &mut PciDeviceNode) {
         let mut bar_idx = 0u8;
@@ -431,11 +490,12 @@ impl PciBusManager {
             let is_io = (raw_bar0 & 0x01) != 0;
             if is_io {
                 let base_addr = (raw_bar0 & !0x03) as u64;
+                let size = Self::probe_bar_size(hw, node.address, reg_offset, false);
                 node.bars.push(PciBarInfo {
                     index: bar_idx,
                     bar_type: PciBarType::IoSpace,
                     base_address: base_addr,
-                    size: 0x100, // Standard IO size default
+                    size,
                     is_assigned: base_addr != 0,
                 });
                 bar_idx += 1;
@@ -456,11 +516,13 @@ impl PciBusManager {
                     PciBarType::Memory32 { prefetchable }
                 };
 
+                let size = Self::probe_bar_size(hw, node.address, reg_offset, is_64bit);
+
                 node.bars.push(PciBarInfo {
                     index: bar_idx,
                     bar_type,
                     base_address: base_addr,
-                    size: 0x10_0000, // Standard 1MB default size simulation
+                    size,
                     is_assigned: base_addr != 0,
                 });
 
