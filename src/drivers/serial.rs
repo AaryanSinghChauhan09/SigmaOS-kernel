@@ -16,36 +16,125 @@ pub trait PortIo {
     fn write_port(&self, port: u16, value: u8);
 }
 
-/// Simulated port I/O for hosted (std) environment
-#[derive(Debug, Clone)]
-pub struct SimulatedPortIo {
-    /// Simulated port register file (64K ports)
-    registers: Vec<u8>,
+/// Emulated 16550 UART for hosted (std) environments and tests.
+///
+/// This is a functional register-file model, not a real device: it
+/// implements enough 16550 semantics (DLAB divisor latches, LSR status,
+/// loopback mode, RX FIFO) for [`SerialPort`] to run its full init and
+/// I/O sequences against it. Bytes "transmitted" while not in loopback
+/// mode are recorded in `tx_log` and can be inspected via
+/// [`Self::take_transmit_log`]; bytes for reception can be injected via
+/// [`Self::inject_received`].
+#[derive(Debug)]
+pub struct Emulated16550Io {
+    /// Per-port register state keyed by port base (port & !0x7).
+    /// RefCell because `PortIo::read_port` takes `&self` yet must pop the
+    /// RX FIFO — serial I/O is single-threaded by design.
+    ports: std::cell::RefCell<std::collections::HashMap<u16, EmulatedPort>>,
 }
 
-impl SimulatedPortIo {
+/// State for one emulated UART (8 consecutive I/O ports).
+#[derive(Debug, Default)]
+struct EmulatedPort {
+    /// Shadow register file for offsets 0..8 (IER/IIR-FCR/LCR/MCR/SCR…)
+    regs: [u8; 8],
+    /// Receive FIFO — bytes available for the Data register read.
+    rx_fifo: std::collections::VecDeque<u8>,
+    /// Bytes written to the Data register while NOT in loopback mode.
+    tx_log: std::collections::VecDeque<u8>,
+}
+
+impl Emulated16550Io {
     pub fn new() -> Self {
         Self {
-            registers: vec![0u8; 65536],
+            ports: std::cell::RefCell::new(std::collections::HashMap::new()),
         }
+    }
+
+    /// Inject bytes as if received from the serial line (test/simulation).
+    pub fn inject_received(&mut self, port_base: u16, data: &[u8]) {
+        let mut ports = self.ports.borrow_mut();
+        let st = ports.entry(port_base).or_default();
+        for &b in data {
+            st.rx_fifo.push_back(b);
+        }
+    }
+
+    /// Drain and return all bytes transmitted (non-loopback) on `port_base`.
+    pub fn take_transmit_log(&mut self, port_base: u16) -> Vec<u8> {
+        let mut ports = self.ports.borrow_mut();
+        ports
+            .entry(port_base)
+            .or_default()
+            .tx_log
+            .drain(..)
+            .collect()
     }
 }
 
-impl Default for SimulatedPortIo {
+impl Default for Emulated16550Io {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl PortIo for SimulatedPortIo {
+/// 16550 register index from an absolute port address. All standard COM
+/// bases are 8-byte aligned, so `port & 7` selects the register.
+fn reg_index(port: u16) -> usize {
+    (port & 0x7) as usize
+}
+
+fn port_base(port: u16) -> u16 {
+    port & !0x7
+}
+
+impl PortIo for Emulated16550Io {
     fn read_port(&self, port: u16) -> u8 {
-        self.registers[port as usize]
+        let mut ports = self.ports.borrow_mut();
+        let st = ports.entry(port_base(port)).or_default();
+        let idx = reg_index(port);
+        let lcr = st.regs[UartRegister::LineControl.offset() as usize];
+        match idx {
+            // Data register: divisor latch when DLAB=1, else RX FIFO pop.
+            x if x == UartRegister::Data.offset() as usize => {
+                if lcr & lcr::DLAB != 0 {
+                    st.regs[x]
+                } else {
+                    st.rx_fifo.pop_front().unwrap_or(0)
+                }
+            }
+            // LSR is computed, not stored: TX always ready, RX reflects FIFO.
+            x if x == UartRegister::LineStatus.offset() as usize => {
+                let mut status = lsr::TX_HOLDING_EMPTY | lsr::TX_EMPTY;
+                if !st.rx_fifo.is_empty() {
+                    status |= lsr::DATA_READY;
+                }
+                status
+            }
+            _ => st.regs[idx],
+        }
     }
 
     fn write_port(&self, port: u16, value: u8) {
-        // In simulation, we just store the value
-        // A real implementation would use: unsafe { asm!("out dx, al", in("dx") port, in("al") value) }
-        let _ = (port, value);
+        let mut ports = self.ports.borrow_mut();
+        let st = ports.entry(port_base(port)).or_default();
+        let idx = reg_index(port);
+        let lcr = st.regs[UartRegister::LineControl.offset() as usize];
+        let mcr = st.regs[UartRegister::ModemControl.offset() as usize];
+        match idx {
+            // Data register write: divisor latch low when DLAB=1,
+            // loopback echo when MCR.LOOPBACK=1, else record as TX.
+            x if x == UartRegister::Data.offset() as usize => {
+                if lcr & lcr::DLAB != 0 {
+                    st.regs[x] = value;
+                } else if mcr & mcr::LOOPBACK != 0 {
+                    st.rx_fifo.push_back(value);
+                } else {
+                    st.tx_log.push_back(value);
+                }
+            }
+            _ => st.regs[idx] = value,
+        }
     }
 }
 
@@ -642,6 +731,194 @@ pub fn klog(io: &dyn PortIo, message: &str) {
     port.write_string(io, "\n");
 }
 
+// ──────────────────── Real serial backend (hosted Unix) ─────────────────────
+
+/// Baud rates supported by [`UnixSerialIo::open_with_baud`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnixBaud {
+    B9600,
+    B19200,
+    B38400,
+    B57600,
+    B115200,
+}
+
+impl UnixBaud {
+    fn termios_speed(self) -> libc::speed_t {
+        match self {
+            Self::B9600 => libc::B9600,
+            Self::B19200 => libc::B19200,
+            Self::B38400 => libc::B38400,
+            Self::B57600 => libc::B57600,
+            Self::B115200 => libc::B115200,
+        }
+    }
+}
+
+/// Real [`PortIo`] backend backed by an actual serial device node
+/// (e.g. `/dev/ttyS0`, `/dev/ttyUSB0`) on a hosted Unix system.
+///
+/// - Writes to the Data register are written to the device (real TX).
+/// - Reads of the Line Status Register use `FIONREAD` to report real
+///   RX-data availability; TX is always reported ready (the kernel UART
+///   driver buffers).
+/// - Reads of the Data register perform a nonblocking read; they return
+///   0 when no byte is available (callers must check LSR first, as the
+///   16550 programming model requires).
+/// - All other register accesses are served from a shadow register file,
+///   since termios does not expose 16550 control registers.
+///
+/// The device is opened `O_NONBLOCK | O_NOCTTY` and configured to raw
+/// mode at the requested baud rate.
+pub struct UnixSerialIo {
+    file: std::fs::File,
+    /// Absolute port base this device answers for (e.g. 0x3F8 for COM1).
+    port_base: u16,
+    /// Shadow registers for non-data ports and config state.
+    shadow: std::cell::RefCell<std::collections::HashMap<u16, u8>>,
+    /// Last I/O error encountered (read/write/ioctl), for diagnostics.
+    last_error: std::cell::RefCell<Option<String>>,
+}
+
+impl std::fmt::Debug for UnixSerialIo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UnixSerialIo")
+            .field("port_base", &self.port_base)
+            .finish_non_exhaustive()
+    }
+}
+
+impl UnixSerialIo {
+    /// Open `path` as the I/O-port backend for `port_base` at 115200 8N1.
+    pub fn open(path: &str, port_base: u16) -> std::io::Result<Self> {
+        Self::open_with_baud(path, port_base, UnixBaud::B115200)
+    }
+
+    /// Open `path` and configure the termios line to `baud` raw mode.
+    pub fn open_with_baud(path: &str, port_base: u16, baud: UnixBaud) -> std::io::Result<Self> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .custom_flags(libc::O_NOCTTY | libc::O_NONBLOCK)
+            .open(path)?;
+
+        // Configure termios: raw mode, requested baud, 8N1.
+        let fd = std::os::unix::io::AsRawFd::as_raw_fd(&file);
+        unsafe {
+            let mut tio: libc::termios = std::mem::zeroed();
+            if libc::tcgetattr(fd, &mut tio) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            libc::cfmakeraw(&mut tio);
+            libc::cfsetispeed(&mut tio, baud.termios_speed());
+            libc::cfsetospeed(&mut tio, baud.termios_speed());
+            tio.c_cflag &= !(libc::CSIZE | libc::PARENB | libc::CSTOPB);
+            tio.c_cflag |= libc::CS8 | libc::CREAD | libc::CLOCAL;
+            if libc::tcsetattr(fd, libc::TCSANOW, &tio) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+
+        Ok(Self {
+            file,
+            port_base,
+            shadow: std::cell::RefCell::new(std::collections::HashMap::new()),
+            last_error: std::cell::RefCell::new(None),
+        })
+    }
+
+    /// Number of bytes currently available to read (real FIONREAD).
+    pub fn bytes_available(&self) -> usize {
+        let fd = std::os::unix::io::AsRawFd::as_raw_fd(&self.file);
+        let mut n: libc::c_int = 0;
+        let rc = unsafe { libc::ioctl(fd, libc::FIONREAD, &mut n) };
+        if rc == 0 && n > 0 {
+            n as usize
+        } else {
+            0
+        }
+    }
+
+    /// Last recorded I/O error, if any.
+    pub fn last_error(&self) -> Option<String> {
+        self.last_error.borrow().clone()
+    }
+
+    fn note_error(&self, e: &std::io::Error) {
+        *self.last_error.borrow_mut() = Some(e.to_string());
+    }
+}
+
+impl PortIo for UnixSerialIo {
+    fn read_port(&self, port: u16) -> u8 {
+        if port_base(port) != self.port_base {
+            return *self.shadow.borrow().get(&port).unwrap_or(&0);
+        }
+        match reg_index(port) {
+            x if x == UartRegister::LineStatus.offset() as usize => {
+                // Real status: RX data ready iff FIONREAD > 0; TX always
+                // ready because the kernel UART buffers writes.
+                let mut status = lsr::TX_HOLDING_EMPTY | lsr::TX_EMPTY;
+                if self.bytes_available() > 0 {
+                    status |= lsr::DATA_READY;
+                }
+                status
+            }
+            x if x == UartRegister::Data.offset() as usize => {
+                // Respect DLAB: divisor latch reads come from shadow.
+                let lcr = *self
+                    .shadow
+                    .borrow()
+                    .get(&(self.port_base + UartRegister::LineControl.offset()))
+                    .unwrap_or(&0);
+                if lcr & lcr::DLAB != 0 {
+                    return *self.shadow.borrow().get(&port).unwrap_or(&0);
+                }
+                let mut buf = [0u8; 1];
+                match std::io::Read::read(&mut &self.file, &mut buf) {
+                    Ok(1) => buf[0],
+                    Ok(_) => 0,
+                    Err(e) => {
+                        if e.kind() != std::io::ErrorKind::WouldBlock {
+                            self.note_error(&e);
+                        }
+                        0
+                    }
+                }
+            }
+            _ => *self.shadow.borrow().get(&port).unwrap_or(&0),
+        }
+    }
+
+    fn write_port(&self, port: u16, value: u8) {
+        if port_base(port) != self.port_base {
+            self.shadow.borrow_mut().insert(port, value);
+            return;
+        }
+        match reg_index(port) {
+            x if x == UartRegister::Data.offset() as usize => {
+                // Respect DLAB: divisor writes are config, not wire data.
+                let lcr = *self
+                    .shadow
+                    .borrow()
+                    .get(&(self.port_base + UartRegister::LineControl.offset()))
+                    .unwrap_or(&0);
+                if lcr & lcr::DLAB != 0 {
+                    self.shadow.borrow_mut().insert(port, value);
+                    return;
+                }
+                if let Err(e) = std::io::Write::write_all(&mut &self.file, &[value]) {
+                    self.note_error(&e);
+                }
+            }
+            _ => {
+                self.shadow.borrow_mut().insert(port, value);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 #[cfg(test)]
 mod tests {
@@ -675,6 +952,46 @@ mod tests {
     fn test_log_level_ordering() {
         assert!(LogLevel::Emergency < LogLevel::Debug);
         assert!(LogLevel::Error < LogLevel::Warning);
+    }
+
+    #[test]
+    fn test_emulated_uart_init_and_transmit() {
+        let mut io = Emulated16550Io::new();
+        let mut port = SerialPort::new(ComPort::COM1);
+
+        // Full init sequence incl. loopback self-test must pass against
+        // the functional register model.
+        port.init(&io).expect("emulated UART init");
+
+        // After init, loopback is disabled — written bytes land in tx_log.
+        port.write_string(&io, "hello\n");
+        let tx = io.take_transmit_log(ComPort::COM1.base_address());
+        let s = String::from_utf8_lossy(&tx);
+        assert!(s.contains("hello"), "tx_log missing payload: {s:?}");
+        assert!(s.contains("\r\n"), "newline should become CRLF: {s:?}");
+    }
+
+    #[test]
+    fn test_emulated_uart_receive() {
+        let io = Emulated16550Io::new();
+        let mut port = SerialPort::new(ComPort::COM1);
+        port.init(&io).expect("emulated UART init");
+
+        // Inject inbound bytes and verify they are readable.
+        let mut io = io;
+        io.inject_received(ComPort::COM1.base_address(), b"ping");
+        assert!(port.data_available(&io));
+        assert_eq!(port.try_read_byte(&io), Some(b'p'));
+        assert_eq!(port.try_read_byte(&io), Some(b'i'));
+        assert_eq!(port.try_read_byte(&io), Some(b'n'));
+        assert_eq!(port.try_read_byte(&io), Some(b'g'));
+        assert_eq!(port.try_read_byte(&io), None);
+    }
+
+    #[test]
+    fn test_unix_serial_io_missing_device_is_error() {
+        // A nonexistent device node must fail honestly, not fabricate a port.
+        assert!(UnixSerialIo::open("/dev/ttyS999-nope", ComPort::COM1.base_address()).is_err());
     }
 
     #[test]
