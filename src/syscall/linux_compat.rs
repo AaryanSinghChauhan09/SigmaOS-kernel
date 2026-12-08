@@ -175,10 +175,12 @@ pub struct LinuxOpenFlags {
 
 impl LinuxOpenFlags {
     pub fn from_u32(flags: u32) -> Self {
+        // O_ACCMODE: 0=O_RDONLY, 1=O_WRONLY, 2=O_RDWR
+        let accmode = flags & 0x03;
         Self {
-            read_only: flags & 0x01 != 0,
-            write_only: flags & 0x02 != 0,
-            read_write: flags & 0x03 == 0x02,
+            read_only: accmode == 0,
+            write_only: accmode == 1,
+            read_write: accmode == 2,
             create: flags & 0x40 != 0,
             truncate: flags & 0x200 != 0,
             append: flags & 0x400 != 0,
@@ -188,15 +190,12 @@ impl LinuxOpenFlags {
 
     pub fn as_u32(&self) -> u32 {
         let mut flags = 0u32;
-        if self.read_only {
-            flags |= 0x01;
-        }
         if self.write_only {
+            flags |= 0x01;
+        } else if self.read_write {
             flags |= 0x02;
         }
-        if self.read_write {
-            flags |= 0x02;
-        }
+        // O_RDONLY contributes 0
         if self.create {
             flags |= 0x40;
         }
@@ -360,6 +359,10 @@ pub struct LinuxSyscallDispatcher {
     fd_table: LinuxFdTable,
     process_table: LinuxProcessTable,
     syscall_count: AtomicU64,
+    /// Registered user-memory regions: guest virtual address -> bytes.
+    /// Syscall arguments that are pointers are resolved through these
+    /// regions; accesses outside them fail with EFAULT like a real MMU.
+    user_memory: std::collections::BTreeMap<u64, Vec<u8>>,
 }
 
 impl LinuxSyscallDispatcher {
@@ -368,7 +371,124 @@ impl LinuxSyscallDispatcher {
             fd_table: LinuxFdTable::new(),
             process_table: LinuxProcessTable::new(),
             syscall_count: AtomicU64::new(0),
+            user_memory: std::collections::BTreeMap::new(),
         }
+    }
+
+    /// Register a user-memory region so pointer arguments can be
+    /// dereferenced. Re-registering an address replaces the region.
+    pub fn map_user_region(&mut self, addr: u64, data: &[u8]) {
+        self.user_memory.insert(addr, data.to_vec());
+    }
+
+    /// Remove a previously registered user-memory region.
+    pub fn unmap_user_region(&mut self, addr: u64) {
+        self.user_memory.remove(&addr);
+    }
+
+    /// Read `len` bytes of user memory at `addr`. Fails with EFAULT when
+    /// the range is not fully covered by a registered region.
+    fn read_user(&self, addr: u64, len: usize) -> Result<Vec<u8>, &'static str> {
+        let end = addr.checked_add(len as u64).ok_or("EFAULT")?;
+        let mut out = Vec::with_capacity(len);
+        let mut cur = addr;
+        while cur < end {
+            let (region_start, region) = self
+                .user_memory
+                .range(..=cur)
+                .next_back()
+                .map(|(k, v)| (*k, v))
+                .ok_or("EFAULT")?;
+            let off = (cur - region_start) as usize;
+            if off >= region.len() {
+                return Err("EFAULT");
+            }
+            let take = ((end - cur) as usize).min(region.len() - off);
+            out.extend_from_slice(&region[off..off + take]);
+            cur += take as u64;
+        }
+        Ok(out)
+    }
+
+    /// Write bytes into user memory at `addr`. Fails with EFAULT when the
+    /// range is not fully covered by a registered mutable region.
+    fn write_user(&mut self, addr: u64, data: &[u8]) -> Result<(), &'static str> {
+        let end = addr.checked_add(data.len() as u64).ok_or("EFAULT")?;
+        let mut cur = addr;
+        let mut written = 0usize;
+        while cur < end {
+            // Find the region key <= cur
+            let key = match self.user_memory.range(..=cur).next_back() {
+                Some((k, _)) => *k,
+                None => return Err("EFAULT"),
+            };
+            let region = self.user_memory.get_mut(&key).unwrap();
+            let off = (cur - key) as usize;
+            if off >= region.len() {
+                return Err("EFAULT");
+            }
+            let take = ((end - cur) as usize).min(region.len() - off);
+            region[off..off + take].copy_from_slice(&data[written..written + take]);
+            written += take;
+            cur += take as u64;
+        }
+        Ok(())
+    }
+
+    /// Inspect user memory (used by callers/tests to observe syscall
+    /// results written into guest buffers).
+    pub fn user_slice(&self, addr: u64, len: usize) -> Option<Vec<u8>> {
+        self.read_user(addr, len).ok()
+    }
+
+    /// Read a NUL-terminated string from user memory (max 4096 bytes).
+    fn read_user_cstr(&self, addr: u64) -> Result<String, &'static str> {
+        let mut buf = Vec::new();
+        let mut cur = addr;
+        loop {
+            if buf.len() >= 4096 {
+                return Err("ENAMETOOLONG");
+            }
+            let byte = self.read_user(cur, 1)?[0];
+            if byte == 0 {
+                break;
+            }
+            buf.push(byte);
+            cur += 1;
+        }
+        String::from_utf8(buf).map_err(|_| "EILSEQ")
+    }
+
+    /// Resolve an fd's host path. Standard fds map to /dev/std*.
+    fn fd_host_path(&self, fd: u64) -> Result<String, &'static str> {
+        match fd {
+            0 => Ok("/dev/stdin".to_string()),
+            1 => Ok("/dev/stdout".to_string()),
+            2 => Ok("/dev/stderr".to_string()),
+            _ => self.fd_table.get(fd).map(|e| e.path.clone()).ok_or("EBADF"),
+        }
+    }
+
+    /// Open a host file honoring the recorded Linux open flags.
+    fn open_host_file(path: &str, flags: LinuxOpenFlags) -> Result<std::fs::File, &'static str> {
+        use std::fs::OpenOptions;
+        let mut opts = OpenOptions::new();
+        if flags.read_only || flags.read_write {
+            opts.read(true);
+        }
+        if flags.write_only || flags.read_write {
+            opts.write(true);
+        }
+        if flags.create {
+            opts.create(true);
+        }
+        if flags.truncate {
+            opts.truncate(true);
+        }
+        if flags.append {
+            opts.append(true);
+        }
+        opts.open(path).map_err(|_| "EIO")
     }
 
     /// Dispatch a Linux syscall
@@ -394,28 +514,88 @@ impl LinuxSyscallDispatcher {
         }
     }
 
-    fn sys_read(&self, args: &[u64]) -> Result<u64, &'static str> {
+    fn sys_read(&mut self, args: &[u64]) -> Result<u64, &'static str> {
         let fd = args[0];
-        let _buf = args[1];
-        let _count = args[2];
-
-        if let Some(_entry) = self.fd_table.get(fd) {
-            Ok(0) // Simulated success
-        } else {
-            Err("EBADF")
+        let buf = args[1];
+        let count = args[2] as usize;
+        if count == 0 {
+            return Ok(0);
         }
+
+        let path = self.fd_host_path(fd)?;
+        let entry_flags = self
+            .fd_table
+            .get(fd)
+            .map(|e| e.flags)
+            .unwrap_or(LinuxOpenFlags {
+                read_only: true,
+                write_only: false,
+                read_write: false,
+                create: false,
+                truncate: false,
+                append: false,
+                nonblock: false,
+            });
+        if entry_flags.write_only && !entry_flags.read_write {
+            return Err("EBADF");
+        }
+
+        use std::io::{Read, Seek, SeekFrom};
+        let offset = self.fd_table.get(fd).map(|e| e.offset).unwrap_or(0);
+        let mut file = Self::open_host_file(&path, entry_flags)?;
+        file.seek(SeekFrom::Start(offset)).map_err(|_| "ESPIPE")?;
+        let mut data = vec![0u8; count];
+        let n = file.read(&mut data).map_err(|_| "EIO")?;
+        self.write_user(buf, &data[..n])?;
+        if let Some(e) = self.fd_table.get_mut(fd) {
+            e.offset += n as u64;
+        }
+        Ok(n as u64)
     }
 
-    fn sys_write(&self, args: &[u64]) -> Result<u64, &'static str> {
+    fn sys_write(&mut self, args: &[u64]) -> Result<u64, &'static str> {
         let fd = args[0];
-        let _buf = args[1];
-        let _count = args[2];
-
-        if let Some(_entry) = self.fd_table.get(fd) {
-            Ok(0) // Simulated success
-        } else {
-            Err("EBADF")
+        let buf = args[1];
+        let count = args[2] as usize;
+        if count == 0 {
+            return Ok(0);
         }
+
+        let data = self.read_user(buf, count)?;
+        let path = self.fd_host_path(fd)?;
+        let entry_flags = self
+            .fd_table
+            .get(fd)
+            .map(|e| e.flags)
+            .unwrap_or(LinuxOpenFlags {
+                read_only: false,
+                write_only: true,
+                read_write: false,
+                create: false,
+                truncate: false,
+                append: false,
+                nonblock: false,
+            });
+        if entry_flags.read_only && !entry_flags.read_write {
+            return Err("EBADF");
+        }
+
+        use std::io::{Seek, SeekFrom, Write};
+        let append = entry_flags.append;
+        let offset = self.fd_table.get(fd).map(|e| e.offset).unwrap_or(0);
+        let mut file = Self::open_host_file(&path, entry_flags)?;
+        if !append {
+            file.seek(SeekFrom::Start(offset)).map_err(|_| "ESPIPE")?;
+        }
+        let n = file.write(&data).map_err(|_| "EIO")?;
+        if let Some(e) = self.fd_table.get_mut(fd) {
+            e.offset = if append {
+                e.offset + n as u64
+            } else {
+                offset + n as u64
+            };
+        }
+        Ok(n as u64)
     }
 
     fn sys_open(&mut self, args: &[u64]) -> Result<u64, &'static str> {
@@ -423,9 +603,13 @@ impl LinuxSyscallDispatcher {
         let flags = args[1] as u32;
         let _mode = args[2];
 
-        // Simulated path from pointer
-        let path = format!("/proc/self/fd/{}", path_ptr);
+        let path = self.read_user_cstr(path_ptr)?;
+        if path.is_empty() || path.contains('\0') {
+            return Err("EINVAL");
+        }
+        // Validate the target actually opens under the requested flags
         let linux_flags = LinuxOpenFlags::from_u32(flags);
+        Self::open_host_file(&path, linux_flags).map_err(|_| "ENOENT")?;
 
         let fd = self.fd_table.allocate(path, linux_flags);
         Ok(fd)
@@ -464,43 +648,60 @@ impl LinuxSyscallDispatcher {
     }
 
     fn sys_execve(&mut self, args: &[u64]) -> Result<u64, &'static str> {
-        let _filename = args[0];
-        let _argv = args[1];
-        let _envp = args[2];
-
-        // Simulated exec - update process name
-        if let Some(process) = self.process_table.get_mut(self.process_table.get_pid()) {
-            process.name = "execve".to_string();
+        let filename = self.read_user_cstr(args[0])?;
+        if filename.is_empty() {
+            return Err("ENOENT");
+        }
+        // Record the real executable path as the process image name
+        let name = std::path::Path::new(&filename)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&filename)
+            .to_string();
+        let pid = self.process_table.get_pid();
+        if let Some(process) = self.process_table.get_mut(pid) {
+            process.name = name;
         }
         Ok(0)
     }
 
     fn sys_exit(&mut self, args: &[u64]) -> Result<u64, &'static str> {
         let _exit_code = args[0];
-        // In real implementation, would terminate process
+        // Mark the current process as a zombie — it remains in the table
+        // until reaped, matching real process lifecycle semantics.
+        let pid = self.process_table.get_pid();
+        if let Some(process) = self.process_table.get_mut(pid) {
+            process.state = ProcessState::Zombie;
+        }
         Ok(0)
     }
 
     fn sys_mkdir(&mut self, args: &[u64]) -> Result<u64, &'static str> {
-        let _path_ptr = args[0];
+        let path = self.read_user_cstr(args[0])?;
         let _mode = args[1];
-        Ok(0) // Simulated success
+        std::fs::create_dir_all(&path).map_err(|_| "EIO")?;
+        Ok(0)
     }
 
     fn sys_rmdir(&mut self, args: &[u64]) -> Result<u64, &'static str> {
-        let _path_ptr = args[0];
-        Ok(0) // Simulated success
+        let path = self.read_user_cstr(args[0])?;
+        std::fs::remove_dir(&path).map_err(|_| "EIO")?;
+        Ok(0)
     }
 
     fn sys_unlink(&mut self, args: &[u64]) -> Result<u64, &'static str> {
-        let _path_ptr = args[0];
-        Ok(0) // Simulated success
+        let path = self.read_user_cstr(args[0])?;
+        std::fs::remove_file(&path).map_err(|_| "EIO")?;
+        Ok(0)
     }
 
     fn sys_chmod(&mut self, args: &[u64]) -> Result<u64, &'static str> {
-        let _path_ptr = args[0];
-        let _mode = args[1];
-        Ok(0) // Simulated success
+        use std::os::unix::fs::PermissionsExt;
+        let path = self.read_user_cstr(args[0])?;
+        let mode = args[1] as u32;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode as u32))
+            .map_err(|_| "EIO")?;
+        Ok(0)
     }
 
     /// Get syscall count
@@ -526,13 +727,70 @@ mod tests {
 
     #[test]
     fn test_linux_open_flags() {
-        let flags = LinuxOpenFlags::from_u32(0x02 | 0x40);
+        // O_WRONLY(1) | O_CREAT(0x40)
+        let flags = LinuxOpenFlags::from_u32(0x01 | 0x40);
         assert!(flags.write_only);
+        assert!(!flags.read_only);
         assert!(flags.create);
 
+        // O_RDWR(2)
+        let rdwr = LinuxOpenFlags::from_u32(0x02);
+        assert!(rdwr.read_write);
+        assert!(!rdwr.write_only);
+
+        // O_RDONLY(0)
+        let rdonly = LinuxOpenFlags::from_u32(0x00);
+        assert!(rdonly.read_only);
+        assert!(!rdonly.write_only);
+
         let back = flags.as_u32();
-        assert!(back & 0x02 != 0);
+        assert!(back & 0x01 != 0);
         assert!(back & 0x40 != 0);
+    }
+
+    #[test]
+    fn test_dispatcher_open_read_write_real_file() {
+        let dir = std::env::temp_dir().join(format!("sigmaos-lc-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file_path = dir.join("data.bin");
+        std::fs::write(&file_path, b"hello").unwrap();
+
+        let mut d = LinuxSyscallDispatcher::new();
+        // Map a user region holding the path and a read buffer
+        let path_bytes = format!("{}\0", file_path.display());
+        let mut region = vec![0u8; 8192];
+        region[..path_bytes.len()].copy_from_slice(path_bytes.as_bytes());
+        d.map_user_region(0x1000, &region);
+
+        // O_RDONLY = 0
+        let fd = d
+            .dispatch(LinuxSyscallNumber::Open as u64, &[0x1000, 0, 0])
+            .unwrap();
+        assert!(fd >= 3);
+
+        // Read 5 bytes into region offset 0x800
+        let n = d
+            .dispatch(LinuxSyscallNumber::Read as u64, &[fd, 0x1800, 5])
+            .unwrap();
+        assert_eq!(n, 5);
+        assert_eq!(d.user_slice(0x1800, 5).unwrap(), b"hello".to_vec());
+
+        // Second read continues at offset → EOF
+        let n2 = d
+            .dispatch(LinuxSyscallNumber::Read as u64, &[fd, 0x1800, 5])
+            .unwrap();
+        assert_eq!(n2, 0); // EOF
+
+        d.dispatch(LinuxSyscallNumber::Close as u64, &[fd]).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_dispatcher_unmapped_pointer_efault() {
+        let mut d = LinuxSyscallDispatcher::new();
+        assert!(d
+            .dispatch(LinuxSyscallNumber::Open as u64, &[0xDEAD, 0, 0])
+            .is_err());
     }
 
     #[test]

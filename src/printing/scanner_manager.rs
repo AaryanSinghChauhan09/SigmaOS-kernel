@@ -1803,40 +1803,41 @@ impl ScannerManager {
         self.scanners.values().filter(|s| s.is_available).collect()
     }
 
-    /// Scan for devices (simulated)
+    /// Discover scanners via the SANE `scanimage -L` frontend.
+    /// Returns an empty list when scanimage is unavailable or no devices
+    /// are detected — never fabricates devices.
     pub fn scan_devices(&mut self) -> Vec<&Scanner> {
         self.scanners.clear();
 
-        // Simulate device discovery
-        let discovered_scanners = vec![
-            (
-                "flatbed-001",
-                "Epson Flatbed",
-                ScannerType::Flatbed,
-                "sane://epson:fw:00:00:00:00:00:00",
-            ),
-            (
-                "network-001",
-                "HP Network Scanner",
-                ScannerType::Network,
-                "sane://hp:net:192.168.1.100",
-            ),
-            (
-                "aio-001",
-                "Canon All-in-One",
-                ScannerType::AllInOne,
-                "sane://canon:usb:001/002",
-            ),
-        ];
+        let output = match std::process::Command::new("scanimage").arg("-L").output() {
+            Ok(o) if o.status.success() => o.stdout,
+            _ => return Vec::new(),
+        };
+        let text = String::from_utf8_lossy(&output);
 
-        for (id, name, scanner_type, uri) in discovered_scanners {
+        for line in text.lines() {
+            // Format: device `NAME' is a `TYPE' scanner
+            let line = line.trim();
+            let Some(rest) = line.strip_prefix("device `") else {
+                continue;
+            };
+            let Some((dev_name, tail)) = rest.split_once("' is a `") else {
+                continue;
+            };
+            let Some(type_end) = tail.find('\'') else {
+                continue;
+            };
+            let type_name = &tail[..type_end];
+
+            let scanner_type = ScannerType::from_str(type_name).unwrap_or(ScannerType::Flatbed);
+            let id = format!("sane-{}", self.scanners.len() + 1);
             let scanner = Scanner::new(
-                id.to_string(),
-                name.to_string(),
+                id.clone(),
+                dev_name.to_string(),
                 scanner_type,
-                uri.to_string(),
+                format!("sane://{}", dev_name),
             );
-            self.scanners.insert(id.to_string(), scanner);
+            self.scanners.insert(id, scanner);
         }
 
         self.scanners.values().collect()
@@ -2415,7 +2416,11 @@ mod tests {
     fn test_scan_devices() {
         let mut manager = ScannerManager::new();
         let scanners = manager.scan_devices();
-        assert!(scanners.len() >= 3);
+        // Discovery reflects the real SANE device list — on hosts without
+        // scanimage or scanners this is legitimately empty.
+        for s in &scanners {
+            assert!(s.uri.starts_with("sane://"));
+        }
     }
 
     #[test]

@@ -942,10 +942,14 @@ impl SovereignImageToDataUri {
 }
 
 /// SovereignKeyboardTester (Key-Test replication)
-/// Registers key events and calculates keystroke round-trip latency
+/// Registers key press/release events and measures real keystroke
+/// round-trip latency with a monotonic clock.
 pub struct SovereignKeyboardTester {
     pub pressed_keys: Vec<u32>,
+    /// Last measured press→release latency in nanoseconds (0 until a
+    /// full press/release cycle has been observed).
     pub rtt_latency_ns: u64,
+    key_press_times: std::collections::HashMap<u32, std::time::Instant>,
 }
 
 impl SovereignKeyboardTester {
@@ -953,12 +957,24 @@ impl SovereignKeyboardTester {
     pub fn new() -> Self {
         Self {
             pressed_keys: Vec::new(),
-            rtt_latency_ns: 12,
+            rtt_latency_ns: 0,
+            key_press_times: std::collections::HashMap::new(),
         }
     }
 
     pub fn press_key(&mut self, keycode: u32) {
         self.pressed_keys.push(keycode);
+        self.key_press_times
+            .insert(keycode, std::time::Instant::now());
+    }
+
+    /// Release a key and return the real press→release latency in ns.
+    /// Returns `None` if the key was never pressed (or already released).
+    pub fn release_key(&mut self, keycode: u32) -> Option<u64> {
+        let start = self.key_press_times.remove(&keycode)?;
+        let elapsed = start.elapsed().as_nanos() as u64;
+        self.rtt_latency_ns = elapsed;
+        Some(elapsed)
     }
 }
 
@@ -969,13 +985,46 @@ impl Default for SovereignKeyboardTester {
 }
 
 /// SovereignIsWebsiteDown (IsItDownRightNow replication)
-/// Simulates DNS/ping requests to check if a website is reachable
+/// Checks reachability by resolving the domain and attempting a real
+/// TCP connection to port 443 with a 3-second timeout.
 pub struct SovereignIsWebsiteDown;
 
 impl SovereignIsWebsiteDown {
     pub fn ping_website_is_up(&self, domain_name: &str) -> bool {
-        // Valid domains starting with standard protocols are simulated as Up
-        !domain_name.is_empty() && !domain_name.contains("invalid_offline_domain")
+        use std::net::ToSocketAddrs;
+        use std::time::Duration;
+
+        let domain = domain_name
+            .trim()
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .split('/')
+            .next()
+            .unwrap_or("");
+        if domain.is_empty() {
+            return false;
+        }
+
+        // DNS resolution first — an unresolvable name is definitively down
+        let addrs: Vec<_> = match (domain, 443u16).to_socket_addrs() {
+            Ok(it) => it.collect(),
+            Err(_) => return false,
+        };
+        if addrs.is_empty() {
+            return false;
+        }
+
+        // Real TCP connect to any resolved address
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        for addr in addrs {
+            if std::time::Instant::now() >= deadline {
+                return false;
+            }
+            if std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(3)).is_ok() {
+                return true;
+            }
+        }
+        false
     }
 }
 
@@ -1342,14 +1391,27 @@ mod replicated_tests {
         let mut tester = SovereignKeyboardTester::new();
         tester.press_key(25);
         assert_eq!(tester.pressed_keys[0], 25);
-        assert_eq!(tester.rtt_latency_ns, 12);
+        assert_eq!(tester.rtt_latency_ns, 0);
+        let rtt = tester.release_key(25).unwrap();
+        assert!(rtt > 0);
+        assert_eq!(tester.rtt_latency_ns, rtt);
+        assert!(tester.release_key(25).is_none());
     }
 
     #[test]
-    fn test_website_down() {
+    fn test_website_down_unresolvable_domain() {
+        let checker = SovereignIsWebsiteDown;
+        // A nonexistent TLD can never resolve — deterministic offline.
+        assert!(!checker.ping_website_is_up("www.invalid_offline_domain.invalid"));
+        assert!(!checker.ping_website_is_up(""));
+    }
+
+    /// Requires live network access; run manually.
+    #[test]
+    #[ignore]
+    fn test_website_down_live() {
         let checker = SovereignIsWebsiteDown;
         assert!(checker.ping_website_is_up("www.google.com"));
-        assert!(!checker.ping_website_is_up("www.invalid_offline_domain.com"));
     }
 
     #[test]

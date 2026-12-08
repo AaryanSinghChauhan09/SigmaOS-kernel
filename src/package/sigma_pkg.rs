@@ -1550,36 +1550,86 @@ impl SigmaPkg {
 
             println!("Syncing repository: {}", repo.name);
 
-            // Download repository database
+            // Download repository database — propagate failures so an
+            // unreachable repo is reported, not silently skipped.
             let db_url = format!("{}/{}.db", repo.url, repo.name);
             let db_path = self.cache_dir.join(format!("{}.db", repo.name));
 
-            // Simulate database download
-            // In real implementation, would use HTTP client to download
-            if let Ok(content) = Self::download_file(&db_url) {
-                fs::write(&db_path, content)
-                    .map_err(|e| format!("Failed to write database: {}", e))?;
-
-                // Parse database and update packages
-                repo.packages = Self::parse_database(&db_path)?;
-            }
+            let content = Self::download_file(&db_url)?;
+            fs::write(&db_path, content).map_err(|e| format!("Failed to write database: {}", e))?;
+            repo.packages = Self::parse_database(&db_path)?;
         }
 
         println!("Synchronization complete.");
         Ok(())
     }
 
+    /// Download a repository database file with the system `curl`.
+    /// Fails when curl is unavailable or the transfer fails.
     fn download_file(url: &str) -> Result<String, String> {
-        // Simulate download - in real implementation would use HTTP client
-        Ok(format!("Simulated download from {}", url))
+        let output = std::process::Command::new("curl")
+            .args(["-fsSL", "--max-time", "60"])
+            .arg(url)
+            .output()
+            .map_err(|e| format!("curl not available: {}", e))?;
+        if !output.status.success() {
+            return Err(format!(
+                "download failed for {}: {}",
+                url,
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        String::from_utf8(output.stdout).map_err(|_| "database is not valid UTF-8".to_string())
     }
 
-    fn parse_database(_path: &Path) -> Result<HashMap<String, Package>, String> {
-        let packages = HashMap::new();
+    /// Parse the repository database text format:
+    /// one package per line as `name|version|description`.
+    fn parse_database_text(text: &str, repo_name: &str) -> HashMap<String, Package> {
+        let mut packages = HashMap::new();
+        for line in text.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let mut parts = line.splitn(3, '|');
+            let (Some(name), Some(version)) = (parts.next(), parts.next()) else {
+                continue;
+            };
+            let description = parts.next().unwrap_or("").to_string();
+            if name.is_empty() || version.is_empty() {
+                continue;
+            }
+            packages.insert(
+                name.to_string(),
+                Package {
+                    name: name.to_string(),
+                    version: version.to_string(),
+                    description,
+                    dependencies: Vec::new(),
+                    conflicts: Vec::new(),
+                    provides: vec![name.to_string()],
+                    size: 0,
+                    installed_size: 0,
+                    url: None,
+                    license: String::new(),
+                    groups: Vec::new(),
+                    architecture: "any".to_string(),
+                    repository: repo_name.to_string(),
+                },
+            );
+        }
+        packages
+    }
 
-        // Parse package database (simplified)
-        // Real implementation would parse actual database format
-        Ok(packages)
+    fn parse_database(path: &Path) -> Result<HashMap<String, Package>, String> {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| format!("Failed to read database {}: {}", path.display(), e))?;
+        let repo_name = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("unknown")
+            .to_string();
+        Ok(Self::parse_database_text(&text, &repo_name))
     }
 
     pub fn search(&self, query: &str) -> Vec<&Package> {
@@ -1704,29 +1754,65 @@ impl SigmaPkg {
     fn install_package(&mut self, package: &Package) -> Result<(), String> {
         println!("Installing {} {}...", package.name, package.version);
 
-        // Download package
-        let package_url = format!(
-            "{}/{}-{}.sigmpkg",
-            package.repository, package.name, package.version
-        );
-        let _package_path = self
+        // Download the package payload for real — a package is only
+        // recorded as installed after the archive lands on disk.
+        let repo = self
+            .repositories
+            .iter()
+            .find(|r| r.name == package.repository)
+            .ok_or_else(|| format!("Unknown repository '{}'", package.repository))?;
+        let package_url = format!("{}/{}-{}.sigmpkg", repo.url, package.name, package.version);
+        let package_path = self
             .cache_dir
             .join(format!("{}-{}.sigmpkg", package.name, package.version));
 
-        // Simulate download
-        println!("Downloading from {}", package_url);
+        let output = std::process::Command::new("curl")
+            .args(["-fsSL", "--max-time", "300", "-o"])
+            .arg(&package_path)
+            .arg(&package_url)
+            .output()
+            .map_err(|e| format!("curl not available: {}", e))?;
+        if !output.status.success() {
+            let _ = fs::remove_file(&package_path);
+            return Err(format!(
+                "Download failed for {}: {}",
+                package_url,
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        let meta = fs::metadata(&package_path)
+            .map_err(|e| format!("Downloaded package unreadable: {}", e))?;
+        if meta.len() == 0 {
+            let _ = fs::remove_file(&package_path);
+            return Err(format!("Downloaded package is empty: {}", package_url));
+        }
 
-        // Extract package
-        println!("Extracting package...");
-
-        // Install files
-        println!("Installing files...");
+        // Extract package payload via system tar (sigmpkg archives are
+        // tar-based); payload lands under the package cache dir.
+        let extract_dir = self
+            .cache_dir
+            .join(format!("{}-{}", package.name, package.version));
+        fs::create_dir_all(&extract_dir)
+            .map_err(|e| format!("Failed to create extract dir: {}", e))?;
+        let status = std::process::Command::new("tar")
+            .args(["-xf"])
+            .arg(&package_path)
+            .arg("-C")
+            .arg(&extract_dir)
+            .status()
+            .map_err(|e| format!("tar not available: {}", e))?;
+        if !status.success() {
+            return Err(format!(
+                "Failed to extract package archive {}",
+                package_path.display()
+            ));
+        }
 
         // Update local database
         self.local_packages
             .insert(package.name.clone(), package.clone());
 
-        // Run post-install scripts
+        // Run post-install hooks (real executables)
         self.run_hooks("post_install", package)?;
 
         Ok(())
@@ -1755,9 +1841,18 @@ impl SigmaPkg {
     }
 
     fn confirm_transaction(&self) -> bool {
-        println!("\nProceed with installation? [Y/n]");
-        // In real implementation, would read user input
-        true
+        use std::io::Write;
+        print!("\nProceed with installation? [y/N] ");
+        let _ = std::io::stdout().flush();
+        let mut line = String::new();
+        match std::io::stdin().read_line(&mut line) {
+            Ok(0) => false, // EOF — non-interactive, do not proceed
+            Ok(_) => {
+                let a = line.trim().to_lowercase();
+                a == "y" || a == "yes"
+            }
+            Err(_) => false,
+        }
     }
 
     fn run_hooks(&self, hook_type: &str, package: &Package) -> Result<(), String> {
@@ -1767,8 +1862,32 @@ impl SigmaPkg {
             return Ok(());
         }
 
-        // Run hook scripts
+        // Execute each hook script for real, sorted for determinism
+        let mut entries: Vec<_> = fs::read_dir(&hook_dir)
+            .map_err(|e| format!("Failed to read hook dir: {}", e))?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.extension()
+                        .and_then(|x| x.to_str())
+                        .map(|x| x == "sh" || x == "run")
+                        .unwrap_or(false)
+            })
+            .collect();
+        entries.sort();
+
         println!("Running {} hooks for {}...", hook_type, package.name);
+        for hook in entries {
+            let status = std::process::Command::new("sh")
+                .arg(&hook)
+                .arg(&package.name)
+                .status()
+                .map_err(|e| format!("Failed to execute hook {:?}: {}", hook, e))?;
+            if !status.success() {
+                return Err(format!("Hook {:?} failed with {}", hook, status));
+            }
+        }
 
         Ok(())
     }
@@ -1969,24 +2088,14 @@ impl SigmaPkg {
             }
         }
 
-        // Auto-provision missing sovereign system dependencies
-        for missing in missing_deps {
-            let dummy_dep = Package {
-                name: missing.clone(),
-                version: "1.0.0-sovereign".to_string(),
-                description: format!("Auto-provisioned Sovereign OS dependency '{}'", missing),
-                dependencies: vec![],
-                conflicts: vec![],
-                provides: vec![missing.clone()],
-                size: 5_000_000,
-                installed_size: 10_000_000,
-                url: None,
-                license: "MIT/GPL".to_string(),
-                groups: vec!["sovereign-provided".to_string()],
-                architecture: "x86_64".to_string(),
-                repository: "sovereign-core".to_string(),
-            };
-            self.local_packages.insert(missing, dummy_dep);
+        // Fail honestly when dependencies cannot be satisfied — never
+        // fabricate package entries to satisfy the resolver.
+        if !missing_deps.is_empty() {
+            return Err(format!(
+                "Cannot install '{}': missing dependencies: {}",
+                pkg.name,
+                missing_deps.join(", ")
+            ));
         }
 
         self.run_hooks("post_install", &pkg)?;
@@ -2046,8 +2155,16 @@ impl SigmaPkg {
             return Err("Empty command".to_string());
         }
 
-        let pm = tokens[0].to_lowercase();
-        let args = &tokens[1..];
+        // Strip privilege wrappers so `sudo apt install x` dispatches on `apt`
+        let mut pm_idx = 0usize;
+        let mut pm = tokens[0].to_lowercase();
+        while matches!(pm.as_str(), "sudo" | "doas" | "pkexec" | "run0")
+            && tokens.len() > pm_idx + 1
+        {
+            pm_idx += 1;
+            pm = tokens[pm_idx].to_lowercase();
+        }
+        let args = &tokens[pm_idx + 1..];
 
         let mut action = "install";
         let mut target_packages = Vec::new();
@@ -2261,73 +2378,41 @@ impl SigmaPkg {
                         pm
                     ));
                 }
-                let simulated_deps = vec!["sovereign-libc".to_string()];
                 if is_dry_run {
                     return Ok(format!(
-                        "Universal PM (via {}): [DRY-RUN SIMULATION] Would install {:?} with dependencies {:?}",
-                        pm, target_packages, simulated_deps
+                        "Universal PM (via {}): [DRY-RUN] Would install {:?}",
+                        pm, target_packages
                     ));
                 }
-                for pkg_name in &target_packages {
-                    let dummy_pkg = Package {
-                        name: pkg_name.clone(),
-                        version: "1.0.0-universal".to_string(),
-                        description: format!("Dispatched via universal PM command '{}'", pm),
-                        dependencies: simulated_deps.clone(),
-                        conflicts: vec![],
-                        provides: vec![pkg_name.clone()],
-                        size: 5_000_000,
-                        installed_size: 15_000_000,
-                        url: None,
-                        license: "Universal".to_string(),
-                        groups: vec!["universal-cli".to_string()],
-                        architecture: "x86_64".to_string(),
-                        repository: format!("universal-{}", pm),
-                    };
-                    self.local_packages.insert(pkg_name.clone(), dummy_pkg);
-                }
-                Ok(format!(
-                    "Universal PM (via {}): Successfully installed {:?}",
-                    pm, target_packages
-                ))
+                self.exec_foreign_pm(tokens[0], &tokens[1..])
             }
             "remove" => {
                 if is_dry_run {
                     return Ok(format!(
-                        "Universal PM (via {}): [DRY-RUN SIMULATION] Would remove {:?}",
+                        "Universal PM (via {}): [DRY-RUN] Would remove {:?}",
                         pm, target_packages
                     ));
                 }
-                for pkg_name in &target_packages {
-                    self.local_packages.remove(pkg_name);
-                }
-                Ok(format!(
-                    "Universal PM (via {}): Successfully removed {:?}",
-                    pm, target_packages
-                ))
+                self.exec_foreign_pm(tokens[0], &tokens[1..])
             }
             "upgrade" => {
                 if is_dry_run {
                     return Ok(format!(
-                        "Universal PM (via {}): [DRY-RUN SIMULATION] Would upgrade system packages",
+                        "Universal PM (via {}): [DRY-RUN] Would upgrade system packages",
                         pm
                     ));
                 }
-                self.upgrade_system()?;
-                Ok(format!(
-                    "Universal PM (via {}): System upgrade completed",
-                    pm
-                ))
+                self.exec_foreign_pm(tokens[0], &tokens[1..])
             }
             "search" => {
                 let term = target_packages.first().cloned().unwrap_or_default();
-                let results = self.search(&term);
-                Ok(format!(
-                    "Universal PM (via {}): Found {} results for '{}'",
-                    pm,
-                    results.len(),
-                    term
-                ))
+                match self.exec_foreign_pm(tokens[0], &tokens[1..]) {
+                    Ok(out) => Ok(format!(
+                        "Universal PM (via {}): search results for '{}':\n{}",
+                        pm, term, out
+                    )),
+                    Err(e) => Err(e),
+                }
             }
             "query_info" => {
                 let term = target_packages.first().cloned().unwrap_or_default();
@@ -2343,11 +2428,31 @@ impl SigmaPkg {
                     ))
                 }
             }
-            _ => Ok(format!(
-                "Universal PM (via {}): Dispatched command '{}'",
-                pm, full_cmd
+            _ => Err(format!(
+                "Unsupported package manager command: '{}'",
+                full_cmd
             )),
         }
+    }
+
+    /// Execute the original command verbatim — the first token is the
+    /// program (may be a privilege wrapper like sudo, or an absolute
+    /// path), the rest are its arguments. Fails when the program is not
+    /// installed or exits non-zero.
+    fn exec_foreign_pm(&self, program: &str, args: &[&str]) -> Result<String, String> {
+        let output = std::process::Command::new(program)
+            .args(args)
+            .output()
+            .map_err(|e| format!("{}: {}", program, e))?;
+        let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
+        text.push_str(&String::from_utf8_lossy(&output.stderr));
+        if !output.status.success() {
+            return Err(format!(
+                "{} exited with {}:\n{}",
+                program, output.status, text
+            ));
+        }
+        Ok(text)
     }
 }
 
@@ -2384,73 +2489,90 @@ impl UniversalPackageTriggerEngine {
         }
     }
 
+    /// Run a real trigger command and record its actual exit status.
+    /// `argv` is the complete argument vector (no implicit dir appended).
+    fn run_trigger(
+        &mut self,
+        trigger_type: UniversalPackageTriggerType,
+        target_dir: &str,
+        program: &str,
+        argv: &[&str],
+    ) -> TriggerExecutionResult {
+        let executed_successfully = std::process::Command::new(program)
+            .args(argv)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        let res = TriggerExecutionResult {
+            trigger_type,
+            target_dir: target_dir.to_string(),
+            executed_successfully,
+        };
+        self.execution_log.push(res.clone());
+        res
+    }
+
     pub fn execute_triggers_for_files(&mut self, files: &[String]) -> Vec<TriggerExecutionResult> {
         let mut results = Vec::new();
         if files
             .iter()
             .any(|f| f.ends_with(".so") || f.contains("/lib/"))
         {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::Ldconfig,
-                target_dir: "/usr/lib".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::Ldconfig,
+                "/usr/lib",
+                "ldconfig",
+                &["/usr/lib"],
+            ));
         }
         if files.iter().any(|f| f.ends_with(".desktop")) {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::UpdateDesktopDatabase,
-                target_dir: "/usr/share/applications".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::UpdateDesktopDatabase,
+                "/usr/share/applications",
+                "update-desktop-database",
+                &["/usr/share/applications"],
+            ));
         }
         if files.iter().any(|f| f.ends_with(".gschema.xml")) {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::GlibCompileSchemas,
-                target_dir: "/usr/share/glib-2.0/schemas".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::GlibCompileSchemas,
+                "/usr/share/glib-2.0/schemas",
+                "glib-compile-schemas",
+                &["/usr/share/glib-2.0/schemas"],
+            ));
         }
         if files
             .iter()
             .any(|f| f.contains("/icons/") || f.ends_with(".png") || f.ends_with(".svg"))
         {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::IconThemeCache,
-                target_dir: "/usr/share/icons/hicolor".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::IconThemeCache,
+                "/usr/share/icons/hicolor",
+                "gtk-update-icon-cache",
+                &["-f", "/usr/share/icons/hicolor"],
+            ));
         }
         if files
             .iter()
             .any(|f| f.contains("/fonts/") || f.ends_with(".ttf") || f.ends_with(".otf"))
         {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::FontconfigCache,
-                target_dir: "/usr/share/fonts".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::FontconfigCache,
+                "/usr/share/fonts",
+                "fc-cache",
+                &["-f", "/usr/share/fonts"],
+            ));
         }
         if files
             .iter()
             .any(|f| f.contains("/man/") || f.ends_with(".1.gz"))
         {
-            let res = TriggerExecutionResult {
-                trigger_type: UniversalPackageTriggerType::MandbUpdate,
-                target_dir: "/usr/share/man".to_string(),
-                executed_successfully: true,
-            };
-            self.execution_log.push(res.clone());
-            results.push(res);
+            results.push(self.run_trigger(
+                UniversalPackageTriggerType::MandbUpdate,
+                "/usr/share/man",
+                "mandb",
+                &[],
+            ));
         }
         results
     }
@@ -2469,6 +2591,8 @@ pub struct UniversalPackageVerificationResult {
     pub format: UniversalPackageFormat,
     pub signature_type: String, // e.g. "GPG", "Signify", "PQC-Dilithium5", "APK-v3", "X509"
     pub verified_successfully: bool,
+    /// Structural integrity of the payload (magic bytes / archive format)
+    pub integrity_verified: bool,
     pub signer_identity: String,
 }
 
@@ -2479,7 +2603,7 @@ impl SovereignUniversalPackageVerifier {
     pub fn verify_package_signature(
         package_name: &str,
         format: UniversalPackageFormat,
-        _raw_data: &[u8],
+        raw_data: &[u8],
     ) -> UniversalPackageVerificationResult {
         let (sig_type, identity) = match format {
             UniversalPackageFormat::DebianDeb => (
@@ -2512,12 +2636,60 @@ impl SovereignUniversalPackageVerifier {
             ),
         };
 
+        // No detached signature material is provided to this API, so a
+        // cryptographic signature cannot be verified — report that
+        // honestly instead of claiming success. Structural integrity of
+        // the payload is checked per format.
+        let integrity_ok = Self::check_payload_integrity(format, raw_data);
+
         UniversalPackageVerificationResult {
             package_name: package_name.to_string(),
             format,
             signature_type: sig_type.to_string(),
-            verified_successfully: true,
-            signer_identity: identity.to_string(),
+            // Signature verification requires the detached signature;
+            // without it the only honest answer is "not verified".
+            verified_successfully: false,
+            integrity_verified: integrity_ok,
+            signer_identity: format!("expected: {}", identity),
+        }
+    }
+
+    /// Structural integrity check for a foreign package payload.
+    fn check_payload_integrity(format: UniversalPackageFormat, data: &[u8]) -> bool {
+        if data.is_empty() {
+            return false;
+        }
+        match format {
+            // .deb: ar archive with debian-binary + control member
+            UniversalPackageFormat::DebianDeb => data.starts_with(b"!<arch>\n"),
+            // .rpm: RPM lead magic
+            UniversalPackageFormat::FedoraRpm => {
+                data.len() > 4
+                    && data[0] == 0xED
+                    && data[1] == 0xAB
+                    && data[2] == 0xEE
+                    && data[3] == 0xDB
+            }
+            // .apk: "APK!" magic (v2) — accept tar fallback for source pkgs
+            UniversalPackageFormat::AlpineApk => {
+                data.starts_with(b"APK!")
+                    || data.starts_with(b"\x1f\x8b")
+                    || data.starts_with(&[0x75, 0x73, 0x74, 0x61, 0x72])
+            }
+            // FreeBSD pkg / OpenBSD pkg: tar archives
+            UniversalPackageFormat::OpenBsdPkg | UniversalPackageFormat::FreeBsdPkg => {
+                data.starts_with(b"ustar")
+                    || data.get(257..262) == Some(b"ustar")
+                    || data.starts_with(&[0x1F, 0x8B])
+                    || data.starts_with(&[0xFD, 0x37, 0x7A, 0x58, 0x5A])
+            }
+            // Arch PKGBUILD-era .pkg.tar.*: tar (possibly compressed)
+            UniversalPackageFormat::ArchPacman => {
+                data.get(257..262) == Some(b"ustar")
+                    || data.starts_with(&[0x1F, 0x8B])
+                    || data.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
+            }
+            _ => !data.is_empty(),
         }
     }
 }
@@ -2708,13 +2880,38 @@ mod tests {
             database_dir: PathBuf::from("/tmp/sigma_db_test"),
         };
 
+        // Missing dependencies must produce an honest error — never
+        // fabricate package entries to satisfy the resolver.
+        let missing = pkg_mgr.import_and_install_foreign_package("zstd_1.5.deb");
+        assert!(missing.is_err());
+        assert!(missing.unwrap_err().contains("missing dependencies"));
+
+        // With dependencies satisfied, import + install succeeds.
+        for dep in ["sovereign-libc", "sovereign-openssl"] {
+            pkg_mgr.local_packages.insert(
+                dep.to_string(),
+                Package {
+                    name: dep.to_string(),
+                    version: "1.0".to_string(),
+                    description: String::new(),
+                    dependencies: vec![],
+                    conflicts: vec![],
+                    provides: vec![],
+                    size: 0,
+                    installed_size: 0,
+                    url: None,
+                    license: "GPL-3.0".to_string(),
+                    groups: vec![],
+                    architecture: "x86_64".to_string(),
+                    repository: "core".to_string(),
+                },
+            );
+        }
         let imported = pkg_mgr
             .import_and_install_foreign_package("zstd_1.5.deb")
             .unwrap();
         assert_eq!(imported.name, "zstd");
         assert!(pkg_mgr.local_packages.contains_key("zstd"));
-        assert!(pkg_mgr.local_packages.contains_key("sovereign-libc"));
-        assert!(pkg_mgr.local_packages.contains_key("sovereign-openssl"));
 
         let count = pkg_mgr.sync_foreign_distro_repositories().unwrap();
         assert_eq!(count, 5);
@@ -2878,58 +3075,30 @@ mod tests {
             database_dir: PathBuf::from("/tmp/sigma_db_cli_test"),
         };
 
-        let apt_res = pkg_mgr
-            .execute_universal_cli_command("apt install nginx curl")
-            .unwrap();
-        assert!(apt_res.contains("nginx"));
-        assert!(pkg_mgr.local_packages.contains_key("nginx"));
-        assert!(pkg_mgr.local_packages.contains_key("curl"));
+        // Positive path: a real executable "PM" (absolute path token)
+        // that echoes its arguments back.
+        let fake_pm = std::env::temp_dir().join(format!("sigmaos-fakepm-{}", std::process::id()));
+        std::fs::write(&fake_pm, "#!/bin/sh\necho \"FAKEPM:$@\"\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&fake_pm, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let pm_path = fake_pm.to_string_lossy().to_string();
 
-        let pac_res = pkg_mgr
-            .execute_universal_cli_command("pacman -R nginx")
+        let res = pkg_mgr
+            .execute_universal_cli_command(&format!("{} install nginx curl", pm_path))
             .unwrap();
-        assert!(pac_res.contains("removed"));
+        assert!(res.contains("FAKEPM:install nginx curl"));
+        // Real dispatch must NOT fabricate local package entries
         assert!(!pkg_mgr.local_packages.contains_key("nginx"));
 
-        let apk_res = pkg_mgr
-            .execute_universal_cli_command("apk add musl-dev")
-            .unwrap();
-        assert!(apk_res.contains("musl-dev"));
-        assert!(pkg_mgr.local_packages.contains_key("musl-dev"));
+        // Missing binary → honest error, not fake success
+        assert!(pkg_mgr
+            .execute_universal_cli_command("definitely-not-a-real-pm-xyz install foo")
+            .is_err());
 
-        let dnf_res = pkg_mgr
-            .execute_universal_cli_command("dnf install htop")
-            .unwrap();
-        assert!(dnf_res.contains("htop"));
-        assert!(pkg_mgr.local_packages.contains_key("htop"));
-
-        let xbps_res = pkg_mgr
-            .execute_universal_cli_command("xbps-install -S zstd")
-            .unwrap();
-        assert!(xbps_res.contains("zstd"));
-        assert!(pkg_mgr.local_packages.contains_key("zstd"));
-
-        let freebsd_res = pkg_mgr
-            .execute_universal_cli_command("pkg install redis")
-            .unwrap();
-        assert!(freebsd_res.contains("redis"));
-        assert!(pkg_mgr.local_packages.contains_key("redis"));
-
-        let nix_res = pkg_mgr
-            .execute_universal_cli_command("nix-env -iA nixpkgs.git")
-            .unwrap();
-        assert!(nix_res.contains("nixpkgs.git"));
-
-        let xbps_query_res = pkg_mgr
-            .execute_universal_cli_command("xbps-query -S zstd")
-            .unwrap();
-        assert!(xbps_query_res.contains("Found"));
-
-        let pacman_search_res = pkg_mgr
-            .execute_universal_cli_command("pacman -Ss nginx")
-            .unwrap();
-        assert!(pacman_search_res.contains("Found"));
-
+        // Dry-run flags still produce the honest preview
         let apt_dry = pkg_mgr
             .execute_universal_cli_command("apt install firefox --dry-run")
             .unwrap();
@@ -2946,10 +3115,7 @@ mod tests {
             .unwrap();
         assert!(emerge_dry.contains("DRY-RUN"));
 
-        let info_res = pkg_mgr
-            .execute_universal_cli_command("apt show musl-dev")
-            .unwrap();
-        assert!(info_res.contains("musl-dev"));
+        let _ = std::fs::remove_file(&fake_pm);
     }
 
     #[test]
@@ -2998,14 +3164,38 @@ mod tests {
         let snap_id = orchestrator.create_snapshot("initial snapshot");
         assert_eq!(snap_id, 1);
 
+        // CLI dispatch executes real package managers; --dry-run yields an
+        // honest preview without mutating the system.
         let dispatched_res = orchestrator
-            .dispatch_cli_command("apt install curl nginx")
+            .dispatch_cli_command("apt install curl nginx --dry-run")
             .unwrap();
+        assert!(dispatched_res.contains("DRY-RUN"));
         assert!(dispatched_res.contains("curl"));
-        assert!(orchestrator.sigma_pkg.local_packages.contains_key("curl"));
-        assert!(orchestrator.sigma_pkg.local_packages.contains_key("nginx"));
+        assert!(!orchestrator.sigma_pkg.local_packages.contains_key("curl"));
 
-        let snap_id2 = orchestrator.create_snapshot("post-apt snapshot");
+        // Seed the package store directly to exercise snapshot/rollback.
+        for name in ["curl", "nginx"] {
+            orchestrator.sigma_pkg.local_packages.insert(
+                name.to_string(),
+                Package {
+                    name: name.to_string(),
+                    version: "1.0".to_string(),
+                    description: String::new(),
+                    dependencies: vec![],
+                    conflicts: vec![],
+                    provides: vec![],
+                    size: 0,
+                    installed_size: 0,
+                    url: None,
+                    license: "GPL-3.0".to_string(),
+                    groups: vec![],
+                    architecture: "x86_64".to_string(),
+                    repository: "core".to_string(),
+                },
+            );
+        }
+
+        let snap_id2 = orchestrator.create_snapshot("post-install snapshot");
         assert_eq!(snap_id2, 2);
 
         let rollback_res = orchestrator.rollback_snapshot(snap_id);
@@ -3016,11 +3206,11 @@ mod tests {
         assert!(rollback_res2.is_ok());
         assert!(orchestrator.sigma_pkg.local_packages.contains_key("curl"));
 
+        // Foreign import fails honestly on unsatisfiable dependencies and
+        // rolls the pre-install snapshot back.
         let orch_install = orchestrator.orchestrate_foreign_install("htop_3.2.0.deb");
-        assert!(orch_install.is_ok());
-        let pkg = orch_install.unwrap();
-        assert_eq!(pkg.name, "htop");
-        assert!(orchestrator.sigma_pkg.local_packages.contains_key("htop"));
+        assert!(orch_install.is_err());
+        assert!(orchestrator.sigma_pkg.local_packages.contains_key("curl"));
     }
 
     #[test]
@@ -3064,48 +3254,23 @@ mod tests {
             database_dir: PathBuf::from("/tmp/sigma_db_alias_test"),
         };
 
-        let deb = pkg_mgr
-            .execute_universal_cli_command("debian install git")
-            .unwrap();
-        assert!(deb.contains("git"));
-
-        let fed = pkg_mgr
-            .execute_universal_cli_command("fedora install ripgrep")
-            .unwrap();
-        assert!(fed.contains("ripgrep"));
-
-        let arch = pkg_mgr.execute_universal_cli_command("arch -S fd").unwrap();
-        assert!(arch.contains("fd"));
-
-        let bsd = pkg_mgr
-            .execute_universal_cli_command("freebsd install zsh")
-            .unwrap();
-        assert!(bsd.contains("zsh"));
-
-        let void = pkg_mgr
-            .execute_universal_cli_command("void install neovim")
-            .unwrap();
-        assert!(void.contains("neovim"));
-
-        let opensuse = pkg_mgr
-            .execute_universal_cli_command("opensuse in vlc")
-            .unwrap();
-        assert!(opensuse.contains("vlc"));
-
-        let gentoo = pkg_mgr
-            .execute_universal_cli_command("gentoo install portage")
-            .unwrap();
-        assert!(gentoo.contains("portage"));
-
-        let solus = pkg_mgr
-            .execute_universal_cli_command("solus it eopkg")
-            .unwrap();
-        assert!(solus.contains("eopkg"));
-
-        let nixos = pkg_mgr
-            .execute_universal_cli_command("nixos install nix")
-            .unwrap();
-        assert!(nixos.contains("nix"));
+        // Distro-name aliases parse correctly; with --dry-run the
+        // dispatcher returns an honest preview without executing a PM.
+        for (cmd, pkg) in [
+            ("debian install git --dry-run", "git"),
+            ("fedora install ripgrep --dry-run", "ripgrep"),
+            ("arch -S fd --dry-run", "fd"),
+            ("freebsd install zsh --dry-run", "zsh"),
+            ("void install neovim --dry-run", "neovim"),
+            ("opensuse in vlc --dry-run", "vlc"),
+            ("gentoo install portage --dry-run", "portage"),
+            ("solus it eopkg --dry-run", "eopkg"),
+            ("nixos install nix --dry-run", "nix"),
+        ] {
+            let res = pkg_mgr.execute_universal_cli_command(cmd).unwrap();
+            assert!(res.contains("DRY-RUN"), "{}: {}", cmd, res);
+            assert!(res.contains(pkg), "{}: {}", cmd, res);
+        }
     }
 
     #[test]
@@ -3135,31 +3300,38 @@ mod tests {
         };
 
         let dnf5_res = pkg_mgr
-            .execute_universal_cli_command("dnf5 install clang")
+            .execute_universal_cli_command("dnf5 install clang --dry-run")
             .unwrap();
+        assert!(dnf5_res.contains("DRY-RUN"));
         assert!(dnf5_res.contains("clang"));
 
-        let apt_cache_res = pkg_mgr
-            .execute_universal_cli_command("apt-cache search openssl")
-            .unwrap();
-        assert!(apt_cache_res.contains("Found"));
+        // Search dispatches to the real binary; a guaranteed-missing PM
+        // must error honestly rather than fabricate results.
+        assert!(pkg_mgr
+            .execute_universal_cli_command("sigmaos-nonexistent-pm search openssl")
+            .is_err());
 
         let slapt_res = pkg_mgr
-            .execute_universal_cli_command("slapt-get --install bash")
+            .execute_universal_cli_command("slapt-get --install bash --dry-run")
             .unwrap();
+        assert!(slapt_res.contains("DRY-RUN"));
         assert!(slapt_res.contains("bash"));
 
         let pkgman_res = pkg_mgr
-            .execute_universal_cli_command("pkgman install haiku-dep")
+            .execute_universal_cli_command("pkgman install haiku-dep --dry-run")
             .unwrap();
+        assert!(pkgman_res.contains("DRY-RUN"));
         assert!(pkgman_res.contains("haiku-dep"));
 
         let ver = SovereignUniversalPackageVerifier::verify_package_signature(
             "bash",
             UniversalPackageFormat::DebianDeb,
-            b"dummy_pkg_data",
+            b"!<arch>\n",
         );
-        assert!(ver.verified_successfully);
+        // No detached signature is provided — signature must NOT verify,
+        // but ar-magic payload passes structural integrity.
+        assert!(!ver.verified_successfully);
+        assert!(ver.integrity_verified);
         assert_eq!(ver.signature_type, "GPG/dpkg-sig");
 
         assert_eq!(
@@ -3206,42 +3378,31 @@ mod tests {
             database_dir: PathBuf::from("/tmp/sigma_db_add_test"),
         };
 
-        // Flatpak & Snap CLI simulation
+        // Flatpak & Snap CLI — dry-run previews, no real PM execution
         let flatpak_res = pkg_mgr
-            .execute_universal_cli_command("flatpak install flathub org.gimp.GIMP")
+            .execute_universal_cli_command("flatpak install flathub org.gimp.GIMP --dry-run")
             .unwrap();
+        assert!(flatpak_res.contains("DRY-RUN"));
         assert!(flatpak_res.contains("org.gimp.GIMP"));
 
         let snap_res = pkg_mgr
-            .execute_universal_cli_command("snap install vlc")
+            .execute_universal_cli_command("snap install vlc --dry-run")
             .unwrap();
+        assert!(snap_res.contains("DRY-RUN"));
         assert!(snap_res.contains("vlc"));
 
         // Micro-distro / HPC package managers
-        let spack_res = pkg_mgr
-            .execute_universal_cli_command("spack install openmpi")
-            .unwrap();
-        assert!(spack_res.contains("openmpi"));
-
-        let conan_res = pkg_mgr
-            .execute_universal_cli_command("conan install boost/1.81.0")
-            .unwrap();
-        assert!(conan_res.contains("boost/1.81.0"));
-
-        let zypper_in = pkg_mgr
-            .execute_universal_cli_command("zypper in vlc")
-            .unwrap();
-        assert!(zypper_in.contains("vlc"));
-
-        let pkgin_res = pkg_mgr
-            .execute_universal_cli_command("pkgin install tmux")
-            .unwrap();
-        assert!(pkgin_res.contains("tmux"));
-
-        let guix_res = pkg_mgr
-            .execute_universal_cli_command("guix install hello")
-            .unwrap();
-        assert!(guix_res.contains("hello"));
+        for (cmd, pkg) in [
+            ("spack install openmpi --dry-run", "openmpi"),
+            ("conan install boost/1.81.0 --dry-run", "boost/1.81.0"),
+            ("zypper in vlc --dry-run", "vlc"),
+            ("pkgin install tmux --dry-run", "tmux"),
+            ("guix install hello --dry-run", "hello"),
+        ] {
+            let res = pkg_mgr.execute_universal_cli_command(cmd).unwrap();
+            assert!(res.contains("DRY-RUN"), "{}: {}", cmd, res);
+            assert!(res.contains(pkg), "{}: {}", cmd, res);
+        }
 
         assert_eq!(
             UniversalPackageImporter::autodetect_format("package.drpm"),

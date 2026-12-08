@@ -166,6 +166,8 @@ pub struct SigmaTrace {
     pub total_probe_hits: u64,
     /// Whether tracing is globally enabled
     pub enabled: bool,
+    /// Monotonic clock origin for event timestamps
+    start: std::time::Instant,
 }
 
 impl SigmaTrace {
@@ -191,6 +193,7 @@ impl SigmaTrace {
             total_events: 0,
             total_probe_hits: 0,
             enabled: true,
+            start: std::time::Instant::now(),
         }
     }
 
@@ -249,7 +252,7 @@ impl SigmaTrace {
                 _ => TraceCategory::Custom,
             },
             name: probe.name.clone(),
-            timestamp_ns: event_id * 1000, // simulated timestamps
+            timestamp_ns: self.start.elapsed().as_nanos() as u64,
             cpu,
             pid,
             comm: comm.to_string(),
