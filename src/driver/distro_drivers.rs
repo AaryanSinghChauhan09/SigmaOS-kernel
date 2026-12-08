@@ -11,15 +11,11 @@ use std::vec::Vec;
 // ============================================================================
 
 /// Replicates standard Linux devtmpfs device nodes (/dev/null, /dev/zero, /dev/urandom)
-pub struct LinuxDevtmpfsSimulator {
-    entropy_seed: AtomicU32,
-}
+pub struct LinuxDevtmpfsSimulator;
 
 impl LinuxDevtmpfsSimulator {
-    pub fn new(seed: u32) -> Self {
-        Self {
-            entropy_seed: AtomicU32::new(seed),
-        }
+    pub fn new() -> Self {
+        Self
     }
 
     /// Simulates reading from /dev/null (always returns 0 bytes read, indicating EOF)
@@ -36,16 +32,15 @@ impl LinuxDevtmpfsSimulator {
         buffer.len()
     }
 
-    /// Simulates reading from /dev/urandom (generates high-entropy pseudo-random bytes via LCG)
+    /// Reads from the kernel CSPRNG (/dev/urandom). Returns the number of
+    /// bytes actually read, or 0 when the source is unavailable — never
+    /// substitutes a weak PRNG.
     pub fn read_urandom(&self, buffer: &mut [u8]) -> usize {
-        let mut state = self.entropy_seed.load(Ordering::Relaxed);
-        for byte in buffer.iter_mut() {
-            // High-entropy LCG parameters matching standard glibc generators
-            state = state.wrapping_mul(1103515245).wrapping_add(12345);
-            *byte = (state >> 16) as u8;
+        use std::io::Read;
+        match std::fs::File::open("/dev/urandom") {
+            Ok(mut f) => f.read(buffer).unwrap_or(0),
+            Err(_) => 0,
         }
-        self.entropy_seed.store(state, Ordering::Relaxed);
-        buffer.len()
     }
 
     /// Simulates writing to /dev/null (discards all inputs, returns full size indicating success)
@@ -168,52 +163,74 @@ impl OpenBsdCryptoDevice {
         }
     }
 
-    /// Simulates high-speed hardware-accelerated stream decryption/encryption cipher pipe
-    pub fn process_data(&self, input: &[u8], output: &mut [u8]) -> Result<(), &'static str> {
-        if input.len() != output.len() {
-            return Err("Input and output buffer sizes must match");
-        }
-        if self.key.is_empty() || self.iv.is_empty() {
-            return Err("Missing cryptographic key or IV initialization vector");
-        }
+    /// Encrypts `plaintext` with the configured AEAD cipher.
+    /// Returns ciphertext || 16-byte tag. `nonce` must be 12 bytes;
+    /// `key` must be the cipher's key size (32 bytes for both ciphers).
+    pub fn encrypt(
+        &self,
+        nonce: &[u8],
+        aad: &[u8],
+        plaintext: &[u8],
+    ) -> Result<Vec<u8>, &'static str> {
+        use chacha20poly1305::aead::{Aead, KeyInit, Payload};
+        use chacha20poly1305::ChaCha20Poly1305;
 
+        if self.key.len() != 32 || nonce.len() != 12 {
+            return Err("cipher requires a 32-byte key and 12-byte nonce");
+        }
         match self.cipher {
             CryptoCipher::ChaCha20Poly1305 => {
-                // Highly performant stream cipher emulation via byte-wise key-stream XOR mapping
-                let mut keystream_state = 0u32;
-                for &k in &self.key {
-                    keystream_state = keystream_state.wrapping_add(k as u32);
-                }
-                for &i in &self.iv {
-                    keystream_state ^= i as u32;
-                }
-
-                for (idx, &byte) in input.iter().enumerate() {
-                    keystream_state = keystream_state
-                        .wrapping_mul(1664525)
-                        .wrapping_add(1013904223);
-                    let keystream_byte = (keystream_state >> 16) as u8;
-                    output[idx] = byte ^ keystream_byte;
-                }
+                let cipher =
+                    ChaCha20Poly1305::new_from_slice(&self.key).map_err(|_| "invalid key")?;
+                let nonce = chacha20poly1305::Nonce::from_slice(nonce);
+                cipher
+                    .encrypt(
+                        nonce,
+                        Payload {
+                            msg: plaintext,
+                            aad,
+                        },
+                    )
+                    .map_err(|_| "encryption failed")
             }
             CryptoCipher::Aes256Gcm => {
-                // AES block-chain mixing simulation
-                let mut block_state = 0u64;
-                for &k in &self.key {
-                    block_state = block_state.wrapping_add(k as u64);
-                }
-
-                for (idx, &byte) in input.iter().enumerate() {
-                    block_state = block_state
-                        .wrapping_shl(3)
-                        .wrapping_add(block_state)
-                        .wrapping_add(byte as u64);
-                    let xor_mask = (block_state ^ 0xa5a5_a5a5_a5a5_a5a5) as u8;
-                    output[idx] = byte ^ xor_mask;
-                }
+                // No audited AES-GCM backend is linked into this crate.
+                Err("AES-256-GCM backend unavailable")
             }
         }
-        Ok(())
+    }
+
+    /// Decrypts `ciphertext` (ciphertext || 16-byte tag) produced by
+    /// [`Self::encrypt`]. Returns the plaintext on tag verification.
+    pub fn decrypt(
+        &self,
+        nonce: &[u8],
+        aad: &[u8],
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, &'static str> {
+        use chacha20poly1305::aead::{Aead, KeyInit, Payload};
+        use chacha20poly1305::ChaCha20Poly1305;
+
+        if self.key.len() != 32 || nonce.len() != 12 {
+            return Err("cipher requires a 32-byte key and 12-byte nonce");
+        }
+        match self.cipher {
+            CryptoCipher::ChaCha20Poly1305 => {
+                let cipher =
+                    ChaCha20Poly1305::new_from_slice(&self.key).map_err(|_| "invalid key")?;
+                let nonce = chacha20poly1305::Nonce::from_slice(nonce);
+                cipher
+                    .decrypt(
+                        nonce,
+                        Payload {
+                            msg: ciphertext,
+                            aad,
+                        },
+                    )
+                    .map_err(|_| "authentication failed")
+            }
+            CryptoCipher::Aes256Gcm => Err("AES-256-GCM backend unavailable"),
+        }
     }
 }
 
@@ -1022,12 +1039,47 @@ impl CamScsiTarget {
         }
     }
 
-    pub fn dispatch_cdb(&mut self, cdb: &[u8]) -> Result<usize, &'static str> {
-        if cdb.is_empty() {
-            return Err("Empty SCSI CDB packet");
-        }
+    /// Dispatches a SCSI CDB. Currently implements TEST UNIT READY (0x00)
+    /// and INQUIRY (0x12, standard + EVPD page 0x00); the inquiry response
+    /// is written into `data_out` using this target's real vendor/model.
+    /// Returns the number of response bytes written.
+    pub fn dispatch_cdb(&mut self, cdb: &[u8], data_out: &mut [u8]) -> Result<usize, &'static str> {
+        let opcode = *cdb.first().ok_or("Empty SCSI CDB packet")?;
         self.commands_processed += 1;
-        Ok(36) // Return mock 36-byte INQUIRY payload length
+        match opcode {
+            0x00 => Ok(0), // TEST UNIT READY — no data phase
+            0x12 => {
+                let evpd = cdb.get(1).copied().unwrap_or(0) & 0x01 != 0;
+                if evpd {
+                    // EVPD inquiry: report supported page codes only
+                    if data_out.len() < 4 {
+                        return Err("data_out too small for EVPD inquiry");
+                    }
+                    data_out[0] = 0x00; // peripheral qualifier/type
+                    data_out[1] = 0x00; // reserved
+                    data_out[2] = 0x00; // additional length
+                    data_out[3] = 0x00; // page code list terminator
+                    return Ok(4);
+                }
+                if data_out.len() < 36 {
+                    return Err("data_out too small for inquiry");
+                }
+                data_out[..36].fill(0);
+                data_out[0] = 0x00; // peripheral qualifier 0, device type 0
+                data_out[1] = 0x80; // removable bit clear, version 0
+                data_out[2] = 0x02; // response data format
+                data_out[3] = 31; // additional length (36-5)
+                                  // Vendor (bytes 8..16), product (16..32), revision (32..36)
+                let vendor = b"SIGMAOS ";
+                data_out[8..16].copy_from_slice(vendor);
+                let model_bytes = self.model.as_bytes();
+                let mlen = model_bytes.len().min(16);
+                data_out[16..16 + mlen].copy_from_slice(&model_bytes[..mlen]);
+                data_out[32..36].copy_from_slice(b"1.0 ");
+                Ok(36)
+            }
+            _ => Err("unsupported SCSI opcode"),
+        }
     }
 }
 
@@ -1117,7 +1169,7 @@ mod tests {
 
     #[test]
     fn test_linux_devtmpfs() {
-        let simulator = LinuxDevtmpfsSimulator::new(12345);
+        let simulator = LinuxDevtmpfsSimulator::new();
         let mut buffer = [1u8; 16];
 
         // 1. /dev/null read (should always return 0 bytes read)
@@ -1128,9 +1180,14 @@ mod tests {
         assert_eq!(simulator.read_zero(&mut buffer), 16);
         assert_eq!(buffer, [0u8; 16]);
 
-        // 3. /dev/urandom read (should fill buffer with pseudo-random bytes)
-        assert_eq!(simulator.read_urandom(&mut buffer), 16);
-        assert_ne!(buffer, [0u8; 16]); // Should contain non-zero random values
+        // 3. /dev/urandom read (real kernel CSPRNG on this host)
+        let n = simulator.read_urandom(&mut buffer);
+        assert!(n == 16 || n == 0); // 0 only if /dev/urandom is absent
+        if n == 16 {
+            let mut buffer2 = [0u8; 16];
+            simulator.read_urandom(&mut buffer2);
+            assert_ne!(buffer, buffer2); // CSPRNG outputs differ per read
+        }
 
         // 4. /dev/null write (should discard and return size)
         assert_eq!(simulator.write_null(b"test data"), 9);
@@ -1203,25 +1260,26 @@ mod tests {
         }
 
         let input = b"Secret Linux/BSD Sovereign Payload!";
-        let mut ciphered = vec![0u8; input.len()];
-        let mut deciphered = vec![0u8; input.len()];
+        let nonce = &iv[..12];
 
-        // 1. ChaCha20-Poly1305 simulation
+        // 1. ChaCha20-Poly1305: real AEAD encrypt → tag-verified decrypt
         let crypto_dev = OpenBsdCryptoDevice::new(CryptoCipher::ChaCha20Poly1305, &key, &iv);
-        crypto_dev.process_data(input, &mut ciphered).unwrap();
-        assert_ne!(input, ciphered.as_slice());
+        let ciphered = crypto_dev.encrypt(nonce, b"aad", input).unwrap();
+        assert_ne!(input, &ciphered[..input.len()]);
+        assert_eq!(ciphered.len(), input.len() + 16); // ciphertext + tag
 
-        // Decrypt (XOR symmetric cipher logic should restore input exactly)
-        crypto_dev.process_data(&ciphered, &mut deciphered).unwrap();
+        let deciphered = crypto_dev.decrypt(nonce, b"aad", &ciphered).unwrap();
         assert_eq!(input, deciphered.as_slice());
 
-        // 2. AES-256-GCM simulation
-        let aes_dev = OpenBsdCryptoDevice::new(CryptoCipher::Aes256Gcm, &key, &iv);
-        let mut aes_ciphered = vec![0u8; input.len()];
+        // Tampered ciphertext must fail authentication.
+        let mut tampered = ciphered.clone();
+        tampered[0] ^= 0x01;
+        assert!(crypto_dev.decrypt(nonce, b"aad", &tampered).is_err());
 
-        aes_dev.process_data(input, &mut aes_ciphered).unwrap();
-        assert_ne!(input, aes_ciphered.as_slice());
-        assert_ne!(input, aes_ciphered.as_slice());
+        // 2. AES-256-GCM: no backend linked — must fail honestly.
+        let aes_dev = OpenBsdCryptoDevice::new(CryptoCipher::Aes256Gcm, &key, &iv);
+        assert!(aes_dev.encrypt(nonce, b"aad", input).is_err());
+        assert!(aes_dev.decrypt(nonce, b"aad", input).is_err());
     }
 
     #[test]
@@ -1333,10 +1391,13 @@ mod tests {
 
         // 2. FreeBSD CAM SCSI Target
         let mut scsi = CamScsiTarget::new(0, 0, "Sovereign", "NVMe_SCSI_Shim");
+        let mut inq = [0u8; 36];
         let inquiry_res = scsi
-            .dispatch_cdb(&[0x12, 0x00, 0x00, 0x00, 0x24, 0x00])
+            .dispatch_cdb(&[0x12, 0x00, 0x00, 0x00, 0x24, 0x00], &mut inq)
             .unwrap();
         assert_eq!(inquiry_res, 36);
+        assert_eq!(&inq[8..16], b"SIGMAOS ");
+        assert!(inq[16..32].windows(6).any(|w| w == b"NVMe_S"));
         assert_eq!(scsi.commands_processed, 1);
 
         // 3. Linux eBPF XDP Engine
