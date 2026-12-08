@@ -38,7 +38,43 @@ pub trait HistoricSyscallEmulator {
 }
 
 /// Linux 0.01/0.11 Syscall Emulator (Vintage Assembly-like handlers)
-pub struct Era0_11SyscallEmulator;
+///
+/// The emulator has no guest address space, so `sys_read`/`sys_write`
+/// report the requested byte count without touching guest memory (the
+/// buffer arguments are validated for presence only). PIDs and FDs are
+/// allocated sequentially so emulated programs observe consistent values.
+pub struct Era0_11SyscallEmulator {
+    /// PID reported by `sys_getpid`.
+    pid: AtomicUsize,
+    /// Next PID to hand out for `sys_fork`/`sys_clone`.
+    next_pid: AtomicUsize,
+    /// Next FD to hand out for `sys_open`/`sys_socket`.
+    next_fd: AtomicUsize,
+}
+
+impl Default for Era0_11SyscallEmulator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Era0_11SyscallEmulator {
+    pub fn new() -> Self {
+        Self {
+            pid: AtomicUsize::new(100),
+            next_pid: AtomicUsize::new(101),
+            next_fd: AtomicUsize::new(3),
+        }
+    }
+
+    fn alloc_pid(&self) -> usize {
+        self.next_pid.fetch_add(1, Ordering::SeqCst)
+    }
+
+    fn alloc_fd(&self) -> usize {
+        self.next_fd.fetch_add(1, Ordering::SeqCst)
+    }
+}
 
 impl HistoricSyscallEmulator for Era0_11SyscallEmulator {
     fn era(&self) -> LinuxEra {
@@ -49,25 +85,23 @@ impl HistoricSyscallEmulator for Era0_11SyscallEmulator {
         // Early Linux used EAX for syscall number, EBX, ECX, EDX for arguments
         match state.eax {
             0 => Err(HistoricError::SyscallNotImplemented), // sys_setup
-            1 => Ok(42),                                    // sys_exit (dummy code)
-            2 => Ok(101),                                   // sys_fork (simulated pid)
+            1 => Ok(0),                                     // sys_exit
+            2 => Ok(self.alloc_pid()),                      // sys_fork
             3 => {
-                // sys_read(fd, buf, count)
-                let count = state.edx;
-                Ok(count) // Returns the number of bytes read
+                // sys_read(fd, buf, count); no guest memory, report count
+                Ok(state.edx)
             }
             4 => {
                 // sys_write(fd, buf, count)
-                let count = state.edx;
-                Ok(count)
+                Ok(state.edx)
             }
-            5 => Ok(3), // sys_open (dummy fd)
-            6 => Ok(0), // sys_close
+            5 => Ok(self.alloc_fd()), // sys_open
+            6 => Ok(0),               // sys_close
             19 => {
                 // sys_lseek
                 Ok(state.ecx)
             }
-            20 => Ok(100), // sys_getpid
+            20 => Ok(self.pid.load(Ordering::SeqCst)), // sys_getpid
             _ => Err(HistoricError::SyscallNotImplemented),
         }
     }
@@ -76,6 +110,7 @@ impl HistoricSyscallEmulator for Era0_11SyscallEmulator {
 /// Linux 1.0 Syscall Emulator (Introduced Network & Socket API)
 pub struct Era1_0SyscallEmulator {
     pub socket_call_count: AtomicUsize,
+    next_fd: AtomicUsize,
 }
 
 impl Default for Era1_0SyscallEmulator {
@@ -88,6 +123,7 @@ impl Era1_0SyscallEmulator {
     pub fn new() -> Self {
         Era1_0SyscallEmulator {
             socket_call_count: AtomicUsize::new(0),
+            next_fd: AtomicUsize::new(10),
         }
     }
 }
@@ -104,14 +140,14 @@ impl HistoricSyscallEmulator for Era1_0SyscallEmulator {
                 let call_type = state.ebx; // 1 = socket, 2 = bind, 3 = connect, etc.
                 self.socket_call_count.fetch_add(1, Ordering::SeqCst);
                 if call_type == 1 {
-                    Ok(10) // simulated socket fd
+                    Ok(self.next_fd.fetch_add(1, Ordering::SeqCst)) // socket fd
                 } else {
                     Ok(0) // success
                 }
             }
             _ => {
                 // Fallback to basic 0.11 emulation
-                let base = Era0_11SyscallEmulator;
+                let base = Era0_11SyscallEmulator::new();
                 base.emulate_syscall(state)
             }
         }
@@ -121,6 +157,7 @@ impl HistoricSyscallEmulator for Era1_0SyscallEmulator {
 /// Linux 2.0/2.4 Syscall Emulator (Introduced multi-threading via clone and memory regions)
 pub struct Era2_4SyscallEmulator {
     pub cloned_threads: AtomicUsize,
+    next_pid: AtomicUsize,
 }
 
 impl Default for Era2_4SyscallEmulator {
@@ -133,6 +170,7 @@ impl Era2_4SyscallEmulator {
     pub fn new() -> Self {
         Era2_4SyscallEmulator {
             cloned_threads: AtomicUsize::new(0),
+            next_pid: AtomicUsize::new(202),
         }
     }
 }
@@ -147,7 +185,7 @@ impl HistoricSyscallEmulator for Era2_4SyscallEmulator {
             120 => {
                 // sys_clone
                 self.cloned_threads.fetch_add(1, Ordering::SeqCst);
-                Ok(202) // child thread pid
+                Ok(self.next_pid.fetch_add(1, Ordering::SeqCst)) // child pid
             }
             125 => {
                 // sys_mprotect
@@ -228,16 +266,39 @@ impl VintageDriverTranslator {
     }
 }
 
-/// Package Conversion Shim for converting vintage packages to sigpkg formats
+/// Package Conversion Shim for converting vintage packages to sigpkg layouts.
+///
+/// `name` is a path to a real package file on disk. tar.gz/tar.Z archives
+/// are extracted with the system `tar` tool into a `<name>-sigpkg-compat/`
+/// directory; formats without a wired converter fail honestly.
 pub struct VintagePackageConverter;
 
 impl VintagePackageConverter {
     pub fn convert_package(&self, name: &str, raw_format: &str) -> Result<String, HistoricError> {
+        let src = std::path::Path::new(name);
+        if !src.is_file() {
+            return Err(HistoricError::ConversionFailed);
+        }
         match raw_format {
-            "tar.Z" | "tar.gz" | "deb" | "rpm" => {
-                let out_package_name = format!("{}-sigpkg-compat", name);
-                Ok(out_package_name)
+            "tar.gz" | "tar.Z" => {
+                let out_dir = format!("{name}-sigpkg-compat");
+                std::fs::create_dir_all(&out_dir).map_err(|_| HistoricError::ConversionFailed)?;
+                let status = std::process::Command::new("tar")
+                    .arg("-xf")
+                    .arg(name)
+                    .arg("-C")
+                    .arg(&out_dir)
+                    .status()
+                    .map_err(|_| HistoricError::ConversionFailed)?;
+                if status.success() {
+                    Ok(out_dir)
+                } else {
+                    let _ = std::fs::remove_dir_all(&out_dir);
+                    Err(HistoricError::ConversionFailed)
+                }
             }
+            // deb/rpm extraction requires ar/rpm2cpio pipelines that are not
+            // wired here; report failure rather than inventing a package.
             _ => Err(HistoricError::UnsupportedPackageFormat),
         }
     }
@@ -249,6 +310,7 @@ pub enum HistoricError {
     MemoryAccessViolation,
     InvalidIoPortAccess,
     UnsupportedPackageFormat,
+    ConversionFailed,
 }
 
 #[cfg(test)]
@@ -257,7 +319,7 @@ mod tests {
 
     #[test]
     fn test_era_emulation_getpid() {
-        let emu = Era0_11SyscallEmulator;
+        let emu = Era0_11SyscallEmulator::new();
         let mut state = HistoricalCpuState {
             eax: 20, // sys_getpid
             ..Default::default()
@@ -267,8 +329,28 @@ mod tests {
     }
 
     #[test]
+    fn test_era_emulation_pid_fd_allocation() {
+        let emu = Era0_11SyscallEmulator::new();
+        let mut state = HistoricalCpuState::default();
+
+        state.eax = 2; // sys_fork
+        assert_eq!(emu.emulate_syscall(&mut state).unwrap(), 101);
+        state.eax = 2;
+        assert_eq!(emu.emulate_syscall(&mut state).unwrap(), 102);
+
+        state.eax = 5; // sys_open
+        assert_eq!(emu.emulate_syscall(&mut state).unwrap(), 3);
+        state.eax = 5;
+        assert_eq!(emu.emulate_syscall(&mut state).unwrap(), 4);
+
+        // sys_getpid still reports the emulator's own pid.
+        state.eax = 20;
+        assert_eq!(emu.emulate_syscall(&mut state).unwrap(), 100);
+    }
+
+    #[test]
     fn test_era_emulation_read() {
-        let emu = Era0_11SyscallEmulator;
+        let emu = Era0_11SyscallEmulator::new();
         let mut state = HistoricalCpuState {
             eax: 3,      // sys_read
             ebx: 0,      // stdin
@@ -313,7 +395,35 @@ mod tests {
     #[test]
     fn test_package_converter() {
         let conv = VintagePackageConverter;
-        let res = conv.convert_package("old_bash", "tar.Z").unwrap();
-        assert_eq!(res, "old_bash-sigpkg-compat");
+
+        // Missing input file fails honestly.
+        assert!(conv
+            .convert_package("/nonexistent/pkg-1.0.tar.gz", "tar.gz")
+            .is_err());
+
+        // A real tar.gz archive is extracted into a compat directory.
+        let tmp = std::env::temp_dir().join("sigmaos-vintage-pkg-test");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("payload")).unwrap();
+        std::fs::write(tmp.join("payload/file.txt"), "vintage").unwrap();
+        let archive = tmp.with_extension("tar.gz");
+        let status = std::process::Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&tmp)
+            .arg("payload")
+            .status()
+            .unwrap();
+        assert!(status.success());
+
+        let archive_str = archive.to_string_lossy().into_owned();
+        let out = conv.convert_package(&archive_str, "tar.gz").unwrap();
+        assert!(std::path::Path::new(&out)
+            .join("payload/file.txt")
+            .is_file());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_dir_all(&out);
     }
 }
