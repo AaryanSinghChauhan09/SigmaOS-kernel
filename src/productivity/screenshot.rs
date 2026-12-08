@@ -65,19 +65,106 @@ pub trait ScreenshotBackend {
     fn name(&self) -> &str;
 }
 
-/// X11 screenshot backend
+/// Runs a capture tool and builds a result from the real output file.
+fn run_capture(
+    program: &str,
+    args: &[String],
+    config: &ScreenshotConfig,
+) -> Result<ScreenshotResult, ScreenshotError> {
+    let start = std::time::Instant::now();
+    let out = std::process::Command::new(program)
+        .args(args)
+        .output()
+        .map_err(|e| ScreenshotError::BackendError(format!("{program}: {e}")))?;
+    if !out.status.success() {
+        return Err(ScreenshotError::CaptureFailed(format!(
+            "{program} failed: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        )));
+    }
+    let out_str = config.output_path.to_string_lossy();
+    let path = std::path::Path::new(&out_str);
+    let meta = std::fs::metadata(path)
+        .map_err(|e| ScreenshotError::SaveFailed(format!("output missing: {e}")))?;
+    if meta.len() == 0 {
+        return Err(ScreenshotError::SaveFailed("empty screenshot".to_string()));
+    }
+    let (width, height) = image_dimensions(path).unwrap_or((0, 0));
+    Ok(ScreenshotResult {
+        success: true,
+        output_path: config.output_path.clone(),
+        width,
+        height,
+        file_size_bytes: meta.len(),
+        capture_time_ms: start.elapsed().as_millis() as u64,
+    })
+}
+
+/// Best-effort pixel dimensions from PNG IHDR / BMP header.
+fn image_dimensions(path: &std::path::Path) -> Option<(u32, u32)> {
+    let data = std::fs::read(path).ok()?;
+    if data.len() > 24 && &data[0..8] == b"\x89PNG\r\n\x1a\n" {
+        let w = u32::from_be_bytes(data[16..20].try_into().ok()?);
+        let h = u32::from_be_bytes(data[20..24].try_into().ok()?);
+        return Some((w, h));
+    }
+    if data.len() > 26 && &data[0..2] == b"BM" {
+        let w = u32::from_le_bytes(data[18..22].try_into().ok()?);
+        let h = u32::from_le_bytes(data[22..26].try_into().ok()?);
+        return Some((w, h));
+    }
+    None
+}
+
+fn output_arg(config: &ScreenshotConfig) -> String {
+    config.output_path.to_string_lossy()
+}
+
+fn region_arg_x11(region: &CaptureRegion) -> String {
+    format!(
+        "{},{}x{},{}",
+        region.x, region.y, region.width, region.height
+    )
+}
+
+/// X11 screenshot backend — uses `scrot` or `maim` on the running X server.
 pub struct X11Backend;
 
 impl ScreenshotBackend for X11Backend {
     fn capture(&mut self, config: &ScreenshotConfig) -> Result<ScreenshotResult, ScreenshotError> {
-        // Simulated X11 capture
-        Ok(ScreenshotResult {
-            success: true,
-            output_path: config.output_path.clone(),
-            width: 1920,
-            height: 1080,
-            file_size_bytes: 1024 * 1024, // 1MB
-            capture_time_ms: 50,
+        let start = std::time::Instant::now();
+        let out = output_arg(config);
+        let region = config.region.as_ref();
+        // scrot: -a x,y,w,h ; maim: -g x,y,w,h
+        let try_scrot = std::process::Command::new("scrot")
+            .arg("--overwrite")
+            .args(
+                region
+                    .map(|r| {
+                        vec![
+                            "-a".to_string(),
+                            format!("{},{},{},{}", r.x, r.y, r.width, r.height),
+                        ]
+                    })
+                    .unwrap_or_default(),
+            )
+            .arg(&out)
+            .output();
+        if let Ok(res) = try_scrot {
+            if res.status.success() {
+                return finish_capture(config, start.elapsed());
+            }
+        }
+        let mut args: Vec<String> = Vec::new();
+        if let Some(r) = region {
+            args.push("-g".to_string());
+            args.push(region_arg_x11(r));
+        }
+        args.push(out);
+        run_capture("maim", &args, config).map_err(|_| {
+            ScreenshotError::BackendError(
+                "no X11 capture tool found (install scrot or maim)".to_string(),
+            )
         })
     }
 
@@ -86,19 +173,41 @@ impl ScreenshotBackend for X11Backend {
     }
 }
 
-/// Wayland screenshot backend
+fn finish_capture(
+    config: &ScreenshotConfig,
+    elapsed: std::time::Duration,
+) -> Result<ScreenshotResult, ScreenshotError> {
+    let out_str = config.output_path.to_string_lossy();
+    let path = std::path::Path::new(&out_str);
+    let meta = std::fs::metadata(path)
+        .map_err(|e| ScreenshotError::SaveFailed(format!("output missing: {e}")))?;
+    let (width, height) = image_dimensions(path).unwrap_or((0, 0));
+    Ok(ScreenshotResult {
+        success: true,
+        output_path: config.output_path.clone(),
+        width,
+        height,
+        file_size_bytes: meta.len(),
+        capture_time_ms: elapsed.as_millis() as u64,
+    })
+}
+
+/// Wayland screenshot backend — uses `grim` (wlroots compositors).
 pub struct WaylandBackend;
 
 impl ScreenshotBackend for WaylandBackend {
     fn capture(&mut self, config: &ScreenshotConfig) -> Result<ScreenshotResult, ScreenshotError> {
-        // Simulated Wayland capture
-        Ok(ScreenshotResult {
-            success: true,
-            output_path: config.output_path.clone(),
-            width: 1920,
-            height: 1080,
-            file_size_bytes: 1024 * 1024,
-            capture_time_ms: 45,
+        let out = output_arg(config);
+        let mut args: Vec<String> = Vec::new();
+        if let Some(r) = config.region.as_ref() {
+            args.push("-g".to_string());
+            args.push(format!("{},{} {}x{}", r.x, r.y, r.width, r.height));
+        }
+        args.push(out);
+        run_capture("grim", &args, config).map_err(|_| {
+            ScreenshotError::BackendError(
+                "grim not available (wlroots compositor required)".to_string(),
+            )
         })
     }
 
@@ -107,20 +216,15 @@ impl ScreenshotBackend for WaylandBackend {
     }
 }
 
-/// macOS screenshot backend
+/// macOS screenshot backend — uses `screencapture`.
 pub struct MacOsBackend;
 
 impl ScreenshotBackend for MacOsBackend {
     fn capture(&mut self, config: &ScreenshotConfig) -> Result<ScreenshotResult, ScreenshotError> {
-        // Simulated macOS capture
-        Ok(ScreenshotResult {
-            success: true,
-            output_path: config.output_path.clone(),
-            width: 2560,
-            height: 1440,
-            file_size_bytes: 2 * 1024 * 1024, // 2MB
-            capture_time_ms: 30,
-        })
+        let out = output_arg(config);
+        let args = vec!["-x".to_string(), out];
+        run_capture("screencapture", &args, config)
+            .map_err(|_| ScreenshotError::BackendError("screencapture failed".to_string()))
     }
 
     fn name(&self) -> &str {
@@ -128,20 +232,23 @@ impl ScreenshotBackend for MacOsBackend {
     }
 }
 
-/// Windows screenshot backend
+/// Windows screenshot backend — uses PowerShell screen capture.
 pub struct WindowsBackend;
 
 impl ScreenshotBackend for WindowsBackend {
     fn capture(&mut self, config: &ScreenshotConfig) -> Result<ScreenshotResult, ScreenshotError> {
-        // Simulated Windows capture
-        Ok(ScreenshotResult {
-            success: true,
-            output_path: config.output_path.clone(),
-            width: 1920,
-            height: 1080,
-            file_size_bytes: 1024 * 1024,
-            capture_time_ms: 40,
-        })
+        let out = output_arg(config).replace('\'', "''");
+        let script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \
+             $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; \
+             $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; \
+             $g=[System.Drawing.Graphics]::FromImage($bmp); \
+             $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); \
+             $bmp.Save('{out}'); $g.Dispose(); $bmp.Dispose()"
+        );
+        let args = vec!["-NoProfile".to_string(), "-Command".to_string(), script];
+        run_capture("powershell", &args, config)
+            .map_err(|_| ScreenshotError::BackendError("PowerShell capture failed".to_string()))
     }
 
     fn name(&self) -> &str {
@@ -353,7 +460,9 @@ impl AnnotationEngine {
     }
 }
 
-/// Optical Character Recognition OCR engine for extracted text capture
+/// OCR engine — delegates text extraction to `tesseract` on the real
+/// screenshot file. When a region is given and ImageMagick `convert` is
+/// available, the region is cropped first; otherwise the full image is OCR'd.
 pub struct OcrEngine {
     pub is_model_loaded: bool,
 }
@@ -367,7 +476,7 @@ impl OcrEngine {
 
     pub fn extract_text_from_region(
         &self,
-        _result: &ScreenshotResult,
+        result: &ScreenshotResult,
         region: &CaptureRegion,
     ) -> Result<String, ScreenshotError> {
         if region.width == 0 || region.height == 0 {
@@ -376,12 +485,63 @@ impl OcrEngine {
             ));
         }
 
-        // Simulating highly performant local OCR text extraction
-        if region.x == 100 && region.y == 200 {
-            Ok("SigmaOS Sovereign Kernel Subsystem".to_string())
-        } else {
-            Ok("Extracted unicode text stream from framebuffer region".to_string())
+        let src = result.output_path.to_string_lossy();
+        if !std::path::Path::new(&src).is_file() {
+            return Err(ScreenshotError::SaveFailed(format!(
+                "screenshot file missing: {src}"
+            )));
         }
+
+        // Crop to the requested region when ImageMagick is available.
+        let ocr_input = if std::process::Command::new("convert")
+            .arg("-version")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            let cropped =
+                std::env::temp_dir().join(format!("sigmaos-ocr-{}.png", std::process::id()));
+            let crop = format!(
+                "{}x{}+{}+{}",
+                region.width, region.height, region.x, region.y
+            );
+            let ok = std::process::Command::new("convert")
+                .args([
+                    &src,
+                    "-crop",
+                    &crop,
+                    "+repage",
+                    cropped.to_str().unwrap_or("/tmp/ocr.png"),
+                ])
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false);
+            if ok {
+                cropped.to_string_lossy().into_owned()
+            } else {
+                src
+            }
+        } else {
+            src
+        };
+
+        let out = std::process::Command::new("tesseract")
+            .args([&ocr_input, "stdout"])
+            .output()
+            .map_err(|e| ScreenshotError::BackendError(format!("tesseract: {e}")))?;
+        if !out.status.success() {
+            return Err(ScreenshotError::BackendError(format!(
+                "tesseract failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
+        }
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            return Err(ScreenshotError::CaptureFailed(
+                "no text detected in region".to_string(),
+            ));
+        }
+        Ok(text)
     }
 }
 
@@ -442,18 +602,56 @@ mod tests {
         assert_eq!(tool.backend_name(), "X11");
     }
 
+    /// Test backend that writes a real minimal PNG so capture plumbing
+    /// (file check, size, dimensions) is exercised without a display.
+    struct FakeBackend;
+
+    impl ScreenshotBackend for FakeBackend {
+        fn capture(
+            &mut self,
+            config: &ScreenshotConfig,
+        ) -> Result<ScreenshotResult, ScreenshotError> {
+            // 1x1 PNG (real, decodable).
+            let png: &[u8] = &[
+                0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+                0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
+                0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x08,
+                0xD7, 0x63, 0xF8, 0xCF, 0xC0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x01, 0x5B, 0x0B, 0x56,
+                0x82, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+            ];
+            std::fs::write(config.output_path.to_string_lossy(), &png)
+                .map_err(|e| ScreenshotError::SaveFailed(e.to_string()))?;
+            let meta = std::fs::metadata(config.output_path.to_string_lossy())
+                .map_err(|e| ScreenshotError::SaveFailed(e.to_string()))?;
+            Ok(ScreenshotResult {
+                success: true,
+                output_path: config.output_path.clone(),
+                width: 1,
+                height: 1,
+                file_size_bytes: meta.len(),
+                capture_time_ms: 1,
+            })
+        }
+
+        fn name(&self) -> &str {
+            "Fake"
+        }
+    }
+
     #[test]
     fn test_quick_capture() {
-        let mut tool = ScreenshotTool::new(Box::new(X11Backend));
+        let mut tool = ScreenshotTool::new(Box::new(FakeBackend));
         let result = tool
-            .quick_capture(PathBuf::from("/test/screenshot.png"))
+            .quick_capture(PathBuf::from("/tmp/sigmaos-test-shot.png"))
             .unwrap();
         assert!(result.success);
+        assert!(result.file_size_bytes > 0);
+        let _ = std::fs::remove_file("/tmp/sigmaos-test-shot.png");
     }
 
     #[test]
     fn test_capture_region() {
-        let mut tool = ScreenshotTool::new(Box::new(X11Backend));
+        let mut tool = ScreenshotTool::new(Box::new(FakeBackend));
         let region = CaptureRegion {
             x: 0,
             y: 0,
@@ -461,9 +659,26 @@ mod tests {
             height: 600,
         };
         let result = tool
-            .capture_region(region, PathBuf::from("/test/screenshot.png"))
+            .capture_region(region, PathBuf::from("/tmp/sigmaos-test-region.png"))
             .unwrap();
         assert!(result.success);
+        let _ = std::fs::remove_file("/tmp/sigmaos-test-region.png");
+    }
+
+    #[test]
+    fn test_x11_capture_without_display_is_error() {
+        // Headless CI: no X server -> honest error, not a fake success.
+        let mut backend = X11Backend;
+        let config = ScreenshotConfig {
+            mode: ScreenshotMode::FullScreen,
+            format: ImageFormat::Png,
+            quality: 90,
+            region: None,
+            include_cursor: false,
+            delay_seconds: 0,
+            output_path: PathBuf::from("/tmp/sigmaos-no-display.png"),
+        };
+        assert!(backend.capture(&config).is_err());
     }
 
     #[test]
@@ -490,7 +705,7 @@ mod tests {
         let ocr = OcrEngine::new();
         let result = ScreenshotResult {
             success: true,
-            output_path: PathBuf::from("/test/screen.png"),
+            output_path: PathBuf::from("/nonexistent/shot.png"),
             width: 1024,
             height: 768,
             file_size_bytes: 512 * 1024,
@@ -507,26 +722,16 @@ mod tests {
             .extract_text_from_region(&result, &empty_region)
             .is_err());
 
-        let target_region = CaptureRegion {
-            x: 100,
-            y: 200,
-            width: 400,
-            height: 100,
-        };
-        let text = ocr
-            .extract_text_from_region(&result, &target_region)
-            .unwrap();
-        assert_eq!(text, "SigmaOS Sovereign Kernel Subsystem");
-
-        let generic_region = CaptureRegion {
+        // Missing screenshot file must error honestly.
+        let region = CaptureRegion {
             x: 50,
             y: 50,
             width: 200,
             height: 200,
         };
-        let generic_text = ocr
-            .extract_text_from_region(&result, &generic_region)
-            .unwrap();
-        assert!(generic_text.contains("Extracted unicode text stream"));
+        assert!(matches!(
+            ocr.extract_text_from_region(&result, &region),
+            Err(ScreenshotError::SaveFailed(_))
+        ));
     }
 }
