@@ -281,8 +281,14 @@ pub struct SigmaQaValidator;
 pub struct SigmaCertifyAuditor;
 
 impl SigmaCertifyAuditor {
+    /// Reports whether kernel FIPS mode is enabled, read from the
+    /// kernel's own indicator `/proc/sys/crypto/fips_enabled`.
+    /// Returns `false` when the indicator is absent or unreadable —
+    /// compliance cannot be claimed without evidence.
     pub fn audit_system_fips_compliance() -> bool {
-        true
+        std::fs::read_to_string("/proc/sys/crypto/fips_enabled")
+            .map(|s| s.trim() == "1")
+            .unwrap_or(false)
     }
 }
 

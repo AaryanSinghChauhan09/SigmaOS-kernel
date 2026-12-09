@@ -177,9 +177,144 @@ impl ParametricSketch2D {
         self.constraints.push(constraint);
     }
 
+    /// Iteratively relax the sketch constraints (Gauss-Seidel style).
+    /// `Distance` and `Coincident` point constraints are actually
+    /// solved by moving sketch points; constraint types without a
+    /// solver (Parallel, Perpendicular, Tangent, Angle, ...) are left
+    /// unsatisfied. Returns `true` only when every constraint's
+    /// residual is below tolerance after the iteration budget.
     pub fn solve_constraints(&mut self) -> bool {
-        self.solved = true;
-        true
+        const MAX_ITERS: usize = 500;
+        const TOL: f64 = 1e-6;
+
+        for _ in 0..MAX_ITERS {
+            let mut max_err = 0.0f64;
+            let types: Vec<GeometricConstraintType> =
+                self.constraints.iter().map(|c| c.constraint_type).collect();
+            for ct in &types {
+                let err = match *ct {
+                    GeometricConstraintType::Coincident {
+                        point1_idx,
+                        point2_idx,
+                    } => self.relax_coincident(point1_idx, point2_idx),
+                    GeometricConstraintType::Distance {
+                        point1_idx,
+                        point2_idx,
+                        target_distance,
+                    } => self.relax_distance(point1_idx, point2_idx, target_distance),
+                    _ => f64::INFINITY,
+                };
+                if err.is_finite() {
+                    max_err = max_err.max(err);
+                }
+            }
+            if max_err < TOL {
+                break;
+            }
+        }
+
+        // Final residual pass: mark each constraint satisfied only if
+        // its error is within tolerance (unsupported types stay false).
+        let specs: Vec<(usize, GeometricConstraintType)> = self
+            .constraints
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (i, c.constraint_type))
+            .collect();
+        let mut all_ok = true;
+        for (i, ct) in specs {
+            let err = match ct {
+                GeometricConstraintType::Coincident {
+                    point1_idx,
+                    point2_idx,
+                } => self.constraint_error_coincident(point1_idx, point2_idx),
+                GeometricConstraintType::Distance {
+                    point1_idx,
+                    point2_idx,
+                    target_distance,
+                } => self.constraint_error_distance(point1_idx, point2_idx, target_distance),
+                _ => f64::INFINITY,
+            };
+            let ok = err < TOL;
+            if let Some(c) = self.constraints.get_mut(i) {
+                c.satisfied = ok;
+            }
+            all_ok &= ok;
+        }
+        self.solved = all_ok;
+        all_ok
+    }
+
+    fn point_pos(&self, idx: usize) -> Option<(f64, f64)> {
+        match self.entities.get(idx) {
+            Some(SketchEntityEnum::Point(p)) => Some((p.x, p.y)),
+            _ => None,
+        }
+    }
+
+    fn set_point_pos(&mut self, idx: usize, x: f64, y: f64) -> bool {
+        match self.entities.get_mut(idx) {
+            Some(SketchEntityEnum::Point(p)) => {
+                p.x = x;
+                p.y = y;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Move both points toward each other / apart so their distance
+    /// approaches `target`. Returns remaining absolute error.
+    fn relax_distance(&mut self, i1: usize, i2: usize, target: f64) -> f64 {
+        let (Some((x1, y1)), Some((x2, y2))) = (self.point_pos(i1), self.point_pos(i2)) else {
+            return f64::INFINITY;
+        };
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let dist = (dx * dx + dy * dy).sqrt();
+        if dist < 1e-9 {
+            // Coincident points: nudge p2 along +x to open a gap.
+            let _ = self.set_point_pos(i2, x2 + target.max(1e-3), y2);
+            return target;
+        }
+        let err = dist - target;
+        // Split correction between the two points along the axis.
+        let corr = err / 2.0;
+        let ux = dx / dist;
+        let uy = dy / dist;
+        let _ = self.set_point_pos(i1, x1 + ux * corr, y1 + uy * corr);
+        let _ = self.set_point_pos(i2, x2 - ux * corr, y2 - uy * corr);
+        err.abs()
+    }
+
+    fn constraint_error_distance(&self, i1: usize, i2: usize, target: f64) -> f64 {
+        match (self.point_pos(i1), self.point_pos(i2)) {
+            (Some((x1, y1)), Some((x2, y2))) => {
+                let d = ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt();
+                (d - target).abs()
+            }
+            _ => f64::INFINITY,
+        }
+    }
+
+    /// Move point2 to the midpoint of point1 and point2 (relaxing
+    /// coincidence). Returns remaining separation.
+    fn relax_coincident(&mut self, i1: usize, i2: usize) -> f64 {
+        let (Some((x1, y1)), Some((x2, y2))) = (self.point_pos(i1), self.point_pos(i2)) else {
+            return f64::INFINITY;
+        };
+        let mx = (x1 + x2) / 2.0;
+        let my = (y1 + y2) / 2.0;
+        let _ = self.set_point_pos(i1, mx, my);
+        let _ = self.set_point_pos(i2, mx, my);
+        ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt()
+    }
+
+    fn constraint_error_coincident(&self, i1: usize, i2: usize) -> f64 {
+        match (self.point_pos(i1), self.point_pos(i2)) {
+            (Some((x1, y1)), Some((x2, y2))) => ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt(),
+            _ => f64::INFINITY,
+        }
     }
 }
 
@@ -482,14 +617,143 @@ impl CadCraftEngine {
             constraint_type,
             entity_ids,
             target_value: value,
-            satisfied: true,
+            satisfied: false,
         };
         self.constraints.insert(id, constraint);
         id
     }
 
+    /// Relax sketch constraints against entity point geometry.
+    /// `Distance`/`Coincident` constraints between two point entities
+    /// are solved by moving `points[0]`; other constraint types are
+    /// left unsatisfied. Returns `true` only when every constraint's
+    /// residual is within tolerance.
     pub fn solve_constraints(&mut self) -> bool {
-        true
+        const MAX_ITERS: usize = 500;
+        const TOL: f32 = 1e-4;
+
+        for _ in 0..MAX_ITERS {
+            let mut max_err = 0.0f32;
+            let specs: Vec<(GeometricConstraintType, Vec<u32>)> = self
+                .constraints
+                .values()
+                .map(|c| (c.constraint_type, c.entity_ids.clone()))
+                .collect();
+            for (ct, eids) in &specs {
+                let err = match *ct {
+                    GeometricConstraintType::Coincident { .. } => {
+                        self.relax_entity_coincident(eids)
+                    }
+                    GeometricConstraintType::Distance {
+                        target_distance, ..
+                    } => self.relax_entity_distance(eids, target_distance as f32),
+                    _ => f32::INFINITY,
+                };
+                if err.is_finite() {
+                    max_err = max_err.max(err);
+                }
+            }
+            if max_err < TOL {
+                break;
+            }
+        }
+
+        let specs: Vec<(u32, GeometricConstraintType, Vec<u32>)> = self
+            .constraints
+            .values()
+            .map(|c| (c.id, c.constraint_type, c.entity_ids.clone()))
+            .collect();
+        let mut all_ok = true;
+        for (id, ct, eids) in &specs {
+            let err = match *ct {
+                GeometricConstraintType::Coincident { .. } => self.entity_coincident_error(eids),
+                GeometricConstraintType::Distance {
+                    target_distance, ..
+                } => self.entity_distance_error(eids, target_distance as f32),
+                _ => f32::INFINITY,
+            };
+            let ok = err < TOL;
+            if let Some(c) = self.constraints.get_mut(id) {
+                c.satisfied = ok;
+            }
+            all_ok &= ok;
+        }
+        all_ok
+    }
+
+    fn entity_point(&self, entity_id: u32) -> Option<(f32, f32)> {
+        let e = self.sketch_entities.get(&entity_id)?;
+        e.points.first().map(|p| (p[0], p[1]))
+    }
+
+    fn set_entity_point(&mut self, entity_id: u32, x: f32, y: f32) -> bool {
+        match self.sketch_entities.get_mut(&entity_id) {
+            Some(e) if !e.points.is_empty() => {
+                e.points[0] = [x, y];
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn relax_entity_distance(&mut self, eids: &[u32], target: f32) -> f32 {
+        let (Some(a), Some(b)) = (eids.first().copied(), eids.get(1).copied()) else {
+            return f32::INFINITY;
+        };
+        let (Some((x1, y1)), Some((x2, y2))) = (self.entity_point(a), self.entity_point(b)) else {
+            return f32::INFINITY;
+        };
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let dist = (dx * dx + dy * dy).sqrt();
+        if dist < 1e-6 {
+            let _ = self.set_entity_point(b, x2 + target.max(1e-3), y2);
+            return target;
+        }
+        let err = dist - target;
+        let corr = err / 2.0;
+        let ux = dx / dist;
+        let uy = dy / dist;
+        let _ = self.set_entity_point(a, x1 + ux * corr, y1 + uy * corr);
+        let _ = self.set_entity_point(b, x2 - ux * corr, y2 - uy * corr);
+        err.abs()
+    }
+
+    fn entity_distance_error(&self, eids: &[u32], target: f32) -> f32 {
+        let (Some(a), Some(b)) = (eids.first().copied(), eids.get(1).copied()) else {
+            return f32::INFINITY;
+        };
+        match (self.entity_point(a), self.entity_point(b)) {
+            (Some((x1, y1)), Some((x2, y2))) => {
+                let d = ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt();
+                (d - target).abs()
+            }
+            _ => f32::INFINITY,
+        }
+    }
+
+    fn relax_entity_coincident(&mut self, eids: &[u32]) -> f32 {
+        let (Some(a), Some(b)) = (eids.first().copied(), eids.get(1).copied()) else {
+            return f32::INFINITY;
+        };
+        let (Some((x1, y1)), Some((x2, y2))) = (self.entity_point(a), self.entity_point(b)) else {
+            return f32::INFINITY;
+        };
+        let mx = (x1 + x2) / 2.0;
+        let my = (y1 + y2) / 2.0;
+        let _ = self.set_entity_point(a, mx, my);
+        let _ = self.set_entity_point(b, mx, my);
+        ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt()
+    }
+
+    fn entity_coincident_error(&self, eids: &[u32]) -> f32 {
+        let (Some(a), Some(b)) = (eids.first().copied(), eids.get(1).copied()) else {
+            return f32::INFINITY;
+        };
+        match (self.entity_point(a), self.entity_point(b)) {
+            (Some((x1, y1)), Some((x2, y2))) => ((x2 - x1).powi(2) + (y2 - y1).powi(2)).sqrt(),
+            _ => f32::INFINITY,
+        }
     }
 
     pub fn add_solid_feature(
@@ -1143,7 +1407,8 @@ mod tests {
                 let dx = b.x - a.x;
                 let dy = b.y - a.y;
                 let dist = (dx * dx + dy * dy).sqrt();
-                assert!((dist - 20.0).abs() < 1e-3);
+                // The solver really moves the points to the target.
+                assert!((dist - 50.0).abs() < 1e-3);
             }
         }
     }
