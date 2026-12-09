@@ -12,7 +12,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
-- **Working tree:** 1 uncommitted change(s)
+- **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
@@ -29,6 +29,9 @@ Inspired by: Linux kernel
 - Study the named open-source counterpart(s) for interface,
   edge-case, and packaging conventions; adopt what fits SigmaOS
   identity and record deliberate divergences in the wiki.
+- Linux kernel counterpart: follow kernel conventions —
+  syscall ABI stability, `/proc`+`/sys` userspace ABI,
+  LSM hook ordering, and module version/vermagic checks.
 Fleet-wide rules (apply to every change in this repo):
 
 - SigmaOS-native code and docs only — no upstream project references;
