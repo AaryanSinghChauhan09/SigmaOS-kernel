@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-kernel
 - **Description:** SigmaOS microkernel core (scheduler, VFS, syscall gate, memory)
-- **Implementation:** Rust crate — 2015 source file(s), ~1055871 LOC
+- **Implementation:** Rust crate — 2015 source file(s), ~1056636 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** mm/page_fault: real frame free tracking and honest OOM semantics (26 minutes ago)
-- **Working tree:** 5 uncommitted change(s)
+- **Last commit:** system/tools: real snapshot storage, disk scan, honest metrics (4 minutes ago)
+- **Working tree:** 2 uncommitted change(s)
 
 ## Connection status
 
