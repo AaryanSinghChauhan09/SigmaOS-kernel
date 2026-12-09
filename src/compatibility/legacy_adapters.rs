@@ -215,13 +215,37 @@ pub struct StorageBridge {
     pub bus: LegacyBus,
 }
 
+/// Whether the named kernel driver is actually present: loaded
+/// module (`/sys/module/<name>` or `/proc/modules`) or a bound PCI
+/// driver directory.
+fn legacy_driver_present(driver_name: &str) -> bool {
+    if driver_name.is_empty() {
+        return false;
+    }
+    if std::path::Path::new(&format!("/sys/module/{driver_name}")).exists()
+        || std::path::Path::new(&format!("/sys/bus/pci/drivers/{driver_name}")).exists()
+    {
+        return true;
+    }
+    std::fs::read_to_string("/proc/modules")
+        .map(|m| {
+            m.lines()
+                .any(|l| l.split_whitespace().next() == Some(driver_name))
+        })
+        .unwrap_or(false)
+}
+
 impl StorageBridge {
     pub fn bus_type(&self) -> LegacyBus {
         self.bus
     }
 
+    /// Reports whether this legacy storage driver is actually loaded
+    /// on the running kernel — no simulated success.
     pub fn init_legacy(&self) -> bool {
-        true
+        // ISA/AGP bridges have no modern kernel bus; only claim init
+        // when the driver itself is demonstrably present.
+        legacy_driver_present(self.driver_name)
     }
 }
 
@@ -236,8 +260,10 @@ impl GraphicsBridge {
         self.bus
     }
 
+    /// Reports whether this legacy graphics driver is actually loaded
+    /// on the running kernel — no simulated success.
     pub fn init_legacy(&self) -> bool {
-        true
+        legacy_driver_present(self.driver_name)
     }
 }
 
