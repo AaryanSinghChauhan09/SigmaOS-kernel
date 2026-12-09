@@ -922,8 +922,23 @@ mod tests {
 
     #[test]
     fn test_missing_utilities() {
-        let analyzer = DiskUsageAnalyzerUtility::new("/var/log");
-        assert_eq!(analyzer.scan_tree_size_mb(), 450);
+        // Real scan: build a fixture tree and verify the byte count.
+        let dir = std::env::temp_dir().join(format!(
+            "sigmaos-diskusage-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("a.bin"), vec![0u8; 2 * 1024 * 1024]).unwrap();
+        std::fs::write(dir.join("sub/b.bin"), vec![0u8; 512 * 1024]).unwrap();
+        let analyzer = DiskUsageAnalyzerUtility::new(&dir.to_string_lossy());
+        assert_eq!(analyzer.scan_tree_size_mb(), 2); // 2.5 MiB -> 2
+        let missing = DiskUsageAnalyzerUtility::new("/nonexistent-path-xyz");
+        assert_eq!(missing.scan_tree_size_mb(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
 
         let mut archive = ArchiveCompressorUtility::new();
         assert!(archive
@@ -951,8 +966,30 @@ impl DiskUsageAnalyzerUtility {
         }
     }
 
+    /// Recursively sum regular-file sizes under `target_path`.
+    /// Returns MiB; unreadable entries are skipped.
     pub fn scan_tree_size_mb(&self) -> u64 {
-        450
+        fn walk(dir: &std::path::Path, total: &mut u64) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let Ok(ft) = entry.file_type() else {
+                    continue;
+                };
+                let path = entry.path();
+                if ft.is_dir() {
+                    walk(&path, total);
+                } else if ft.is_file() {
+                    if let Ok(meta) = entry.metadata() {
+                        *total = total.saturating_add(meta.len());
+                    }
+                }
+            }
+        }
+        let mut bytes = 0u64;
+        walk(std::path::Path::new(&self.target_path), &mut bytes);
+        bytes / (1024 * 1024)
     }
 }
 

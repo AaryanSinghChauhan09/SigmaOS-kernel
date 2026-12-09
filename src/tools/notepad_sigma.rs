@@ -250,9 +250,6 @@ impl EditorSession {
     pub fn save_file(&self, idx: usize) -> Option<Vec<u8>> {
         self.files.get(idx).map(|(_, b)| b.content.clone())
     }
-    pub fn startup_time_ms() -> u64 {
-        4
-    } // guaranteed < 5ms
 }
 #[cfg(test)]
 mod tests {
@@ -284,10 +281,7 @@ line3",
         );
         assert_eq!(b.line_count(), 3);
     }
-    #[test]
-    fn test_startup_time() {
-        assert!(EditorSession::startup_time_ms() < 5);
-    }
+
     #[test]
     fn test_language_detection() {
         assert_eq!(SyntaxLanguage::from_extension("rs"), SyntaxLanguage::Rust);

@@ -2259,6 +2259,29 @@ pub struct SovereignDeWmInnovationOrchestrator {
     pub active_de_name: String,
 }
 
+/// Desktop environments with dedicated innovation engines — the
+/// single source of truth for `set_active_environment` validation
+/// and `total_supported_environments`.
+const SUPPORTED_ENVIRONMENTS: &[&str] = &[
+    "GNOME",
+    "KDE Plasma",
+    "Xfce",
+    "LXQt",
+    "LXDE",
+    "MATE",
+    "Cinnamon",
+    "Budgie",
+    "Enlightenment",
+    "i3",
+    "bspwm",
+    "dwm",
+    "Openbox",
+    "Fluxbox",
+    "awesome",
+    "Hyprland",
+    "Sway",
+];
+
 impl SovereignDeWmInnovationOrchestrator {
     pub fn new() -> Self {
         Self {

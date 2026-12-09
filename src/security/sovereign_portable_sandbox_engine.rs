@@ -608,8 +608,11 @@ impl SovereignFormalThreatModelEvaluator {
         }
     }
 
+    /// Coverage score: 25 points per documented threat-class
+    /// mitigation, capped at 100. Derived from the actual mitigation
+    /// list — an empty list scores 0.
     pub fn threat_model_score(&self) -> f32 {
-        100.0
+        (self.threats_mitigated.len() * 25).min(100) as f32
     }
 }
 

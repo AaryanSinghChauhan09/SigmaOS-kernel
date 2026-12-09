@@ -1131,10 +1131,6 @@ impl LinuxDotComCommunityNewsEngine {
     pub fn verify_standards(&self) -> bool {
         !self.standards.is_empty()
     }
-
-    pub fn get_sponsor_count(&self) -> usize {
-        2
-    }
 }
 
 // ============================================================================
@@ -1764,9 +1760,6 @@ mod tests {
 
         let stack = TheNewStackCloudNativeEngine::new();
         assert!(stack.verify_cloud_native_stack());
-
-        let linux_com = LinuxDotComCommunityNewsEngine::new();
-        assert_eq!(linux_com.get_sponsor_count(), 2);
 
         let pcmag = PcmagHardwareBenchEngine::new();
         assert!(pcmag.is_editor_choice());

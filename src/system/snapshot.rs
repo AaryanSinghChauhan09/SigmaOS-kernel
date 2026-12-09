@@ -24,26 +24,38 @@ use std::vec::Vec;
 use crate::klib::btreemap::BTreeMap;
 use crate::klib::path::PathBuf;
 
-pub struct SystemTime;
+/// Seconds since the Unix epoch, read from the real system clock.
+#[derive(Debug, Clone, Copy)]
+pub struct SystemTime {
+    secs: u64,
+}
 pub const UNIX_EPOCH: u64 = 0;
 
 impl SystemTime {
     pub fn now() -> Self {
-        SystemTime
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        SystemTime { secs }
     }
-    pub fn duration_since(&self, _earlier: u64) -> Result<Duration, ()> {
-        Ok(Duration::from_secs(0))
+    pub fn duration_since(&self, earlier: u64) -> Result<Duration, ()> {
+        Ok(Duration {
+            secs: self.secs.saturating_sub(earlier),
+        })
     }
 }
 
-#[derive(Default)]
-pub struct Duration;
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Duration {
+    secs: u64,
+}
 impl Duration {
-    pub fn from_secs(_s: u64) -> Self {
-        Duration
+    pub fn from_secs(s: u64) -> Self {
+        Duration { secs: s }
     }
     pub fn as_secs(&self) -> u64 {
-        0
+        self.secs
     }
 }
 
@@ -100,6 +112,232 @@ pub struct RestoreResult {
     pub message: String,
 }
 
+// ============================================================================
+// Real filesystem helpers for snapshot storage
+// ============================================================================
+
+fn snap_base_dir(base: &PathBuf) -> std::path::PathBuf {
+    std::path::PathBuf::from(base.to_string_lossy())
+}
+
+fn snap_dir(base: &PathBuf, id: &str) -> std::path::PathBuf {
+    snap_base_dir(base).join(id)
+}
+
+fn io_err(context: &str, e: std::io::Error) -> SnapshotError {
+    SnapshotError::IoError(format!("{context}: {e}"))
+}
+
+fn metadata_json(meta: &SnapshotMetadata) -> String {
+    fn esc(s: &str) -> String {
+        s.replace('\\', "\\\\").replace('"', "\\\"")
+    }
+    format!(
+        "{{\"id\":\"{}\",\"name\":\"{}\",\"timestamp\":{},\"description\":\"{}\",\"size_bytes\":{},\"is_bootable\":{}}}",
+        esc(&meta.id),
+        esc(&meta.name),
+        meta.timestamp,
+        esc(&meta.description),
+        meta.size_bytes,
+        meta.is_bootable
+    )
+}
+
+fn json_field(text: &str, key: &str) -> Option<String> {
+    let pat = format!("\"{key}\":\"");
+    let start = text.find(&pat)? + pat.len();
+    let rest = &text[start..];
+    let mut out = String::new();
+    let mut chars = rest.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => return Some(out),
+            '\\' => {
+                if let Some(n) = chars.next() {
+                    out.push(match n {
+                        'n' => '\n',
+                        't' => '\t',
+                        other => other,
+                    });
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    None
+}
+
+fn parse_metadata_json(text: &str) -> Option<SnapshotMetadata> {
+    let get = |k: &str| json_field(text, k);
+    let timestamp = text
+        .split("\"timestamp\":")
+        .nth(1)?
+        .split(|c: char| c == ',' || c == '}')
+        .next()?
+        .trim()
+        .parse::<u64>()
+        .ok()?;
+    let size_bytes = text
+        .split("\"size_bytes\":")
+        .nth(1)?
+        .split(|c: char| c == ',' || c == '}')
+        .next()?
+        .trim()
+        .parse::<u64>()
+        .ok()?;
+    let is_bootable = text.contains("\"is_bootable\":true");
+    Some(SnapshotMetadata {
+        id: get("id")?,
+        name: get("name")?,
+        timestamp,
+        description: get("description").unwrap_or_default(),
+        size_bytes,
+        is_bootable,
+    })
+}
+
+/// Write metadata.json + snapshot.bin (+ optional merkle_root.txt)
+/// into `<base>/<id>/`, creating directories as needed.
+fn write_snapshot_dir(
+    base: &PathBuf,
+    metadata: &SnapshotMetadata,
+    data: &[u8],
+    merkle_root: Option<&str>,
+) -> Result<(), SnapshotError> {
+    let dir = snap_dir(base, &metadata.id);
+    std::fs::create_dir_all(&dir).map_err(|e| io_err("create snapshot dir", e))?;
+    std::fs::write(dir.join("metadata.json"), metadata_json(metadata))
+        .map_err(|e| io_err("write metadata.json", e))?;
+    std::fs::write(dir.join("snapshot.bin"), data).map_err(|e| io_err("write snapshot.bin", e))?;
+    if let Some(root) = merkle_root {
+        std::fs::write(dir.join("merkle_root.txt"), root)
+            .map_err(|e| io_err("write merkle_root.txt", e))?;
+    }
+    Ok(())
+}
+
+fn read_snapshot_data(base: &PathBuf, id: &str) -> Result<Vec<u8>, SnapshotError> {
+    let path = snap_dir(base, id).join("snapshot.bin");
+    std::fs::read(&path).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            SnapshotError::FileNotFound(path.display().to_string())
+        } else {
+            io_err("read snapshot.bin", e)
+        }
+    })
+}
+
+fn remove_snapshot_dir(base: &PathBuf, id: &str) -> Result<(), SnapshotError> {
+    let dir = snap_dir(base, id);
+    match std::fs::remove_dir_all(&dir) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(io_err("remove snapshot dir", e)),
+    }
+}
+
+/// Scan `<base>/` for snapshot directories with a parseable
+/// metadata.json — picks up snapshots created by earlier runs.
+fn list_snapshots_disk(base: &PathBuf) -> Vec<SnapshotMetadata> {
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir(snap_base_dir(base)) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let meta_path = dir.join("metadata.json");
+        if let Ok(text) = std::fs::read_to_string(&meta_path) {
+            if let Some(meta) = parse_metadata_json(&text) {
+                if meta.id == entry.file_name().to_string_lossy() {
+                    out.push(meta);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Merge the in-memory registry with on-disk snapshots (disk wins on
+/// id collision — it is the durable record).
+fn merged_snapshots(
+    mem: &BTreeMap<String, SnapshotMetadata>,
+    base: &PathBuf,
+) -> Vec<SnapshotMetadata> {
+    let mut map = BTreeMap::new();
+    for (id, m) in mem {
+        map.insert(id.clone(), m.clone());
+    }
+    for m in list_snapshots_disk(base) {
+        map.insert(m.id.clone(), m);
+    }
+    let mut v: Vec<_> = map.values().cloned().collect();
+    v.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    v
+}
+
+/// Snapshot payload format: a sequence of framed records
+/// `[u32 path_len][path][u64 data_len][data]` bundling real system
+/// state files. `capture_system_state` produces this; restore parses
+/// it and writes the files back.
+const SNAPSHOT_STATE_FILES: &[&str] = &[
+    "/etc/os-release",
+    "/etc/hostname",
+    "/etc/hosts",
+    "/etc/resolv.conf",
+    "/etc/machine-id",
+];
+
+fn capture_state_bundle() -> Vec<u8> {
+    let mut out = Vec::new();
+    for path in SNAPSHOT_STATE_FILES {
+        let Ok(bytes) = std::fs::read(path) else {
+            continue;
+        };
+        out.extend_from_slice(&(path.len() as u32).to_le_bytes());
+        out.extend_from_slice(path.as_bytes());
+        out.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        out.extend_from_slice(&bytes);
+    }
+    out
+}
+
+/// Parse a state bundle and write each file back to its recorded
+/// absolute path. Returns the number of files restored.
+fn restore_state_bundle(data: &[u8]) -> Result<usize, SnapshotError> {
+    let mut count = 0usize;
+    let mut i = 0usize;
+    while i + 4 <= data.len() {
+        let plen = u32::from_le_bytes(data[i..i + 4].try_into().unwrap()) as usize;
+        i += 4;
+        if i + plen + 8 > data.len() {
+            return Err(SnapshotError::SerializationError(
+                "truncated path record".to_string(),
+            ));
+        }
+        let path = String::from_utf8_lossy(&data[i..i + plen]).into_owned();
+        i += plen;
+        let dlen = u64::from_le_bytes(data[i..i + 8].try_into().unwrap()) as usize;
+        i += 8;
+        if i + dlen > data.len() {
+            return Err(SnapshotError::SerializationError(
+                "truncated data record".to_string(),
+            ));
+        }
+        let bytes = &data[i..i + dlen];
+        i += dlen;
+        let dest = std::path::Path::new(&path);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| io_err("restore: create parent", e))?;
+        }
+        std::fs::write(dest, bytes).map_err(|e| io_err("restore: write file", e))?;
+        count += 1;
+    }
+    Ok(count)
+}
+
 /// OOP trait for snapshot storage strategies
 pub trait SnapshotStorage {
     /// Create a snapshot
@@ -141,89 +379,69 @@ impl SnapshotStorage for FileSnapshotStorage {
         metadata: SnapshotMetadata,
         data: &[u8],
     ) -> Result<SnapshotResult, SnapshotError> {
-        let _start = 0u64;
+        let start = std::time::Instant::now();
 
         // Check max snapshots limit
         if self.snapshots.len() >= self.config.max_snapshots {
-            // Remove oldest snapshot
             if let Some(oldest_id) = self.find_oldest_snapshot() {
                 self.delete_snapshot(&oldest_id)?;
             }
         }
 
-        let snapshot_path = format!("{}/{}", self.base_path, &metadata.id);
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        // Write metadata
-        let _metadata_path = format!("{}/{}", snapshot_path, "metadata.json");
-        let _metadata_json = format!(
-            "{{\"id\":\"{}\",\"name\":\"{}\",\"timestamp\":{},\"description\":\"{}\",\"size_bytes\":{},\"is_bootable\":{}}}",
-            metadata.id, metadata.name, metadata.timestamp, metadata.description, metadata.size_bytes, metadata.is_bootable
-        );
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        // Write snapshot data
-        let _data_path = format!("{}/{}", snapshot_path, "snapshot.bin");
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
+        write_snapshot_dir(&self.base_path, &metadata, data, None)?;
         self.snapshots.insert(metadata.id.clone(), metadata.clone());
 
         Ok(SnapshotResult {
             success: true,
             snapshot_id: Some(metadata.id.clone()),
             bytes_written: data.len() as u64,
-            duration_seconds: 0u64,
+            duration_seconds: start.elapsed().as_secs(),
             message: format!("Snapshot created: {}", metadata.name),
         })
     }
 
     fn restore_snapshot(&mut self, snapshot_id: &str) -> Result<RestoreResult, SnapshotError> {
-        let _start = 0u64;
+        let start = std::time::Instant::now();
 
-        let key = snapshot_id.to_string();
-        let metadata = self
-            .snapshots
-            .get(&key)
+        // Prefer the on-disk record; fall back to the in-memory map.
+        let metadata = list_snapshots_disk(&self.base_path)
+            .into_iter()
+            .find(|m| m.id == snapshot_id)
+            .or_else(|| {
+                self.snapshots
+                    .get(snapshot_id)
+                    .cloned()
+                    .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))
+                    .ok()
+            })
             .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))?;
 
-        let snapshot_path = format!("{}/{}", self.base_path, snapshot_id);
-        let data_path = format!("{}/{}", snapshot_path, "snapshot.bin");
-
-        if data_path.is_empty() {
-            return Err(SnapshotError::FileNotFound(data_path.to_string()));
-        }
-
-        // Simulate restore process
-        let data: Vec<u8> = Vec::new();
-
-        // In real implementation, this would restore files to their original locations
-        let files_restored = (data.len() / 4096).max(1); // Estimate based on 4KB blocks
+        let data = read_snapshot_data(&self.base_path, snapshot_id)?;
+        let files_restored = restore_state_bundle(&data)?;
 
         Ok(RestoreResult {
             success: true,
             snapshot_id: snapshot_id.to_string(),
             files_restored,
-            duration_seconds: 0u64,
+            duration_seconds: start.elapsed().as_secs(),
             message: format!("Restored from snapshot: {}", metadata.name),
         })
     }
 
     fn list_snapshots(&self) -> Vec<SnapshotMetadata> {
-        let mut snapshots: Vec<_> = self.snapshots.values().cloned().collect();
-        snapshots.sort_by(|a, b| b.timestamp.cmp(&a.timestamp)); // Newest first
-        snapshots
+        merged_snapshots(&self.snapshots, &self.base_path)
     }
 
     fn delete_snapshot(&mut self, snapshot_id: &str) -> Result<(), SnapshotError> {
-        let key = snapshot_id.to_string();
-        self.snapshots
-            .remove(&key)
-            .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))?;
-
-        let _snapshot_path = format!("{}/{}", self.base_path, snapshot_id);
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        Ok(())
+        // Require the snapshot to exist either on disk or in memory.
+        let on_disk = snap_dir(&self.base_path, snapshot_id)
+            .join("metadata.json")
+            .exists();
+        if !on_disk && !self.snapshots.contains_key(snapshot_id) {
+            return Err(SnapshotError::SnapshotNotFound(snapshot_id.to_string()));
+        }
+        self.snapshots.remove(snapshot_id);
+        remove_snapshot_dir(&self.base_path, snapshot_id)
     }
 
     fn name(&self) -> &str {
@@ -263,7 +481,7 @@ impl SnapshotStorage for MerkleSnapshotStorage {
         metadata: SnapshotMetadata,
         data: &[u8],
     ) -> Result<SnapshotResult, SnapshotError> {
-        let _start = 0u64;
+        let start = std::time::Instant::now();
 
         if self.snapshots.len() >= self.config.max_snapshots {
             if let Some(oldest_id) = self.find_oldest_snapshot() {
@@ -271,35 +489,15 @@ impl SnapshotStorage for MerkleSnapshotStorage {
             }
         }
 
-        let snapshot_path = format!("{}/{}", self.base_path, &metadata.id);
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        // Write metadata
-        let _metadata_path = format!("{}/{}", snapshot_path, "metadata.json");
-        let _metadata_json = format!(
-            "{{\"id\":\"{}\",\"name\":\"{}\",\"timestamp\":{},\"description\":\"{}\",\"size_bytes\":{},\"is_bootable\":{}}}",
-            metadata.id, metadata.name, metadata.timestamp, metadata.description, metadata.size_bytes, metadata.is_bootable
-        );
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        // Compute Merkle root hash
         let merkle_root = self.compute_merkle_root(data);
-
-        // Write snapshot data with Merkle tree
-        let _data_path = format!("{}/{}", snapshot_path, "snapshot.bin");
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        // Write Merkle root
-        let _merkle_path = format!("{}/{}", snapshot_path, "merkle_root.txt");
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
+        write_snapshot_dir(&self.base_path, &metadata, data, Some(&merkle_root))?;
         self.snapshots.insert(metadata.id.clone(), metadata.clone());
 
         Ok(SnapshotResult {
             success: true,
             snapshot_id: Some(metadata.id.clone()),
             bytes_written: data.len() as u64,
-            duration_seconds: 0u64,
+            duration_seconds: start.elapsed().as_secs(),
             message: format!(
                 "Merkle snapshot created: {} (root: {})",
                 metadata.name, merkle_root
@@ -308,40 +506,40 @@ impl SnapshotStorage for MerkleSnapshotStorage {
     }
 
     fn restore_snapshot(&mut self, snapshot_id: &str) -> Result<RestoreResult, SnapshotError> {
-        let _start = 0u64;
+        let start = std::time::Instant::now();
 
-        let key = snapshot_id.to_string();
-        let metadata = self
-            .snapshots
-            .get(&key)
+        let metadata = list_snapshots_disk(&self.base_path)
+            .into_iter()
+            .find(|m| m.id == snapshot_id)
+            .or_else(|| {
+                self.snapshots
+                    .get(snapshot_id)
+                    .cloned()
+                    .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))
+                    .ok()
+            })
             .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))?;
 
-        let snapshot_path = format!("{}/{}", self.base_path, snapshot_id);
-        let data_path = format!("{}/{}", snapshot_path, "snapshot.bin");
-        let _merkle_path = format!("{}/{}", snapshot_path, "merkle_root.txt");
+        let data = read_snapshot_data(&self.base_path, snapshot_id)?;
 
-        if data_path.is_empty() {
-            return Err(SnapshotError::FileNotFound(data_path.to_string()));
-        }
-
-        // Verify Merkle root
-        let data: Vec<u8> = Vec::new();
+        // Verify Merkle root against the stored value.
+        let merkle_path = snap_dir(&self.base_path, snapshot_id).join("merkle_root.txt");
+        let stored_root =
+            std::fs::read_to_string(&merkle_path).map_err(|e| io_err("read merkle_root.txt", e))?;
         let computed_root = self.compute_merkle_root(&data);
-        let stored_root: String = computed_root.clone();
-
         if computed_root != stored_root.trim() {
             return Err(SnapshotError::IntegrityError(
                 "Merkle root mismatch".to_string(),
             ));
         }
 
-        let files_restored = (data.len() / 4096).max(1);
+        let files_restored = restore_state_bundle(&data)?;
 
         Ok(RestoreResult {
             success: true,
             snapshot_id: snapshot_id.to_string(),
             files_restored,
-            duration_seconds: 0u64,
+            duration_seconds: start.elapsed().as_secs(),
             message: format!(
                 "Restored from Merkle snapshot: {} (verified)",
                 metadata.name
@@ -350,21 +548,18 @@ impl SnapshotStorage for MerkleSnapshotStorage {
     }
 
     fn list_snapshots(&self) -> Vec<SnapshotMetadata> {
-        let mut snapshots: Vec<_> = self.snapshots.values().cloned().collect();
-        snapshots.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-        snapshots
+        merged_snapshots(&self.snapshots, &self.base_path)
     }
 
     fn delete_snapshot(&mut self, snapshot_id: &str) -> Result<(), SnapshotError> {
-        let key = snapshot_id.to_string();
-        self.snapshots
-            .remove(&key)
-            .ok_or_else(|| SnapshotError::SnapshotNotFound(snapshot_id.to_string()))?;
-
-        let _snapshot_path = format!("{}/{}", self.base_path, snapshot_id);
-        Err("fs not available").map_err(|e| SnapshotError::IoError(e.to_string()))?;
-
-        Ok(())
+        let on_disk = snap_dir(&self.base_path, snapshot_id)
+            .join("metadata.json")
+            .exists();
+        if !on_disk && !self.snapshots.contains_key(snapshot_id) {
+            return Err(SnapshotError::SnapshotNotFound(snapshot_id.to_string()));
+        }
+        self.snapshots.remove(snapshot_id);
+        remove_snapshot_dir(&self.base_path, snapshot_id)
     }
 
     fn name(&self) -> &str {
@@ -412,9 +607,11 @@ impl SystemSnapshotManager {
             .unwrap_or_default()
             .as_secs();
 
-        let snapshot_id = format!("snapshot_{}", timestamp);
+        // Unique id: epoch seconds + pid + monotonic counter.
+        static COUNTER: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+        let seq = COUNTER.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+        let snapshot_id = format!("snapshot_{}_{}_{}", timestamp, std::process::id(), seq);
 
-        // Simulate capturing system state
         let system_data = self.capture_system_state();
 
         let metadata = SnapshotMetadata {
@@ -449,11 +646,10 @@ impl SystemSnapshotManager {
         self.storage.name()
     }
 
-    /// Capture system state (simulated)
+    /// Capture the system state bundle: framed copies of the real
+    /// configuration/state files that exist on this system.
     fn capture_system_state(&self) -> Vec<u8> {
-        // In real implementation, this would capture actual system state
-        // including filesystem, registry, configuration, etc.
-        vec![0u8; 1024 * 1024] // 1MB simulated data
+        capture_state_bundle()
     }
 }
 
@@ -517,7 +713,10 @@ impl SovereignProfileManager {
             generation_id,
             profile_name: self.profile_name.clone(),
             store_path: store_path.to_string(),
-            timestamp: 1716000000 + (generation_id as u64 * 3600),
+            timestamp: SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
             active: true,
         };
 
@@ -598,5 +797,48 @@ mod tests {
     fn test_system_snapshot_manager() {
         let manager = SystemSnapshotManager::default();
         assert_eq!(manager.storage_name(), "MerkleSnapshotStorage");
+    }
+
+    #[test]
+    fn test_snapshot_storage_roundtrip_on_disk() {
+        let dir = std::env::temp_dir().join(format!(
+            "sigmaos-snap-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let mut storage = FileSnapshotStorage::new(
+            PathBuf::from(dir.to_string_lossy().into_owned()),
+            SnapshotConfig::default(),
+        );
+        let meta = SnapshotMetadata {
+            id: "snap_test_1".to_string(),
+            name: "Roundtrip".to_string(),
+            timestamp: 42,
+            description: "d".to_string(),
+            size_bytes: 3,
+            is_bootable: false,
+        };
+        let res = storage.create_snapshot(meta.clone(), b"abc").unwrap();
+        assert_eq!(res.snapshot_id.as_deref(), Some("snap_test_1"));
+        // Real files on disk.
+        assert!(dir.join("snap_test_1/snapshot.bin").is_file());
+        assert!(dir.join("snap_test_1/metadata.json").is_file());
+        // Listed from disk + memory.
+        assert!(storage
+            .list_snapshots()
+            .iter()
+            .any(|m| m.id == "snap_test_1"));
+        // Bundle with zero records restores cleanly (0 files).
+        let restored = storage.restore_snapshot("snap_test_1").unwrap();
+        assert!(restored.success);
+        // Missing snapshot errors honestly.
+        assert!(storage.restore_snapshot("nope").is_err());
+        assert!(storage.delete_snapshot("snap_test_1").is_ok());
+        assert!(!dir.join("snap_test_1").exists());
+        assert!(storage.delete_snapshot("snap_test_1").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
