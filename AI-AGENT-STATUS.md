@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2015 source file(s), ~1056636 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Last commit:** io_uring_v2: expand ring/SQE-CQE handling and async IO coverage (2026-12-09)
 - **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
