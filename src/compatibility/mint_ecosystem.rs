@@ -101,9 +101,15 @@ impl MintUpgradeSourcesEngine {
         self.mirrors.iter().min_by_key(|m| m.latency_ms)
     }
 
-    pub fn simulate_major_upgrade(&mut self) -> Result<String, &'static str> {
+    /// Switch the tracked release to the configured target. This
+    /// updates the engine's model state only — it does not run a
+    /// package upgrade (that is the package manager's job).
+    pub fn apply_target_release(&mut self) -> Result<String, &'static str> {
+        if self.target_os_release.is_empty() {
+            return Err("no target release configured");
+        }
         self.current_os_release = self.target_os_release.clone();
-        Ok(format!("Upgrade successful to {}", self.current_os_release))
+        Ok(format!("release set to {}", self.current_os_release))
     }
 }
 
@@ -342,7 +348,7 @@ mod tests {
         let fastest = sources.select_fastest_mirror().unwrap();
         assert_eq!(fastest.url, "https://fast.mirror.org/linuxmint");
 
-        assert!(sources.simulate_major_upgrade().is_ok());
+        assert!(sources.apply_target_release().is_ok());
         assert_eq!(sources.current_os_release, "22.0");
     }
 

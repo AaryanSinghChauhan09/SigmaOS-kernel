@@ -194,7 +194,9 @@ impl LinuxMintStickUsbFlasherEngine {
         }
     }
 
-    pub fn simulate_flash(&self) -> bool {
+    /// Whether the flash configuration is complete enough to attempt
+    /// a write (device + image both specified). Does not touch media.
+    pub fn config_ready(&self) -> bool {
         !self.target_device.is_empty() && !self.iso_image_path.is_empty()
     }
 }
@@ -397,7 +399,7 @@ impl SigmaOsWiki100IdeasMasterEngine {
         if self.timeshift.is_btrfs_mode {
             score += 15.0;
         }
-        if self.flasher.simulate_flash() {
+        if self.flasher.config_ready() {
             score += 15.0;
         }
         if self.quickshell.shell_visible {

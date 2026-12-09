@@ -1841,9 +1841,39 @@ impl IioSensorFrameworkDriver {
         }
     }
 
+    /// Sample the accelerometer/gyroscope. When the host exposes this
+    /// device through IIO sysfs (`/sys/bus/iio/devices/iio:deviceN`),
+    /// live `in_accel_*_raw`/`in_anglvel_*_raw` values are read and
+    /// cached into the driver state; otherwise the driver's modeled
+    /// state is returned.
     pub fn sample_raw_data(&mut self) -> ([i32; 3], [i32; 3]) {
+        if let Some((accel, gyro)) = read_iio_raw_triplet(self.sensor_id) {
+            self.accel_data = accel;
+            self.gyro_data = gyro;
+        }
         (self.accel_data, self.gyro_data)
     }
+}
+
+/// Read accel+gyro triplets from IIO sysfs for `iio:device<sensor_id>`.
+/// Returns `None` when sysfs or the expected channels are absent.
+fn read_iio_raw_triplet(sensor_id: u32) -> Option<([i32; 3], [i32; 3])> {
+    let base = std::path::PathBuf::from(format!("/sys/bus/iio/devices/iio:device{sensor_id}"));
+    fn read_axis(base: &std::path::Path, prefix: &str) -> Option<[i32; 3]> {
+        let mut out = [0i32; 3];
+        for (i, axis) in ["x", "y", "z"].iter().enumerate() {
+            let v = std::fs::read_to_string(base.join(format!("{prefix}_{axis}_raw")))
+                .ok()?
+                .trim()
+                .parse::<i32>()
+                .ok()?;
+            out[i] = v;
+        }
+        Some(out)
+    }
+    let accel = read_axis(&base, "in_accel")?;
+    let gyro = read_axis(&base, "in_anglvel")?;
+    Some((accel, gyro))
 }
 
 // =========================================================================
