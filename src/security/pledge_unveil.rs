@@ -81,9 +81,14 @@ impl PledgeSandbox {
         }
 
         let mut new_promises = Vec::new();
-        for promise_str in promises_str.split_whitespace() {
-            if let Some(promise) = PledgePromise::from_str(promise_str) {
-                new_promises.push(promise);
+        let promise_names: Vec<&str> = promises_str.split_whitespace().collect();
+        if promise_names.is_empty() {
+            return false;
+        }
+        for promise_str in promise_names {
+            match PledgePromise::from_str(promise_str) {
+                Some(promise) => new_promises.push(promise),
+                None => return false,
             }
         }
 
@@ -160,14 +165,16 @@ impl UnveilSandbox {
     }
 
     pub fn unveil(&mut self, path: &str, permissions: &str) -> bool {
-        if let Some(perm) = UnveilPermission::from_str(permissions) {
-            self.paths.insert(String::from(path), perm);
-            self.unveiled = true;
-            self.default_deny = true;
-            true
-        } else {
-            false
+        if !is_canonical_absolute_path(path) {
+            return false;
         }
+        let Some(perm) = UnveilPermission::from_str(permissions) else {
+            return false;
+        };
+        self.paths.insert(String::from(path), perm);
+        self.unveiled = true;
+        self.default_deny = true;
+        true
     }
 
     pub fn set_default_deny(&mut self, deny: bool) {
@@ -230,7 +237,9 @@ impl UnveilSandbox {
             };
         }
 
-        // Check parent path match with boundary checking
+        // Use the most specific matching rule so a nested restriction always
+        // overrides a broader parent rule regardless of map iteration order.
+        let mut best_match: Option<(&str, UnveilPermission)> = None;
         for (unveiled_path, perm) in &self.paths {
             if path.starts_with(unveiled_path) {
                 let e_len = unveiled_path.len();
@@ -241,18 +250,17 @@ impl UnveilSandbox {
                     || unveiled_path.ends_with('\\');
 
                 if is_boundary {
-                    return match permission {
-                        UnveilPermission::Read => {
-                            *perm == UnveilPermission::Read || *perm == UnveilPermission::ReadWrite
-                        }
-                        UnveilPermission::Write => {
-                            *perm == UnveilPermission::Write || *perm == UnveilPermission::ReadWrite
-                        }
-                        UnveilPermission::Execute => *perm == UnveilPermission::Execute,
-                        UnveilPermission::ReadWrite => *perm == UnveilPermission::ReadWrite,
-                    };
+                    if best_match
+                        .map_or(true, |(best_path, _)| unveiled_path.len() > best_path.len())
+                    {
+                        best_match = Some((unveiled_path, *perm));
+                    }
                 }
             }
+        }
+
+        if let Some((_, perm)) = best_match {
+            return permission_allowed(perm, permission);
         }
 
         // Default deny if unveiled and no match
@@ -264,6 +272,30 @@ impl Default for UnveilSandbox {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn permission_allowed(granted: UnveilPermission, requested: UnveilPermission) -> bool {
+    match requested {
+        UnveilPermission::Read => {
+            granted == UnveilPermission::Read || granted == UnveilPermission::ReadWrite
+        }
+        UnveilPermission::Write => {
+            granted == UnveilPermission::Write || granted == UnveilPermission::ReadWrite
+        }
+        UnveilPermission::Execute => granted == UnveilPermission::Execute,
+        UnveilPermission::ReadWrite => granted == UnveilPermission::ReadWrite,
+    }
+}
+
+fn is_canonical_absolute_path(path: &str) -> bool {
+    path.starts_with('/')
+        && !path.as_bytes().contains(&0)
+        && !path.contains('\\')
+        && !path.contains("//")
+        && (path == "/" || !path.ends_with('/'))
+        && !path
+            .split('/')
+            .any(|segment| segment == "." || segment == "..")
 }
 
 /// Combined pledge/unveil sandbox
@@ -350,6 +382,18 @@ mod tests {
     }
 
     #[test]
+    fn test_pledge_rejects_unknown_or_empty_promises_without_locking_state() {
+        let mut sandbox = PledgeSandbox::new();
+        assert!(!sandbox.pledge("stdio mystery"));
+        assert!(!sandbox.promised());
+        assert!(!sandbox.pledge("   "));
+        assert!(!sandbox.promised());
+
+        assert!(sandbox.pledge("stdio rpath"));
+        assert!(sandbox.check_promise(PledgePromise::Rpath));
+    }
+
+    #[test]
     fn test_pledge_check_promise() {
         let mut sandbox = PledgeSandbox::new();
         sandbox.pledge("stdio rpath");
@@ -373,6 +417,16 @@ mod tests {
     }
 
     #[test]
+    fn test_unveil_rejects_noncanonical_policy_paths() {
+        let mut sandbox = UnveilSandbox::new();
+        for path in ["tmp", "/tmp/../etc", "/tmp//private", "/tmp/"] {
+            assert!(!sandbox.unveil(path, "r"));
+        }
+        assert!(!sandbox.unveiled());
+        assert!(sandbox.paths.is_empty());
+    }
+
+    #[test]
     fn test_unveil_check_path_access() {
         let mut sandbox = UnveilSandbox::new();
         sandbox.unveil("/tmp", "rw");
@@ -393,6 +447,17 @@ mod tests {
         assert!(sandbox.check_path_access("/home/user", UnveilPermission::Read));
         assert!(sandbox.check_path_access("/home/user/document.txt", UnveilPermission::Read));
         assert!(!sandbox.check_path_access("/etc/passwd", UnveilPermission::Read));
+    }
+
+    #[test]
+    fn test_nested_unveil_rule_overrides_parent_rule() {
+        let mut sandbox = UnveilSandbox::new();
+        assert!(sandbox.unveil("/home/user", "rw"));
+        assert!(sandbox.unveil("/home/user/private", "r"));
+
+        assert!(sandbox.check_path_access("/home/user/file", UnveilPermission::Write));
+        assert!(sandbox.check_path_access("/home/user/private/key", UnveilPermission::Read));
+        assert!(!sandbox.check_path_access("/home/user/private/key", UnveilPermission::Write));
     }
 
     #[test]
