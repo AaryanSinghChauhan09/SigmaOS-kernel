@@ -139,6 +139,10 @@ impl PledgeManager {
             || !permissions
                 .bytes()
                 .all(|permission| matches!(permission, b'r' | b'w' | b'x'))
+            || permissions
+                .bytes()
+                .enumerate()
+                .any(|(index, permission)| permissions.as_bytes()[..index].contains(&permission))
         {
             return Err(PledgeError::InvalidPermission);
         }
@@ -452,5 +456,30 @@ mod tests {
         let long_padding = "a".repeat(600);
         let long_payload = format!("/tmp/{}/%2E%2E/etc/passwd", long_padding);
         assert!(!manager.validate_unveil_access(&long_payload, 'r'));
+    }
+
+    #[test]
+    fn test_unveil_rejects_noncanonical_policy_paths_and_permissions() {
+        let mut manager = PledgeManager::new();
+
+        for path in ["tmp", "/tmp/../etc", "/tmp//private", "/tmp/"] {
+            assert_eq!(manager.unveil(path, "r"), Err(PledgeError::Violation));
+        }
+
+        for permissions in ["", "read", "rwq", "rr"] {
+            assert_eq!(
+                manager.unveil("/tmp", permissions),
+                Err(PledgeError::InvalidPermission)
+            );
+        }
+    }
+
+    #[test]
+    fn test_unveil_rejects_unknown_requested_permission() {
+        let mut manager = PledgeManager::new();
+        manager.unveil("/tmp", "rwx").unwrap();
+
+        assert!(!manager.validate_unveil_access("/tmp/file", 'd'));
+        assert!(manager.validate_unveil_access("/tmp/file", 'r'));
     }
 }
