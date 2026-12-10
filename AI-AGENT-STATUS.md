@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-kernel
 - **Description:** SigmaOS microkernel core (scheduler, VFS, syscall gate, memory)
-- **Implementation:** Rust crate — 2015 source file(s), ~1056636 LOC
+- **Implementation:** Rust crate — 2015 source file(s), ~1056730 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** chore: regenerate agent status (2026-12-09)
+- **Last commit:** fix(security): fail closed on pledge and unveil rules (2026-12-10)
 - **Working tree:** clean
 
 ## Connection status
@@ -25,13 +25,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## AI agent rules for future development
 
-Inspired by: Linux kernel
-- Study the named open-source counterpart(s) for interface,
-  edge-case, and packaging conventions; adopt what fits SigmaOS
-  identity and record deliberate divergences in the wiki.
-- Linux kernel counterpart: follow kernel conventions —
-  syscall ABI stability, `/proc`+`/sys` userspace ABI,
-  LSM hook ordering, and module version/vermagic checks.
+SigmaOS engineering baseline: SigmaOS engineering conventions.
+
 Fleet-wide rules (apply to every change in this repo):
 
 - SigmaOS-native code and docs only — no upstream project references;
