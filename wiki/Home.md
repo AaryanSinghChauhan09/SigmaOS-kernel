@@ -1,5 +1,15 @@
-# SigmaOS-kernel
+# SigmaOS-kernel Wiki
 
-The dedicated GitHub Wiki is not initialized, so the repository hosts its component page here: [GITHUB-WIKI.md](../GITHUB-WIKI.md).
+Welcome to the SigmaOS-kernel documentation.
 
-The repository-hosted page records current implementation status, architecture boundaries, connections, agent rules, gaps, roadmap, and verification evidence.
+Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity.
+
+## Pages
+
+- [kernel_Wiki](kernel_Wiki.md)
+
+## Quick links
+
+- [README](../README.md) — quick-start and usage
+- [COMPONENT.toml](../COMPONENT.toml) — SigmaOS component metadata
+- [STATUS.md](../STATUS.md) — component status and agent notes
