@@ -2,3 +2,7 @@
 name="SigmaOS-kernel"
 tier=1
 language="rust"
+
+[swap]
+category = "kernel"
+variant = "SigmaOS-kernel"
