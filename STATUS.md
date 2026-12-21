@@ -3,7 +3,7 @@
 ## Component
 
 - **Name:** SigmaOS-kernel
-- **Description:** 
+- **Description:** Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity
 - **Manifest:** `COMPONENT.toml`
 - **Agent rules:** `AGENTS.md`
 
