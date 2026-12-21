@@ -1,6 +1,6 @@
 # SigmaOS-kernel Component Wiki
 
-SigmaOS SigmaOS-kernel component
+Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity
 
 ## Overview
 
