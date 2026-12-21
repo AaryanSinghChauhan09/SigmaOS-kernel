@@ -7,3 +7,7 @@ language="rust"
 [swap]
 category = "kernel"
 variant = "SigmaOS-kernel"
+
+[maturity]
+status = "Scaffold"
+test_evidence = "cargo test"
