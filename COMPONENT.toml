@@ -8,6 +8,10 @@ language="rust"
 category = "kernel"
 variant = "SigmaOS-kernel"
 
+[contract]
+provides = ["sigmaos-kernel"]
+depends_on = []
+
 [maturity]
 status = "Scaffold"
 test_evidence = "cargo test"

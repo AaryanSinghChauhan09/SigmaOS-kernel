@@ -6,7 +6,7 @@ Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for
 
 SigmaOS-kernel is a SigmaOS component. **Language:** rust · **Tier:** 1
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-kernel`
 
 **Depends on:** (none)
 
