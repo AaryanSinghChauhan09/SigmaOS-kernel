@@ -1,6 +1,6 @@
 [component]
 name="SigmaOS-kernel"
-description = "Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity"
+description = "Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)"
 tier=1
 language="rust"
 
@@ -13,5 +13,6 @@ provides = ["sigmaos-kernel"]
 depends_on = []
 
 [maturity]
-status = "Scaffold"
+status = "Implemented"
+next_milestone = "sysctl write support (privileged), module load/unload interface, boot-param diff vs running kernel"
 test_evidence = "cargo test"

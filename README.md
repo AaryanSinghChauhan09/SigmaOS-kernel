@@ -1,10 +1,31 @@
 # SigmaOS-kernel
 
-- **Description:** Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity
-- **Language:** rust · **Maturity:** Scaffold
-- **Implementation:** Rust crate — 1 source file(s), ~55 non-empty LOC
+- **Description:** Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)
+- **Language:** rust · **Maturity:** Implemented
+- **Implementation:** Rust crate — 1 source file(s), ~326 non-empty LOC
 - **Tests:** inline/unit tests detected
 - **Provides:** `sigmaos-kernel`
+
+## CLI
+
+```
+sigmaos-kernel — SigmaOS kernel interface (userspace, read-only)
+
+USAGE:
+    sigmaos-kernel info                 Kernel release & version
+    sigmaos-kernel cmdline              Boot command line (/proc/cmdline)
+    sigmaos-kernel modules              Loaded modules (/proc/modules)
+    sigmaos-kernel params [substr]      List /proc/sys/kernel params (optional filter)
+    sigmaos-kernel sysctl <name>        Read one sysctl (e.g. hostname, random/uuid)
+    sigmaos-kernel features             Probe kernel features
+    sigmaos-kernel --help | --version
+
+All data is read live from /proc and /sys; nothing is written.
+```
+
+## Next milestone
+
+sysctl write support (privileged), module load/unload interface, boot-param diff vs running kernel
 
 ## Test evidence
 
@@ -14,13 +35,14 @@ cargo test
 
 ```sh
 cargo build --release
-cargo run --release --
+cargo run --release -- --help
 # or install: cargo install --path .
 ```
 
 ## What's next
 
-- Implement the declared `[contract] provides` surface with real, tested code — no placeholders (see AGENTS.md).
+- Declared next milestone: sysctl write support (privileged), module load/unload interface, boot-param diff vs running kernel
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
 
 ## Build & Test
