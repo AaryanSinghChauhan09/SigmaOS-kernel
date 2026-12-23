@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-kernel
-- **Description:** Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity
-- **Implementation:** Rust — 1 source file(s), ~55 LOC + 1 shell script(s), ~78 LOC
-- **Language:** rust · **Maturity:** Scaffold
+- **Description:** Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)
+- **Implementation:** Rust — 1 source file(s), ~326 LOC + 1 shell script(s), ~78 LOC
+- **Language:** rust · **Maturity:** Implemented
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** docs: regenerate README from component state (2026-12-23)
+- **Last commit:** chore: declare GPL-3.0-or-later license in manifest (2026-12-23)
 - **Working tree:** clean
 
 ## Connection status
@@ -25,9 +25,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `Scaffold`
+- **Declared maturity:** `Implemented`
+- **Next milestone:** sysctl write support (privileged), module load/unload interface, boot-param diff vs running kernel
 - **Test evidence:** cargo test
-- Implement the declared `[contract] provides` surface with real, tested code — no placeholders (see AGENTS.md).
+- Declared next milestone: sysctl write support (privileged), module load/unload interface, boot-param diff vs running kernel
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
 
 ## AI agent rules for future development
