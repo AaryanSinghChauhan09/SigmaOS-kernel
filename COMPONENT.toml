@@ -1,6 +1,7 @@
 [component]
 name="SigmaOS-kernel"
 description = "Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)"
+license = "GPL-3.0-or-later"
 tier=1
 language="rust"
 
