@@ -3,7 +3,7 @@
 ## Component
 
 - **Name:** SigmaOS-kernel
-- **Description:** Kernel component for SigmaOS — currently a minimal scaffold; see STATUS.md for maturity
+- **Description:** Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)
 - **Manifest:** `COMPONENT.toml`
 - **Agent rules:** `AGENTS.md`
 
