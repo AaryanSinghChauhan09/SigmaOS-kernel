@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-kernel` code, tests, manifests, or do
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 1 |
-| **Provides** | "kernel", "scheduler", "vfs", "syscall-gate", "memory" |
+| **Provides** | "sigmaos-kernel" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
