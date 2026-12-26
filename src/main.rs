@@ -31,6 +31,7 @@ USAGE:
     sigmaos-kernel sysctl <name>        Read one sysctl (e.g. hostname, random/uuid)
     sigmaos-kernel features             Probe kernel features
     sigmaos-kernel --help | --version
+    Add --json to info, cmdline, modules, or features for JSON output.
 
 All data is read live from /proc and /sys; nothing is written.";
 
@@ -120,7 +121,11 @@ fn probe(path: &Path) -> bool {
     path.exists()
 }
 
-fn cmd_features() -> Result<(), String> {
+fn json_esc(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+fn cmd_features(json: bool) -> Result<(), String> {
     let proc = proc_root();
     let sys = PathBuf::from("/sys");
     let checks: Vec<(&str, PathBuf)> = vec![
@@ -140,15 +145,29 @@ fn cmd_features() -> Result<(), String> {
         ("hugepages", proc.join("sys/vm/nr_hugepages")),
         ("zswap", sys.join("kernel/debug/zswap")),
     ];
-    for (name, path) in &checks {
-        println!("{} {}", if probe(path) { "yes" } else { "no " }, name);
+    if json {
+        let items: Vec<String> = checks
+            .iter()
+            .map(|(name, path)| {
+                format!(
+                    "{{\"feature\":\"{}\",\"supported\":{}}}",
+                    json_esc(name),
+                    probe(path)
+                )
+            })
+            .collect();
+        println!("{{\"features\":[{}]}}", items.join(","));
+    } else {
+        for (name, path) in &checks {
+            println!("{} {}", if probe(path) { "yes" } else { "no " }, name);
+        }
     }
     Ok(())
 }
 
 // ============================ commands ============================
 
-fn cmd_info() -> Result<(), String> {
+fn cmd_info(json: bool) -> Result<(), String> {
     let proc = proc_root();
     let version = read_trim(&proc.join("version"))?;
     let info = parse_proc_version(&version);
@@ -158,24 +177,61 @@ fn cmd_info() -> Result<(), String> {
     let machine = fs::read_to_string("/proc/sys/kernel/ostype")
         .map(|s| s.trim().to_string())
         .unwrap_or_else(|_| "unknown".to_string());
-    println!("release:  {release}");
-    println!("version:  {}", info.version);
-    println!("ostype:   {machine}");
-    if let Ok(cmdline) = read_trim(&proc.join("cmdline")) {
-        println!("cmdline:  {}", cmdline.replace('\0', " "));
+    let cmdline = read_trim(&proc.join("cmdline"))
+        .map(|c| c.replace('\0', " "))
+        .unwrap_or_default();
+    if json {
+        println!(
+            "{{\"release\":\"{}\",\"version\":\"{}\",\"ostype\":\"{}\",\"cmdline\":\"{}\"}}",
+            json_esc(&release),
+            json_esc(&info.version),
+            json_esc(&machine),
+            json_esc(&cmdline)
+        );
+    } else {
+        println!("release:  {release}");
+        println!("version:  {}", info.version);
+        println!("ostype:   {machine}");
+        if !cmdline.is_empty() {
+            println!("cmdline:  {cmdline}");
+        }
     }
     Ok(())
 }
 
-fn cmd_cmdline() -> Result<(), String> {
-    let raw = read_trim(&proc_root().join("cmdline"))?;
-    println!("{}", raw.replace('\0', " "));
+fn cmd_cmdline(json: bool) -> Result<(), String> {
+    let raw = read_trim(&proc_root().join("cmdline"))?.replace('\0', " ");
+    if json {
+        println!("{{\"cmdline\":\"{}\"}}", json_esc(&raw));
+    } else {
+        println!("{raw}");
+    }
     Ok(())
 }
 
-fn cmd_modules() -> Result<(), String> {
+fn cmd_modules(json: bool) -> Result<(), String> {
     let text = read_trim(&proc_root().join("modules"))?;
     let mods = parse_modules(&text);
+    if json {
+        let items: Vec<String> = mods
+            .iter()
+            .map(|m| {
+                format!(
+                    "{{\"name\":\"{}\",\"size\":{},\"refcount\":{},\"state\":\"{}\"}}",
+                    json_esc(&m.name),
+                    m.size,
+                    m.refcount,
+                    json_esc(&m.state)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"count\":{},\"modules\":[{}]}}",
+            mods.len(),
+            items.join(",")
+        );
+        return Ok(());
+    }
     if mods.is_empty() {
         println!("no modules loaded");
         return Ok(());
@@ -233,16 +289,22 @@ fn cmd_sysctl(name: &str) -> Result<(), String> {
 // ============================ main ============================
 
 fn run_with(args: &[String]) -> Result<(), String> {
-    match args.first().map(String::as_str) {
-        Some("info") => cmd_info(),
-        Some("cmdline") => cmd_cmdline(),
-        Some("modules") => cmd_modules(),
-        Some("params") => cmd_params(args.get(1).map(String::as_str)),
+    let json = args.iter().any(|a| a == "--json");
+    let pos: Vec<&str> = args
+        .iter()
+        .map(String::as_str)
+        .filter(|a| *a != "--json")
+        .collect();
+    match pos.first().copied() {
+        Some("info") => cmd_info(json),
+        Some("cmdline") => cmd_cmdline(json),
+        Some("modules") => cmd_modules(json),
+        Some("params") => cmd_params(pos.get(1).copied()),
         Some("sysctl") => {
-            let name = args.get(1).ok_or("sysctl requires a parameter name")?;
+            let name = pos.get(1).ok_or("sysctl requires a parameter name")?;
             cmd_sysctl(name)
         }
-        Some("features") => cmd_features(),
+        Some("features") => cmd_features(json),
         Some("--help") | Some("-h") | Some("help") => {
             println!("{USAGE}");
             Ok(())
@@ -314,7 +376,8 @@ mod tests {
 
     #[test]
     fn features_runs_without_panic() {
-        assert!(cmd_features().is_ok());
+        assert!(cmd_features(false).is_ok());
+        assert!(cmd_features(true).is_ok());
     }
 
     #[test]
