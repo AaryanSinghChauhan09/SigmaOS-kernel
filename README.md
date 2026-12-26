@@ -2,8 +2,8 @@
 
 - **Description:** Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)
 - **Language:** rust · **Maturity:** Implemented
-- **Implementation:** Rust crate — 1 source file(s), ~326 non-empty LOC
-- **Tests:** inline/unit tests detected
+- **Implementation:** Rust crate — 1 source file(s), ~389 non-empty LOC
+- **Tests:** `tests/` present
 - **Provides:** `sigmaos-kernel`
 
 ## CLI
@@ -19,6 +19,7 @@ USAGE:
     sigmaos-kernel sysctl <name>        Read one sysctl (e.g. hostname, random/uuid)
     sigmaos-kernel features             Probe kernel features
     sigmaos-kernel --help | --version
+    Add --json to info, cmdline, modules, or features for JSON output.
 
 All data is read live from /proc and /sys; nothing is written.
 ```
