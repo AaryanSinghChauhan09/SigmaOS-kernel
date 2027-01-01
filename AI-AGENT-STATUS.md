@@ -8,15 +8,15 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-kernel
 - **Description:** Kernel interface for SigmaOS userspace — read-only inspection: release/version, boot cmdline, loaded modules, sysctl params, feature probes (namespaces, cgroups, eBPF, io_uring, LSM)
-- **Implementation:** Rust — 1 source file(s), ~326 LOC + 1 shell script(s), ~78 LOC
+- **Implementation:** Rust — 2 source file(s), ~420 LOC + 1 shell script(s), ~78 LOC
 - **Language:** rust · **Maturity:** Implemented
-- **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** skills: add 10-distro parity benchmarks (2026-12-24)
+- **Tests:** `tests/` present · **CI workflows:** 1
+- **Last commit:** docs(wiki): add _Sidebar.md navigation generated from wiki pages (2027-01-01)
 - **Working tree:** clean
 
 ## Connection status
 
-- **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-kernel.git
+- **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-kernel
 - **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
