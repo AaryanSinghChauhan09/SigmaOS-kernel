@@ -1,6 +1,7 @@
 ## SigmaOS-kernel
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-kernel — Development Plan
 - [kernel_Wiki](kernel_Wiki.md) — SigmaOS-kernel Component Wiki
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-kernel — Regression Matrix
 - [SIGMAOS-KERNEL_Wiki](SIGMAOS-KERNEL_Wiki.md) — SigmaOS-SigmaOS-kernel Component Wiki
