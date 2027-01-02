@@ -1,6 +1,6 @@
 ## SigmaOS-kernel
 
-- [Home](Home.md) — SigmaOS-kernel Wiki
+- [Home](Home.md)
 - [kernel_Wiki](kernel_Wiki.md) — SigmaOS-kernel Component Wiki
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-kernel — Regression Matrix
 - [SIGMAOS-KERNEL_Wiki](SIGMAOS-KERNEL_Wiki.md) — SigmaOS-SigmaOS-kernel Component Wiki
